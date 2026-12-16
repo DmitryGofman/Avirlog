@@ -300,6 +300,49 @@ struct LogBreathLiveIntent: LiveActivityIntent {
   }
 }
 
+// Opens the breath-check Live Activity on demand (the "Breath check" control in
+// Control Center / on the Lock Screen). It counts down to the next booked
+// reminder, or one interval from now when none is booked. A LiveActivityIntent
+// for the same reason as above: only the app's process may start an activity,
+// and it may do so from this intent even while the app is in the background.
+@available(iOS 17.0, *)
+struct StartBreathWindowIntent: LiveActivityIntent {
+  static var title: LocalizedStringResource = "Open breath check"
+  static var description = IntentDescription("Shows the Left / Both / Right logging card on the Lock Screen and in the Dynamic Island.")
+  static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+  static var openAppWhenRun: Bool = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult {
+    guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+      NSLog("[AvirLog] breath check not opened — Live Activities are off for this app in iOS Settings")
+      return .result()
+    }
+    // One card at a time: close any that is already up.
+    for activity in Activity<BreathActivityAttributes>.activities {
+      await activity.end(nil, dismissalPolicy: .immediate)
+    }
+    var seconds = SharedStore.intervalSeconds
+    if let due = SharedStore.nextDueAt, due.timeIntervalSinceNow >= 60 {
+      seconds = due.timeIntervalSinceNow
+    }
+    // Same bounds as the app: at least 30 s, at most 8 h (ActivityKit's limit).
+    let ends = Date().addingTimeInterval(min(8 * 3600, max(30, seconds)))
+    let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
+    do {
+      _ = try Activity.request(
+        attributes: BreathActivityAttributes(title: "Breath check"),
+        content: ActivityContent(state: state, staleDate: ends),
+        pushType: nil
+      )
+    } catch {
+      NSLog("[AvirLog] breath check could not open: \(error.localizedDescription)")
+    }
+    return .result()
+  }
+}
+
 @available(iOS 17.0, *)
 struct LogBlendLiveIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "Log breath blend"

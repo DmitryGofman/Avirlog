@@ -433,5 +433,12 @@ struct AvirLogWidgetBundle: WidgetBundle {
     if #available(iOS 16.1, *) {
       BreathLiveActivity()
     }
+    // Control Center / Lock Screen / Action button controls (controls.swift).
+    if #available(iOS 18.0, *) {
+      LogLeftControl()
+      LogBothControl()
+      LogRightControl()
+      BreathCheckControl()
+    }
   }
 }
