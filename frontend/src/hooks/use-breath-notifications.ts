@@ -24,7 +24,7 @@ import {
   reminderStyle,
   scheduleNextReminder,
 } from "@/src/lib/notifications";
-import { importWidgetLogs } from "@/src/lib/widgetBridge";
+import { importWidgetLogs, refreshWidgetSummary } from "@/src/lib/widgetBridge";
 import { STATE_META } from "@/src/theme/theme";
 
 // Notification responses already acted on in this process (see handle()).
@@ -102,6 +102,9 @@ export function useBreathNotifications() {
       importWidgetLogs()
         .then((n) => {
           if (n > 0) clearBreathPrompts().catch(() => {});
+          // An import refreshes the widget's summary itself; otherwise do it
+          // here, so the widget catches up with logs synced or made elsewhere.
+          else refreshWidgetSummary().catch(() => {});
         })
         .catch(() => {});
       getReminderConfig().then(async (cfg) => {

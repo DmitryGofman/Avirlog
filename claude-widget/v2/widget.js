@@ -9,6 +9,8 @@ const SIDES = {
   R: { name: "Right", nadi: "Pingala", fill: "#C49382" },
 };
 const KEEP_DAYS = 40, PER_DAY = 60;
+// Like the app's reminder: after 2 hours with no log, the header asks for a check.
+const CHECK_AFTER = 2 * 3600000;
 
 // from start.js, as they are
 const DAY = 86400000;
@@ -147,7 +149,10 @@ widget = {
   layout: 2,
   initialState: { log: {} },
   refreshMinutes: 720,
-  timeline(ctx) { return midnights(ctx.now); },
+  timeline(ctx) {
+    const last = lastLog(ctx), check = last ? last[1] + CHECK_AFTER : 0;
+    return midnights(ctx.now).concat(check > ctx.now ? [{ at: check + 1000, state: {} }] : []).sort((a, b) => a.at - b.at);
+  },
   actions: {
     log(ctx, args) {
       const side = SIDES[args?.side] ? args.side : "B", key = dayKey(ctx.now, ctx.timeZone);
@@ -168,6 +173,8 @@ widget = {
     const base = { ...root, design: "rounded", tint: "#95A599" };
     if (f !== "small" && viewOf(ctx) === "stats") return stats(ctx, base);
     const side = last ? SIDES[last[0]].name : "First log";
+    const due = !!last && ctx.now - last[1] >= CHECK_AFTER;
+    const cue = (s, font, o = {}) => due ? t(s, font, "semibold", o) : second(s, font, o);
     const meta = last ? when(ctx, last[1]) : "Which side is open?";
 
     if (f === "small") {
@@ -175,7 +182,7 @@ widget = {
       const label = !last ? "Breath" : "Breath · " + (d === 0 ? clock(ctx, last[1]) : d === -1 ? "yesterday" : formatOf(ctx.locale, { weekday: "short", timeZone: ctx.timeZone }).format(new Date(last[1])));
       const key = s => logButton(s, Text(SIDES[s].name, { font: 15, weight: "semibold", color: PAD_INK, lineLimit: 1, maxWidth: "infinity", height: s === "B" ? 32 : 40, background: SIDES[s].fill, cornerRadius: 12 }));
       return VStack({ ...base, align: "leading", spacing: 0 },
-        second(label, 15, { minScale: 0.7, ...LEFT }),
+        cue(due ? "Time to check" : label, 15, { minScale: 0.7, ...LEFT }),
         t(side, 17, "semibold", { accentable: true, ...LEFT }),
         Spacer({ minLength: 8 }),
         VStack({ spacing: 8, margin: { horizontal: -4, bottom: -4 } },
@@ -186,7 +193,7 @@ widget = {
     if (f === "medium") return VStack({ ...base, align: "leading", spacing: 8 },
       HStack({ align: "top", spacing: 8, height: 44 },
         VStack({ align: "leading", spacing: 0, ...LEFT },
-          second(last ? "Last breath · " + meta : "Breath", 15, { minScale: 0.8, ...LEFT }),
+          cue(!last ? "Breath" : due ? "Time to check" : "Last breath · " + meta, 15, { minScale: 0.8, ...LEFT }),
           t(side, 20, "bold", { accentable: true, ...LEFT })),
         tools(list)),
       HStack({ spacing: 8, maxHeight: "infinity", margin: { horizontal: -4, bottom: -4 } },
@@ -194,7 +201,7 @@ widget = {
 
     const head = HStack({ align: "top", spacing: 8 },
       VStack({ align: "leading", spacing: 2, ...LEFT },
-        second(last ? "Last breath" : "Breath", 15),
+        cue(!last ? "Breath" : due ? "Time to check" : "Last breath", 15),
         t(side, 34, "bold", { contentTransition: "numericText", accentable: true, ...LEFT }),
         last && dayOf(last[1], ctx.timeZone) === dayOf(ctx.now, ctx.timeZone)
           ? HStack({ spacing: 4, ...LEFT }, second(meta + " ·", 15, { fixedSize: true }), Text({ date: last[1], style: "relative", font: 15, color: GRAY, lineLimit: 1 }))

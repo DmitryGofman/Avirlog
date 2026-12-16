@@ -13,7 +13,25 @@ interface ApiOptions {
   body?: unknown;
 }
 
+// Called after any change to the logs (create, edit, delete), wherever it was
+// made. The widget bridge listens, to keep the home-screen widget's "last log"
+// and today's counts current. A listener, not an import, to avoid a cycle
+// (widgetBridge → breathLog → api).
+type LogsChangedListener = () => void;
+const logsChangedListeners: LogsChangedListener[] = [];
+export function onLogsChanged(listener: LogsChangedListener): void {
+  logsChangedListeners.push(listener);
+}
+
 export async function api<T = any>(path: string, options: ApiOptions = {}): Promise<T> {
+  const result = await request<T>(path, options);
+  if ((options.method ?? "GET") !== "GET" && path.startsWith("/logs")) {
+    for (const l of logsChangedListeners) l();
+  }
+  return result;
+}
+
+async function request<T>(path: string, options: ApiOptions): Promise<T> {
   // Guest / local mode: with no signed-in user, data routes are served from
   // on-device storage. Auth routes always go to the backend (login needs it).
   if (!authToken && !path.startsWith("/auth/")) {

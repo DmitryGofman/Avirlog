@@ -174,6 +174,44 @@ enum SharedStore {
     guard let due = nextDueAt else { return false }
     return Date() >= due
   }
+
+  // The last 7 days of logs, for the widget's "Last · Left · 9:41" line,
+  // today's counts and beads. The app mirrors its own logs under "recentLogs"
+  // (refreshWidgetSummary in src/lib/widgetBridge.ts); logs made on the widget
+  // that the app has not imported yet are still in "pendingLogs", so both count.
+  static func recentLogs() -> [LogPoint] {
+    func parse(_ key: String) -> [LogPoint] {
+      guard let raw = defaults?.string(forKey: key),
+            let data = raw.data(using: .utf8),
+            let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+      else { return [] }
+      return arr.compactMap { d in
+        guard let s = d["state"] as? String, let t = (d["at"] as? NSNumber)?.doubleValue else { return nil }
+        return LogPoint(state: s, at: Date(timeIntervalSince1970: t))
+      }
+    }
+    return (parse("recentLogs") + parse("pendingLogs")).sorted { $0.at < $1.at }
+  }
+}
+
+// One log, as the widget needs it.
+struct LogPoint: Hashable {
+  let state: String  // "left" | "right" | "both"
+  let at: Date
+}
+
+// What the widget shows about the record at a given moment.
+struct BreathSummary {
+  let last: LogPoint?
+  let today: [LogPoint]
+
+  init(_ logs: [LogPoint], at now: Date) {
+    let past = logs.filter { $0.at <= now }
+    last = past.last
+    today = past.filter { Calendar.current.isDate($0.at, inSameDayAs: now) }
+  }
+
+  func count(_ state: String) -> Int { today.filter { $0.state == state }.count }
 }
 
 // Everything that follows a log made on the widget or the Live Activity.

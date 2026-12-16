@@ -4,6 +4,7 @@
 // build without the widget), so callers never need to guard by platform.
 import { requireOptionalNativeModule } from "expo";
 
+import { api, daysAgoStr, onLogsChanged, todayStr } from "@/src/lib/api";
 import { createBreathLog } from "@/src/lib/breathLog";
 // Type-only: notifications.ts imports this module, so a value import would
 // close a require cycle.
@@ -96,6 +97,52 @@ export async function importWidgetLogs(): Promise<number> {
     // `blend` (right-nostril %) is present on advanced preset-blend taps.
     if (it?.state) await createBreathLog(it.state, undefined, it.blend).catch(() => {});
   }
-  M.reloadWidget();
+  await refreshWidgetSummary();
   return items.length;
 }
+
+// Mirror the last 7 days of logs into the App Group as "recentLogs"
+// ([{state, at}], `at` in epoch seconds, oldest first), for the widget's
+// "Last · Left · 9:41" line, today's counts and the large size's beads. The
+// widget adds its own not-yet-imported taps (pendingLogs) on top.
+let refreshing: Promise<void> | null = null;
+let again = false;
+export function refreshWidgetSummary(): Promise<void> {
+  if (!M) return Promise.resolve();
+  // Coalesce bursts (a day delete, an import of several taps): a change made
+  // while a read is running gets one more read after it, never a lost update.
+  if (refreshing) {
+    again = true;
+    return refreshing;
+  }
+  refreshing = (async () => {
+    do {
+      again = false;
+      await writeSummary();
+    } while (again);
+    refreshing = null;
+  })();
+  return refreshing;
+}
+
+async function writeSummary(): Promise<void> {
+  if (!M) return;
+  try {
+    const logs = await api<{ nostril_state: NostrilState; created_at: string }[]>(
+      `/logs?start=${daysAgoStr(6)}&end=${todayStr()}`,
+    );
+    const recent = logs
+      .map((l) => ({ state: l.nostril_state, at: Date.parse(l.created_at) / 1000 }))
+      .filter((l) => Number.isFinite(l.at))
+      .sort((a, b) => a.at - b.at)
+      .slice(-300);
+    M.setString("recentLogs", JSON.stringify(recent));
+    M.reloadWidget();
+  } catch {
+    // Offline or signed out mid-request: the widget keeps its last summary.
+  }
+}
+
+onLogsChanged(() => {
+  refreshWidgetSummary().catch(() => {});
+});

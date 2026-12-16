@@ -75,67 +75,67 @@ func blendPresetColor(_ i: Int, _ left: Color, _ both: Color, _ right: Color) ->
   return i < BLEND_MID ? left : (i == BLEND_MID ? both : right)
 }
 
+// MARK: - Palette
+
+// The app's classic skin, so the widget, the Live Activity and the Log screen
+// read as one product: sage = Left / Ida, terracotta = Right / Pingala,
+// stone = Both / Sushumna, on paper (light) or ink (dark). Text on the coloured
+// buttons is always ink — every fill holds it at better than 6:1.
+enum Palette {
+  static let sage = Color(red: 0x95 / 255, green: 0xA5 / 255, blue: 0x99 / 255)
+  static let terracotta = Color(red: 0xC4 / 255, green: 0x93 / 255, blue: 0x82 / 255)
+  static let stone = Color(red: 0xA3 / 255, green: 0xA3 / 255, blue: 0xA3 / 255)
+  static let paper = Color(red: 0xF7 / 255, green: 0xF7 / 255, blue: 0xF5 / 255)
+  static let ink = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1C / 255)
+
+  static func ground(_ s: ColorScheme) -> Color { s == .dark ? ink : paper }
+  static func text(_ s: ColorScheme) -> Color { s == .dark ? paper : ink }
+  static func secondary(_ s: ColorScheme) -> Color { text(s).opacity(0.62) }
+  static func color(_ state: String) -> Color {
+    state == "left" ? sage : (state == "right" ? terracotta : stone)
+  }
+}
+
+func sideName(_ state: String) -> String {
+  state == "left" ? "Left" : (state == "right" ? "Right" : "Both")
+}
+
+func nadiName(_ state: String) -> String {
+  state == "left" ? "Ida" : (state == "right" ? "Pingala" : "Sushumna")
+}
+
+// "9:41", or "Tue 9:41" when the log was not today.
+func clockText(_ date: Date, now: Date) -> String {
+  if Calendar.current.isDate(date, inSameDayAs: now) {
+    return date.formatted(date: .omitted, time: .shortened)
+  }
+  return date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+}
+
 // MARK: - Live Activity
 
 @available(iOS 16.1, *)
 struct BreathLiveActivity: Widget {
-  private let leftColor = Color(red: 0.33, green: 0.40, blue: 0.35)
-  private let rightColor = Color(red: 0.54, green: 0.30, blue: 0.24)
-  private let bothColor = Color(red: 0.42, green: 0.42, blue: 0.40)
-
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: BreathActivityAttributes.self) { context in
-      // Lock Screen / banner presentation.
-      VStack(spacing: 9) {
-        HStack {
-          Text(context.state.logged ? "LOGGED" : "LOG YOUR BREATH")
-            .font(.system(size: 11, weight: .heavy)).tracking(1.5)
-          Spacer()
-          if !context.state.logged {
-            // Past the end the timer would sit on 0:00 indefinitely; say
-            // what it means instead. iOS flips isStale at the staleDate the
-            // app sets (= endsAt).
-            if context.isStale || context.state.endsAt <= Date() {
-              Text("DUE NOW")
-                .font(.system(size: 11, weight: .heavy)).tracking(1.5)
-            } else {
-              Text(timerInterval: Date()...context.state.endsAt, countsDown: true)
-                .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 54)
-            }
-          }
-        }
-        .foregroundColor(.white.opacity(0.85))
-        if !context.state.logged {
-          HStack(spacing: 7) {
-            if SharedStore.advanced {
-              ForEach(0..<BLEND_PRESETS.count, id: \.self) { i in
-                laBlendButton(BLEND_PRESETS[i], blendPresetColor(i, leftColor, bothColor, rightColor))
-              }
-            } else {
-              laButton("Left", "left", leftColor)
-              laButton("Both", "both", bothColor)
-              laButton("Right", "right", rightColor)
-            }
-          }
-        }
-      }
-      .padding(14)
-      .activityBackgroundTint(Color.black.opacity(0.55))
-      .activitySystemActionForegroundColor(.white)
+      BreathActivityView(
+        endsAt: context.state.endsAt,
+        logged: context.state.logged,
+        stale: context.isStale,
+        advanced: SharedStore.advanced
+      )
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.center) {
           HStack(spacing: 7) {
             if SharedStore.advanced {
               ForEach(0..<BLEND_PRESETS.count, id: \.self) { i in
-                laBlendButton(BLEND_PRESETS[i], blendPresetColor(i, leftColor, bothColor, rightColor))
+                activityBlendButton(BLEND_PRESETS[i], blendPresetColor(i, Palette.sage, Palette.stone, Palette.terracotta))
               }
             } else {
-              laButton("L", "left", leftColor)
-              laButton("B", "both", bothColor)
-              laButton("R", "right", rightColor)
+              activityButton("L", "left")
+              activityButton("B", "both")
+              activityButton("R", "right")
             }
           }
           .padding(.vertical, 4)
@@ -155,34 +155,84 @@ struct BreathLiveActivity: Widget {
       }
     }
   }
+}
 
-  func laButton(_ label: String, _ state: String, _ color: Color) -> some View {
-    Button(intent: LogBreathLiveIntent(state: state)) {
-      Text(label)
-        .font(.system(size: 15, weight: .heavy))
-        .foregroundColor(.white)
-        .frame(maxWidth: .infinity, minHeight: 34)
-        .background(color)
-        .clipShape(RoundedRectangle(cornerRadius: 9))
-    }
-    .buttonStyle(.plain)
-  }
+// The Live Activity's Lock Screen card. A view of its own (not inline in the
+// ActivityConfiguration) so the snapshot tool can render it.
+@available(iOS 16.1, *)
+struct BreathActivityView: View {
+  var endsAt: Date
+  var logged: Bool
+  var stale: Bool
+  var advanced: Bool
+  @Environment(\.colorScheme) private var scheme
 
-  // Seven presets fit one row here — the banner and the expanded island are
-  // both wide and short, so a grid would waste the shape.
-  func laBlendButton(_ preset: (label: String, right: Int), _ color: Color) -> some View {
-    Button(intent: LogBlendLiveIntent(right: preset.right)) {
-      Text(preset.right == 50 ? "50" : preset.label)
-        .font(.system(size: 11, weight: .heavy))
-        .minimumScaleFactor(0.55)
-        .lineLimit(1)
-        .foregroundColor(.white)
-        .frame(maxWidth: .infinity, minHeight: 36)
-        .background(color)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+  var body: some View {
+    VStack(spacing: 10) {
+      HStack {
+        Text(logged ? "Logged ✓" : "Which side is open?")
+          .font(.system(size: 15, weight: .semibold))
+        Spacer()
+        if !logged {
+          // Past the end the timer would sit on 0:00; say what it means.
+          if stale || endsAt <= Date() {
+            Text("Due now").font(.system(size: 15, weight: .semibold))
+          } else {
+            Text(timerInterval: Date()...endsAt, countsDown: true)
+              .font(.system(size: 15, weight: .semibold).monospacedDigit())
+              .multilineTextAlignment(.trailing)
+              .frame(maxWidth: 64)
+          }
+        }
+      }
+      .foregroundColor(Palette.text(scheme))
+      if !logged {
+        HStack(spacing: 8) {
+          if advanced {
+            ForEach(0..<BLEND_PRESETS.count, id: \.self) { i in
+              activityBlendButton(BLEND_PRESETS[i], blendPresetColor(i, Palette.sage, Palette.stone, Palette.terracotta))
+            }
+          } else {
+            activityButton("Left", "left")
+            activityButton("Both", "both")
+            activityButton("Right", "right")
+          }
+        }
+      }
     }
-    .buttonStyle(.plain)
+    .padding(14)
+    .activityBackgroundTint(Palette.ground(scheme))
+    .activitySystemActionForegroundColor(Palette.text(scheme))
   }
+}
+
+@available(iOS 16.1, *)
+func activityButton(_ label: String, _ state: String) -> some View {
+  Button(intent: LogBreathLiveIntent(state: state)) {
+    Text(label)
+      .font(.system(size: 16, weight: .bold))
+      .foregroundColor(Palette.ink)
+      .frame(maxWidth: .infinity, minHeight: 40)
+      .background(Palette.color(state))
+      .clipShape(RoundedRectangle(cornerRadius: 12))
+  }
+  .buttonStyle(.plain)
+}
+
+// Seven presets fit one row: the card and the expanded island are wide and short.
+@available(iOS 16.1, *)
+func activityBlendButton(_ preset: (label: String, right: Int), _ color: Color) -> some View {
+  Button(intent: LogBlendLiveIntent(right: preset.right)) {
+    Text(preset.right == 50 ? "50" : preset.label)
+      .font(.system(size: 12, weight: .bold))
+      .minimumScaleFactor(0.55)
+      .lineLimit(1)
+      .foregroundColor(Palette.ink)
+      .frame(maxWidth: .infinity, minHeight: 40)
+      .background(color)
+      .clipShape(RoundedRectangle(cornerRadius: 10))
+  }
+  .buttonStyle(.plain)
 }
 
 // MARK: - Timeline
@@ -191,26 +241,36 @@ struct BreathEntry: TimelineEntry {
   let date: Date
   let due: Bool
   let justLogged: Bool
+  let summary: BreathSummary
 }
 
 struct Provider: TimelineProvider {
   func placeholder(in context: Context) -> BreathEntry {
-    BreathEntry(date: Date(), due: false, justLogged: false)
+    BreathEntry(date: Date(), due: false, justLogged: false, summary: BreathSummary([], at: Date()))
   }
 
   func getSnapshot(in context: Context, completion: @escaping (BreathEntry) -> Void) {
-    completion(BreathEntry(date: Date(), due: SharedStore.isDueNow(), justLogged: SharedStore.justLogged()))
+    let now = Date()
+    completion(BreathEntry(date: now, due: SharedStore.isDueNow(), justLogged: SharedStore.justLogged(),
+                           summary: BreathSummary(SharedStore.recentLogs(), at: now)))
   }
 
+  // Entries now, when the next reminder falls due ("Log now"), and at midnight
+  // (today's counts start again).
   func getTimeline(in context: Context, completion: @escaping (Timeline<BreathEntry>) -> Void) {
     let now = Date()
-    var entries: [BreathEntry] = []
+    let logs = SharedStore.recentLogs()
     let due = SharedStore.nextDueAt
-    entries.append(BreathEntry(date: now, due: (due != nil && now >= due!), justLogged: SharedStore.justLogged()))
-    if let due = due, due > now {
-      entries.append(BreathEntry(date: due, due: true, justLogged: false))
+    let midnight = Calendar.current.startOfDay(for: now.addingTimeInterval(86400))
+    var entries = [BreathEntry(date: now, due: (due != nil && now >= due!), justLogged: SharedStore.justLogged(),
+                               summary: BreathSummary(logs, at: now))]
+    var moments: [Date] = [midnight.addingTimeInterval(1)]
+    if let due = due, due > now { moments.append(due) }
+    for at in moments.sorted() {
+      entries.append(BreathEntry(date: at, due: due != nil && at >= due!, justLogged: false,
+                                 summary: BreathSummary(logs, at: at)))
     }
-    let refreshAt = (due != nil && due! > now) ? due! : now.addingTimeInterval(600)
+    let refreshAt = (due != nil && due! > now) ? min(due!, midnight) : now.addingTimeInterval(1800)
     completion(Timeline(entries: entries, policy: .after(refreshAt)))
   }
 }
@@ -219,133 +279,184 @@ struct Provider: TimelineProvider {
 
 // One view for every supported size.
 //
-// Layout rule: the buttons are the widget. Everything else (the title line, the
-// large-size caption) takes its natural height and the button block stretches
-// into ALL the space that is left, so the coloured targets — not the dark card —
-// fill the tile at every size. Type size, corner radius and spacing scale with
-// the family; nothing is a fixed pixel height.
+// Layout rule: the buttons are the widget. The header line (last log, or
+// "Log now" when a reminder is due) and the large size's row of today's logs
+// take their natural height, and the buttons stretch into all the space left,
+// so the coloured targets fill the tile at every size. Medium and large also
+// show today's count on each button. Tapping outside the buttons opens History.
 struct AvirLogWidgetView: View {
   var entry: BreathEntry
   // Fixed per widget kind — the widget you added never changes mode by itself.
   var advanced: Bool
-  @Environment(\.widgetFamily) private var family
+  // Lets the snapshot tool pick the size; a placed widget reads it from iOS.
+  var familyOverride: WidgetFamily? = nil
+  @Environment(\.widgetFamily) private var envFamily
+  @Environment(\.colorScheme) private var scheme
 
-  private let leftColor = Color(red: 0.33, green: 0.40, blue: 0.35)
-  private let rightColor = Color(red: 0.54, green: 0.30, blue: 0.24)
-  private let bothColor = Color(red: 0.42, green: 0.42, blue: 0.40)
-
-  // Lock-Screen accessory widgets are rendered monochrome/vibrant by iOS, so
-  // they get no dark card and no coloured fills — just outlined buttons.
-  private var isAccessory: Bool { family == .accessoryRectangular }
+  private var family: WidgetFamily { familyOverride ?? envFamily }
+  private var isRect: Bool { family == .accessoryRectangular }
+  private var isAccessory: Bool {
+    family == .accessoryRectangular || family == .accessoryCircular || family == .accessoryInline
+  }
   private var isLarge: Bool { family == .systemLarge }
   private var isMedium: Bool { family == .systemMedium }
 
-  private var pad: CGFloat { isAccessory ? 0 : (isLarge ? 14 : 10) }
-  private var gap: CGFloat { isAccessory ? 3 : (isLarge ? 8 : 5) }
-  private var corner: CGFloat { isAccessory ? 6 : (isLarge ? 16 : 11) }
-  private var titleSize: CGFloat { isAccessory ? 9 : (isLarge ? 12 : 10) }
-  private var stateSize: CGFloat { isAccessory ? 12 : (isLarge ? 34 : (isMedium ? 24 : 17)) }
-  // Both reads one step quieter than the two sides, exactly as it does on the
-  // Log screen — it's the answer you reach for least often.
-  private var bothSize: CGFloat { isAccessory ? 11 : (isLarge ? 26 : (isMedium ? 19 : 14)) }
-  private var blendSize: CGFloat { isAccessory ? 9 : (isLarge ? 21 : (isMedium ? 16 : 11)) }
-
+  private var pad: CGFloat { isAccessory ? 0 : (isLarge ? 16 : 12) }
+  private var gap: CGFloat { isRect ? 3 : (isLarge ? 8 : 6) }
+  private var corner: CGFloat { isRect ? 6 : (isLarge ? 18 : 12) }
+  private var titleSize: CGFloat { isRect ? 12 : (isLarge ? 17 : (isMedium ? 15 : 13)) }
+  private var stateSize: CGFloat { isRect ? 12 : (isLarge ? 30 : (isMedium ? 22 : 17)) }
+  // Both reads one step quieter than the two sides, as on the Log screen.
+  private var bothSize: CGFloat { isRect ? 11 : (isLarge ? 22 : (isMedium ? 17 : 14)) }
+  private var countSize: CGFloat { isLarge ? 14 : 12 }
+  private var blendSize: CGFloat { isRect ? 9 : (isLarge ? 21 : (isMedium ? 16 : 11)) }
   // The slim Both bar under the two side buttons (square shapes only).
-  private var bothHeight: CGFloat { isLarge ? 62 : 34 }
+  private var bothHeight: CGFloat { isLarge ? 56 : 32 }
   // The narrow Both column between them (wide-and-short shapes only).
-  private var bothWidth: CGFloat { isAccessory ? 40 : 74 }
+  private var bothWidth: CGFloat { isRect ? 40 : 76 }
   // The Lock-Screen rectangle is ~72pt tall; in advanced mode its three button
-  // rows need every one of them, so the title line is dropped there only.
-  private var showsTitle: Bool { !(isAccessory && advanced) }
+  // rows need every one of them, so the header is dropped there only.
+  private var showsHeader: Bool { !(isRect && advanced) }
+  private var showsCounts: Bool { (isMedium || isLarge) && !advanced }
+  private var textColor: Color { isAccessory ? .primary : Palette.text(scheme) }
 
   var body: some View {
-    VStack(spacing: isAccessory ? 3 : 6) {
-      if showsTitle {
-        Text(entry.justLogged ? "LOGGED ✓" : (entry.due ? "LOG NOW" : "BREATH"))
-          .font(.system(size: titleSize, weight: .heavy))
-          .tracking(2)
-          .foregroundColor(isAccessory ? .primary : (entry.due ? .white : .white.opacity(0.55)))
-      }
-
-      if advanced { blendGrid } else { stateBlock }
-
-      // The large widget has room to spare — say what the buttons do.
-      if isLarge {
-        Text(advanced
-             ? "Tap a blend — how open each nostril is"
-             : "Tap the nostril that is open now")
-          .font(.system(size: 11))
-          .foregroundColor(.white.opacity(0.45))
-          .multilineTextAlignment(.center)
+    Group {
+      switch family {
+      case .accessoryInline: inlineView
+      case .accessoryCircular: circleView
+      default: mainView
       }
     }
-    .opacity(entry.justLogged ? 0.55 : 1)
-    .padding(pad)
-    // Expand AFTER padding, so the content grows into the whole tile instead of
-    // sitting as a small island in the middle of the dark card.
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .widgetBackground(dark: !isAccessory, due: entry.due)
+    .widgetURL(URL(string: "avirlog://history"))
   }
 
-  // Simple mode borrows the app's own arrangement — and the watch app's — so
-  // the three screens read as one product: two big side buttons with a slim
-  // Both bar beneath them.
-  //
-  // The wide-and-short shapes (medium, Lock Screen) can't take that stack
-  // without turning into three squat strips, so they keep a single row and make
-  // Both the narrow column instead. Either way Both sits between Left and
-  // Right, and either way it is visibly the lesser of the three.
+  private var mainView: some View {
+    VStack(spacing: isRect ? 3 : (isLarge ? 10 : 8)) {
+      if showsHeader { header }
+      if isLarge && !advanced { beads }
+      if advanced { blendGrid } else { stateBlock }
+    }
+    .opacity(entry.justLogged ? 0.6 : 1)
+    .padding(pad)
+    // Expand AFTER padding, so the buttons grow into the whole tile.
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .widgetBackground(ground: isAccessory ? nil : Palette.ground(scheme), due: entry.due, ink: Palette.text(scheme))
+  }
+
+  private var headerText: String {
+    if entry.justLogged { return "Logged ✓" }
+    if entry.due { return "Log now" }
+    guard let last = entry.summary.last else { return "Breath" }
+    let when = clockText(last.at, now: entry.date)
+    if isLarge || isMedium { return "Last · \(sideName(last.state)) · \(when)" }
+    return "\(sideName(last.state)) · \(when)"
+  }
+
+  private var header: some View {
+    HStack(spacing: 6) {
+      if entry.due && !entry.justLogged {
+        Image(systemName: "bell.fill").font(.system(size: titleSize - 2, weight: .semibold))
+      }
+      Text(headerText)
+        .font(.system(size: titleSize, weight: entry.due ? .bold : .semibold))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+      Spacer(minLength: 0)
+      if isLarge || isMedium {
+        Text("\(entry.summary.today.count) today")
+          .font(.system(size: titleSize))
+          .foregroundColor(isAccessory ? .secondary : Palette.secondary(scheme))
+          .lineLimit(1)
+      }
+    }
+    .foregroundColor(textColor)
+  }
+
+  // Today's logs in order, as lettered beads; empty places wait for the rest.
+  private var beads: some View {
+    let shown = Array(entry.summary.today.suffix(12))
+    return HStack(spacing: 6) {
+      ForEach(0..<12, id: \.self) { i in
+        if i < shown.count {
+          ZStack {
+            Circle().fill(Palette.color(shown[i].state))
+            Text(String(sideName(shown[i].state).prefix(1)))
+              .font(.system(size: 11, weight: .bold))
+              .foregroundColor(Palette.ink)
+          }
+          .frame(width: 20, height: 20)
+        } else {
+          Circle().fill(Palette.text(scheme).opacity(0.12)).frame(width: 20, height: 20)
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  // Two big side buttons with a slim Both bar beneath (small, large) or a
+  // narrow Both column between them (medium, Lock Screen): the app's layout.
   @ViewBuilder
   private var stateBlock: some View {
-    if isMedium || isAccessory {
+    if isMedium || isRect {
       HStack(spacing: gap) {
-        button(isAccessory ? "L" : "Left", "left", leftColor, stateSize)
-        button(isAccessory ? "B" : "Both", "both", bothColor, bothSize)
-          .frame(width: bothWidth)
-        button(isAccessory ? "R" : "Right", "right", rightColor, stateSize)
+        button(isRect ? "L" : "Left", "left", stateSize)
+        button(isRect ? "B" : "Both", "both", bothSize).frame(width: bothWidth)
+        button(isRect ? "R" : "Right", "right", stateSize)
       }
     } else {
       VStack(spacing: gap) {
         HStack(spacing: gap) {
-          button("Left", "left", leftColor, stateSize)
-          button("Right", "right", rightColor, stateSize)
+          button("Left", "left", stateSize)
+          button("Right", "right", stateSize)
         }
-        button("Both", "both", bothColor, bothSize)
-          .frame(height: bothHeight)
+        button("Both", "both", bothSize, inline: true).frame(height: bothHeight)
       }
     }
   }
 
-  // The seven presets as three equal rows — Ida, even, Pingala — so every
-  // target stays finger-sized instead of being one of seven slivers. The rows
-  // are colour-coded by side and the labels carry the side letter, so there is
-  // no guessing which end is which.
+  // The seven presets as three equal rows — Ida, even, Pingala.
   private var blendGrid: some View {
     VStack(spacing: gap) {
       HStack(spacing: gap) {
-        ForEach(Array(0..<BLEND_MID), id: \.self) { i in
-          blendButton(BLEND_PRESETS[i], leftColor)
-        }
+        ForEach(Array(0..<BLEND_MID), id: \.self) { i in blendButton(BLEND_PRESETS[i], Palette.sage) }
       }
-      blendButton(BLEND_PRESETS[BLEND_MID], bothColor)
+      blendButton(BLEND_PRESETS[BLEND_MID], Palette.stone)
       HStack(spacing: gap) {
-        ForEach(Array((BLEND_MID + 1)..<BLEND_PRESETS.count), id: \.self) { i in
-          blendButton(BLEND_PRESETS[i], rightColor)
-        }
+        ForEach(Array((BLEND_MID + 1)..<BLEND_PRESETS.count), id: \.self) { i in blendButton(BLEND_PRESETS[i], Palette.terracotta) }
       }
     }
   }
 
-  func button(_ label: String, _ state: String, _ color: Color, _ size: CGFloat) -> some View {
-    Button(intent: LogBreathIntent(state: state)) {
-      Text(label)
-        .font(.system(size: size, weight: .heavy))
-        .minimumScaleFactor(0.5)
-        .lineLimit(1)
-        .foregroundColor(isAccessory ? .primary : .white)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(buttonFill(color))
-        .clipShape(RoundedRectangle(cornerRadius: corner))
+  // A side button: its name, and in medium / large today's count (with the
+  // nadi's name in large). `inline` puts the count beside the name, for the
+  // short Both bar.
+  func button(_ label: String, _ state: String, _ size: CGFloat, inline: Bool = false) -> some View {
+    let n = entry.summary.count(state)
+    let detail = isLarge ? "\(nadiName(state)) · \(n) today" : "\(n) today"
+    return Button(intent: LogBreathIntent(state: state)) {
+      Group {
+        if inline {
+          HStack(spacing: 8) {
+            Text(label).font(.system(size: size, weight: .bold))
+            if showsCounts { Text(detail).font(.system(size: countSize, weight: .medium)).opacity(0.72) }
+          }
+        } else {
+          VStack(spacing: 2) {
+            Text(label).font(.system(size: size, weight: .bold))
+            if showsCounts {
+              Text(detail).font(.system(size: countSize, weight: .medium)).opacity(0.72)
+            }
+          }
+        }
+      }
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
+      .foregroundColor(isAccessory ? .primary : Palette.ink)
+      .padding(.horizontal, 4)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(buttonFill(Palette.color(state)))
+      .clipShape(RoundedRectangle(cornerRadius: corner))
     }
     .buttonStyle(.plain)
   }
@@ -353,10 +464,10 @@ struct AvirLogWidgetView: View {
   func blendButton(_ preset: (label: String, right: Int), _ color: Color) -> some View {
     Button(intent: LogBlendIntent(right: preset.right)) {
       Text(preset.label)
-        .font(.system(size: blendSize, weight: .heavy))
+        .font(.system(size: blendSize, weight: .bold))
         .minimumScaleFactor(0.5)
         .lineLimit(1)
-        .foregroundColor(isAccessory ? .primary : .white)
+        .foregroundColor(isAccessory ? .primary : Palette.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(buttonFill(color))
         .clipShape(RoundedRectangle(cornerRadius: corner))
@@ -364,8 +475,8 @@ struct AvirLogWidgetView: View {
     .buttonStyle(.plain)
   }
 
-  // Accessory widgets can't carry our palette (iOS tints them), so use a faint
-  // wash there and the real cloth colour everywhere else.
+  // Lock-Screen widgets can't carry our palette (iOS tints them), so a faint
+  // wash there and the real colour everywhere else.
   @ViewBuilder
   func buttonFill(_ color: Color) -> some View {
     if isAccessory {
@@ -374,20 +485,48 @@ struct AvirLogWidgetView: View {
       color
     }
   }
+
+  // Lock Screen circle: the side last logged, under the word "Breath".
+  private var circleView: some View {
+    ZStack {
+      AccessoryWidgetBackground()
+      VStack(spacing: 0) {
+        Text("Breath").font(.system(size: 11)).foregroundColor(.secondary)
+        Text(entry.summary.last.map { sideName($0.state) } ?? "—")
+          .font(.system(size: 16, weight: .bold))
+          .minimumScaleFactor(0.6)
+          .lineLimit(1)
+      }
+      .padding(4)
+    }
+    .widgetBackground(ground: nil, due: false, ink: .primary)
+  }
+
+  // Lock Screen line above the clock.
+  private var inlineView: some View {
+    Group {
+      if let last = entry.summary.last {
+        Text("Breath \(sideName(last.state)) · \(clockText(last.at, now: entry.date))")
+      } else {
+        Text("Breath: no log yet")
+      }
+    }
+    .widgetBackground(ground: nil, due: false, ink: .primary)
+  }
 }
 
 private extension View {
-  // The dark card + LOG-NOW border, skipped for Lock-Screen accessory widgets.
+  // The paper / ink card with the "Log now" border; clear for Lock-Screen
+  // accessory widgets, which iOS draws on the wallpaper.
   @ViewBuilder
-  func widgetBackground(dark: Bool, due: Bool) -> some View {
-    if dark {
+  func widgetBackground(ground: Color?, due: Bool, ink: Color) -> some View {
+    if let ground = ground {
       self
-        .containerBackground(for: .widget) { Color.black.opacity(due ? 0.92 : 0.82) }
-        // ContainerRelativeShape follows the tile's own corner radius, so the
-        // LOG-NOW border traces the widget edge instead of a guessed rectangle.
+        .containerBackground(for: .widget) { ground }
+        // ContainerRelativeShape follows the tile's own corner radius.
         .overlay(
           ContainerRelativeShape()
-            .stroke(due ? Color.white : Color.white.opacity(0.12), lineWidth: due ? 3 : 1)
+            .stroke(due ? ink : ink.opacity(0.08), lineWidth: due ? 4 : 1)
         )
     } else {
       self.containerBackground(for: .widget) { Color.clear }
@@ -398,22 +537,20 @@ private extension View {
 // MARK: - Widget
 
 // Two separate widgets rather than one that changes mode on its own: you pick
-// which to add, and the one on your screen stays as you chose it. Both offer
-// every practical size, so you can add whichever size you want (iOS has no
-// resize — remove and re-add at another size).
+// which to add, and the one on your screen stays as you chose it.
 struct AvirLogWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "AvirLogWidget", provider: Provider()) { entry in
       AvirLogWidgetView(entry: entry, advanced: false)
     }
     .configurationDisplayName("Breath Log")
-    .description("Tap Left, Both or Right. Lights up when it's time to log.")
-    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
+    .description("Tap Left, Both or Right. Shows your last log and today's count; tap elsewhere for History.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge,
+                        .accessoryRectangular, .accessoryCircular, .accessoryInline])
   }
 }
 
-// The advanced counterpart: same widget, preset-blend buttons instead of
-// Left/Both/Right. Shown as its own choice in the widget gallery.
+// The advanced counterpart: preset-blend buttons instead of Left/Both/Right.
 struct AvirLogBlendWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "AvirLogBlendWidget", provider: Provider()) { entry in
@@ -425,6 +562,8 @@ struct AvirLogBlendWidget: Widget {
   }
 }
 
+// The snapshot tool (tools/widget-snapshots) brings its own entry point.
+#if !WIDGET_SNAPSHOT
 @main
 struct AvirLogWidgetBundle: WidgetBundle {
   var body: some Widget {
@@ -442,3 +581,4 @@ struct AvirLogWidgetBundle: WidgetBundle {
     }
   }
 }
+#endif
