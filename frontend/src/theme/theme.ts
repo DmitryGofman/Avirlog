@@ -154,6 +154,9 @@ export interface BreathLog {
   id: string;
   user_id: string;
   nostril_state: NostrilState;
+  // Advanced logging: the RIGHT nostril's share, 0–100 (left = 100 − blend).
+  // Absent/null for logs made with the simple Left / Right / Both buttons.
+  blend?: number | null;
   mood_score: number | null;
   energy_score: number | null;
   focus_score: number | null;
@@ -161,6 +164,9 @@ export interface BreathLog {
   tags: string[];
   local_date: string;
   local_hour: number;
+  // Minutes east of UTC when the log was made. Lets analysis re-anchor a log
+  // to the solar day even after travel; absent on rows from older builds.
+  tz_offset_minutes?: number | null;
   created_at: string;
   updated_at: string;
 }

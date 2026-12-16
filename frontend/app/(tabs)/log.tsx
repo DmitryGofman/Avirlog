@@ -1,12 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
+import { hapticFailed, hapticLogged, hapticPress } from "@/src/lib/haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BannerBlend } from "@/src/components/BannerBlend";
 import { BannerButtons } from "@/src/components/BannerButtons";
+import { SliderBlend } from "@/src/components/SliderBlend";
 import { IceFireEffect, IceFireEffectHandle } from "@/src/components/IceFireEffect";
+import { InstrumentBlend } from "@/src/components/InstrumentBlend";
 import { InstrumentLog } from "@/src/components/InstrumentLog";
 import { LivingSky } from "@/src/components/LivingSky";
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
@@ -14,6 +17,9 @@ import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api, todayStr } from "@/src/lib/api";
+import { blendToState } from "@/src/lib/blend";
+import { clearBreathPrompts } from "@/src/lib/notifications";
+import { setWidgetAdvanced } from "@/src/lib/widgetBridge";
 import { pickMessage, SWARA } from "@/src/lib/swara";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
@@ -37,6 +43,7 @@ export default function QuickLogScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [moodJournaling, setMoodJournaling] = useState(true);
+  const [advanced, setAdvanced] = useState(false);
   const [logVersion, setLogVersion] = useState(0);
   const [guidance, setGuidance] = useState<{ state: NostrilState; message: string } | null>(null);
 
@@ -79,29 +86,39 @@ export default function QuickLogScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      api<{ mood_journaling?: boolean }>("/settings")
-        .then((s) => setMoodJournaling(s.mood_journaling ?? true))
+      api<{ mood_journaling?: boolean; advanced_logging?: boolean }>("/settings")
+        .then((s) => {
+          setMoodJournaling(s.mood_journaling ?? true);
+          setAdvanced(s.advanced_logging ?? false);
+          // Keep the widget + Live Activity in sync with Advanced logging.
+          setWidgetAdvanced(s.advanced_logging ?? false);
+        })
         .catch(() => {});
     }, []),
   );
 
-  const logState = async (state: NostrilState) => {
+  const logState = async (state: NostrilState, blend?: number) => {
     if (creating) return;
     setCreating(state);
     fx.current?.trigger(state);
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    }
+    hapticPress();
     try {
       const log = await api<BreathLog>("/logs", {
         method: "POST",
         body: {
           nostril_state: state,
+          ...(blend != null ? { blend } : {}),
           tags: [],
           local_date: todayStr(),
           local_hour: new Date().getHours(),
+          tz_offset_minutes: -new Date().getTimezoneOffset(),
         },
       });
+      // The confirming beat — the log is on disk, not just requested.
+      hapticLogged();
+      // Take down the reminder you just answered: the Live Activity window AND
+      // the notification still sitting in Notification Centre.
+      clearBreathPrompts().catch(() => {});
       setGuidance({ state, message: pickMessage(state) });
       setLogVersion((v) => v + 1);
       if (moodJournaling) {
@@ -113,6 +130,7 @@ export default function QuickLogScreen() {
       }
       showToast(`Logged · ${STATE_META[state].label}`);
     } catch (e: any) {
+      hapticFailed();
       showToast(e.message ?? "Could not save log", "error");
     } finally {
       setCreating(null);
@@ -178,7 +196,15 @@ export default function QuickLogScreen() {
         testID="quick-log-screen"
         style={[styles.instrumentRoot, { paddingTop: insets.top + spacing.md }]}
       >
-        <InstrumentLog creating={creating} onLog={logState} refreshToken={logVersion} />
+        {advanced ? (
+          <InstrumentBlend
+            disabled={!!creating}
+            onLog={(r) => logState(blendToState(r), r)}
+            onQuickLog={logState}
+          />
+        ) : (
+          <InstrumentLog creating={creating} onLog={logState} refreshToken={logVersion} />
+        )}
         <Sheet
           visible={sheetOpen}
           onClose={() => setSheetOpen(false)}
@@ -254,17 +280,31 @@ export default function QuickLogScreen() {
 
       {living ? (
         <Animated.View style={[styles.buttons, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
-          <BannerButtons disabled={!!creating} onLog={logState} />
+          {advanced ? (
+            <BannerBlend disabled={!!creating} onLog={(r) => logState(blendToState(r), r)} />
+          ) : (
+            <BannerButtons disabled={!!creating} onLog={logState} />
+          )}
         </Animated.View>
       ) : (
         /* Left + Right are the frequent states, side by side and tall.
            Both (Sushumna) accrues less, so it sits below as a short bar. */
         <Animated.View style={[styles.buttons, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
-          <View style={styles.topRow}>
-            {renderState("left")}
-            {renderState("right")}
-          </View>
-          {renderState("both", true)}
+          {advanced ? (
+            <SliderBlend
+              disabled={!!creating}
+              onLog={(r) => logState(blendToState(r), r)}
+              onQuickLog={logState}
+            />
+          ) : (
+            <>
+              <View style={styles.topRow}>
+                {renderState("left")}
+                {renderState("right")}
+              </View>
+              {renderState("both", true)}
+            </>
+          )}
         </Animated.View>
       )}
 

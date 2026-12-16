@@ -13,13 +13,18 @@ import { useToast } from "@/src/components/Toast";
 import { api } from "@/src/lib/api";
 import { createBreathLog } from "@/src/lib/breathLog";
 import {
+  actionToBlend,
   actionToState,
+  clearBreathPrompts,
   configureNotifications,
+  ensureLiveWindow,
   ensureReminderArmed,
   presentLogConfirmation,
   ReminderConfig,
+  reminderStyle,
   scheduleNextReminder,
 } from "@/src/lib/notifications";
+import { importWidgetLogs } from "@/src/lib/widgetBridge";
 import { STATE_META } from "@/src/theme/theme";
 
 async function getReminderConfig(): Promise<ReminderConfig | null> {
@@ -41,7 +46,10 @@ export function useBreathNotifications() {
     const handle = async (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
       const actionId = response.actionIdentifier;
-      const state = actionToState(actionId);
+      // Advanced preset-blend buttons carry a right-nostril %; the plain
+      // buttons just carry a side.
+      const blend = actionToBlend(actionId);
+      const state = blend ? blend.state : actionToState(actionId);
 
       if (state) {
         // Quick-log button. Use the notification id + action as a stable
@@ -50,14 +58,20 @@ export function useBreathNotifications() {
         // upserts the same row — so the log is never lost or duplicated.
         const key = `notif_${response.notification.request.identifier}_${actionId}`;
         try {
-          await createBreathLog(state, key);
-          await presentLogConfirmation(state);
+          await createBreathLog(state, key, blend?.right);
+          // Close the Live Activity window and clear the delivered reminder,
+          // then post the confirmation on top (order matters — the clear would
+          // otherwise take the confirmation down with it).
+          await clearBreathPrompts();
+          await presentLogConfirmation(state, reminderStyle(await getReminderConfig()));
           showToast(`Logged · ${STATE_META[state].label}`);
         } catch {
           showToast("Could not log from reminder", "error");
         }
       } else if (actionId === Notifications.DEFAULT_ACTION_IDENTIFIER) {
-        // The notification itself was tapped — land on the Log screen.
+        // The notification itself was tapped — land on the Log screen. Clearing
+        // it here means the reminder is gone by the time you log in the app.
+        await clearBreathPrompts();
         router.navigate("/(tabs)/log");
       }
 
@@ -69,13 +83,29 @@ export function useBreathNotifications() {
     Notifications.getLastNotificationResponseAsync().then(handle).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener(handle);
 
-    // Re-arm the chain whenever the app becomes active (covers ignored/swiped
-    // reminders and app restarts).
-    const appSub = AppState.addEventListener("change", (s) => {
-      if (s !== "active") return;
+    // On foreground: import any logs made on the widget, then re-arm the chain
+    // (covers ignored/swiped reminders and app restarts).
+    const onActive = () => {
+      // A widget tap already answered the reminder — clear it rather than
+      // leaving it on the Lock Screen for a log that has been made.
+      importWidgetLogs()
+        .then((n) => {
+          if (n > 0) clearBreathPrompts().catch(() => {});
+        })
+        .catch(() => {});
       getReminderConfig().then((cfg) => {
-        if (cfg?.reminder_enabled) ensureReminderArmed(cfg).catch(() => {});
+        if (!cfg?.reminder_enabled) return;
+        ensureReminderArmed(cfg).catch(() => {});
+        // ActivityKit refuses to start a Live Activity from the background, and
+        // the chain re-arms after notification quick-logs — which never
+        // foreground the app. So the window is routinely missing by the time
+        // you next open AvirLog; reopen it here.
+        ensureLiveWindow(cfg).catch(() => {});
       });
+    };
+    onActive();
+    const appSub = AppState.addEventListener("change", (s) => {
+      if (s === "active") onActive();
     });
 
     return () => {
