@@ -88,8 +88,10 @@ Add them from Control Center (edit, Add a Control, search "AvirLog"), from the
 Lock Screen (Customize, tap a bottom corner), or to the Action button in iOS
 Settings.
 
-- The log controls run `LogBreathLiveIntent`, so a log there also closes an
-  open Live Activity, the same way the Live Activity's own buttons do.
+- The log controls run `LogBreathLiveIntent`, so a log there also rolls the
+  Live Activity over to the next countdown (or closes it with the Notification
+  style), the same way the Live Activity's own buttons do. Since r19 the Home
+  and Lock Screen widget buttons run them too.
 - **Breath check** runs `StartBreathWindowIntent` (in `_shared`), which opens the
   Live Activity logging card, counting down to the next booked reminder (or one
   interval from now). It is a `LiveActivityIntent` because only the app's

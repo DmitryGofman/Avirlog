@@ -8,11 +8,11 @@
 import Constants from "expo-constants";
 
 // Bump this with each shipped batch, and note what it contains.
-export const CODE_REVISION = "r18";
+export const CODE_REVISION = "r19";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "calmer default (Newsprint), Midnight in dark mode, lighter labels; widget follows";
+  "Live Activity stays up: a log rolls it to the next countdown; Both = card + buzz";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {

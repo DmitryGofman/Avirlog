@@ -5,6 +5,11 @@ import UserNotifications
 import ActivityKit
 
 // MARK: - App Intent (log from a widget button)
+//
+// The widget's buttons now use LogBreathLiveIntent / LogBlendLiveIntent
+// (_shared/SharedLogging.swift), which run in the APP's process: only there can
+// a log roll the Live Activity over to the next countdown. These extension-side
+// intents stay registered so Shortcuts and older widget configurations work.
 
 struct LogBreathIntent: AppIntent {
   static var title: LocalizedStringResource = "Log breath"
@@ -522,7 +527,7 @@ struct AvirLogWidgetView: View {
   func prismTarget(_ label: String, _ state: String) -> some View {
     let n = entry.summary.count(state)
     let size = state == "both" ? bothSize : stateSize
-    return Button(intent: LogBreathIntent(state: state)) {
+    return Button(intent: LogBreathLiveIntent(state: state)) {
       VStack(spacing: 2) {
         Text(label).font(.system(size: size, weight: .bold)).tracking(-size * 0.02)
         if showsCounts {
@@ -560,7 +565,7 @@ struct AvirLogWidgetView: View {
   func button(_ label: String, _ state: String, _ size: CGFloat, inline: Bool = false) -> some View {
     let n = entry.summary.count(state)
     let detail = isLarge ? "\(nadiName(state)) · \(n) today" : "\(n) today"
-    return Button(intent: LogBreathIntent(state: state)) {
+    return Button(intent: LogBreathLiveIntent(state: state)) {
       Group {
         if inline {
           HStack(spacing: 8) {
@@ -588,7 +593,7 @@ struct AvirLogWidgetView: View {
   }
 
   func blendButton(_ preset: (label: String, right: Int), _ color: Color) -> some View {
-    Button(intent: LogBlendIntent(right: preset.right)) {
+    Button(intent: LogBlendLiveIntent(right: preset.right)) {
       Text(preset.label)
         .font(.system(size: blendSize, weight: .bold))
         .minimumScaleFactor(0.5)

@@ -36,7 +36,16 @@ enum SharedStore {
   static var advanced: Bool { (defaults?.double(forKey: "advanced") ?? 0) > 0.5 }
 
   // Mirrors "Buzz on widget taps". Default ON when the key was never written.
-  static var tapFeedback: Bool { (defaults?.double(forKey: "tapFeedback") ?? 1) > 0.5 }
+  // (`double(forKey:)` returns 0 for a missing key, so test presence first.)
+  static var tapFeedback: Bool {
+    guard defaults?.object(forKey: "tapFeedback") != nil else { return true }
+    return (defaults?.double(forKey: "tapFeedback") ?? 1) > 0.5
+  }
+
+  // Mirrors the reminder style: true for "Both" and "Live Activity", whose
+  // countdown card stays up between reminders. Missing (app not opened since
+  // the update) reads as false, which keeps the old close-after-a-log behaviour.
+  static var keepCard: Bool { (defaults?.double(forKey: "keepCard") ?? 0) > 0.5 }
 
   private static func appendPending(_ entry: [String: Any]) {
     guard let d = defaults else { return }
@@ -230,10 +239,22 @@ func completeLog(label: String) async {
   // the time you feel the tap land.
   WidgetCenter.shared.reloadAllTimelines()
   await postTapConfirmation(label)
-  await confirmThenEndActivities()
+  await showLoggedOnActivities()
   // The batch must be fully booked before this process may be suspended, and
   // the tile needs one more repaint to pick up the new due time.
   await rebooked
+  // Then either roll the card over to the next countdown, or close it.
+  //
+  // Closing it used to be the only option, and with "Live Activity" or "Both"
+  // chosen that left you with no card until you next opened the app: iOS lets
+  // an app start a Live Activity in the background only from a
+  // LiveActivityIntent like this one, so this is the one moment it can come
+  // back on its own.
+  if SharedStore.remindersEnabled && SharedStore.keepCard {
+    await openBreathWindow()
+  } else {
+    await endAllActivities()
+  }
   WidgetCenter.shared.reloadAllTimelines()
   try? await Task.sleep(nanoseconds: 900_000_000)
   clearTapConfirmation()
@@ -276,18 +297,55 @@ func logLabel(state: String, right: Int? = nil) -> String {
   return r < 50 ? "Left \(100 - r)%" : "Right \(r)%"
 }
 
-// Show "LOGGED" on the Live Activity so the tap visibly registers, then close
-// it. Without the brief confirmation the window either vanished with no
-// feedback or — if ending failed — sat there for the rest of the countdown.
+// Show "LOGGED" on the Live Activity so the tap visibly registers, before it
+// is closed or rolled over to the next countdown.
 @available(iOS 16.2, *)
-func confirmThenEndActivities() async {
-  for activity in Activity<BreathActivityAttributes>.activities {
+func showLoggedOnActivities() async {
+  let running = Activity<BreathActivityAttributes>.activities
+  guard !running.isEmpty else { return }
+  for activity in running {
     let done = BreathActivityAttributes.ContentState(endsAt: Date(), logged: true)
     await activity.update(ActivityContent(state: done, staleDate: nil))
   }
   try? await Task.sleep(nanoseconds: 900_000_000)
+}
+
+@available(iOS 16.2, *)
+func endAllActivities() async {
   for activity in Activity<BreathActivityAttributes>.activities {
     await activity.end(nil, dismissalPolicy: .immediate)
+  }
+}
+
+// Open a fresh countdown card that runs to the next booked reminder (or one
+// interval from now when none is booked), closing any card already up. A NEW
+// activity rather than an update, so each one gets iOS's full 8 hours.
+//
+// Works from the app's process — the app itself, or a LiveActivityIntent even
+// while the app is in the background. In the widget extension iOS refuses the
+// request, which is logged and otherwise harmless.
+@available(iOS 16.2, *)
+func openBreathWindow() async {
+  guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+    NSLog("[AvirLog] breath check not opened — Live Activities are off for this app in iOS Settings")
+    return
+  }
+  await endAllActivities()
+  var seconds = SharedStore.intervalSeconds
+  if let due = SharedStore.nextDueAt, due.timeIntervalSinceNow >= 60 {
+    seconds = due.timeIntervalSinceNow
+  }
+  // Same bounds as the app: at least 30 s, at most 8 h (ActivityKit's limit).
+  let ends = Date().addingTimeInterval(min(8 * 3600, max(30, seconds)))
+  let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
+  do {
+    _ = try Activity.request(
+      attributes: BreathActivityAttributes(title: "Breath check"),
+      content: ActivityContent(state: state, staleDate: ends),
+      pushType: nil
+    )
+  } catch {
+    NSLog("[AvirLog] breath check could not open: \(error.localizedDescription)")
   }
 }
 
@@ -353,30 +411,7 @@ struct StartBreathWindowIntent: LiveActivityIntent {
   init() {}
 
   func perform() async throws -> some IntentResult {
-    guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-      NSLog("[AvirLog] breath check not opened — Live Activities are off for this app in iOS Settings")
-      return .result()
-    }
-    // One card at a time: close any that is already up.
-    for activity in Activity<BreathActivityAttributes>.activities {
-      await activity.end(nil, dismissalPolicy: .immediate)
-    }
-    var seconds = SharedStore.intervalSeconds
-    if let due = SharedStore.nextDueAt, due.timeIntervalSinceNow >= 60 {
-      seconds = due.timeIntervalSinceNow
-    }
-    // Same bounds as the app: at least 30 s, at most 8 h (ActivityKit's limit).
-    let ends = Date().addingTimeInterval(min(8 * 3600, max(30, seconds)))
-    let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
-    do {
-      _ = try Activity.request(
-        attributes: BreathActivityAttributes(title: "Breath check"),
-        content: ActivityContent(state: state, staleDate: ends),
-        pushType: nil
-      )
-    } catch {
-      NSLog("[AvirLog] breath check could not open: \(error.localizedDescription)")
-    }
+    await openBreathWindow()
     return .result()
   }
 }

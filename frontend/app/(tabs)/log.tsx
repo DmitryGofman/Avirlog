@@ -14,7 +14,12 @@ import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api, todayStr } from "@/src/lib/api";
 import { blendToState } from "@/src/lib/blend";
-import { clearBreathPrompts } from "@/src/lib/notifications";
+import {
+  clearBreathPrompts,
+  keepsCard,
+  ReminderConfig,
+  scheduleNextReminder,
+} from "@/src/lib/notifications";
 import { setWidgetAdvanced } from "@/src/lib/widgetBridge";
 import { pickMessage, SWARA } from "@/src/lib/swara";
 import { BreathLog, fonts, NostrilState, STATE_META } from "@/src/theme/theme";
@@ -107,9 +112,17 @@ export default function QuickLogScreen() {
       });
       // The confirming beat — the log is on disk, not just requested.
       hapticLogged();
-      // Take down the reminder you just answered: the Live Activity window AND
-      // the notification still sitting in Notification Centre.
-      clearBreathPrompts().catch(() => {});
+      // Take down the reminder you just answered and restart the cadence from
+      // this log, as a log on the widget or a notification does. With "Both"
+      // or "Live only" the Live Activity is replaced by the next countdown
+      // rather than closed (an in-app log used to leave no card at all).
+      api<ReminderConfig>("/settings")
+        .catch(() => null)
+        .then(async (cfg) => {
+          await clearBreathPrompts({ keepCard: keepsCard(cfg) });
+          if (cfg?.reminder_enabled) await scheduleNextReminder(cfg);
+        })
+        .catch(() => {});
       setLogs((prev) => [
         ...prev.filter((row) => row.local_date === log.local_date && row.id !== log.id),
         log,

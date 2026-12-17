@@ -16,6 +16,7 @@ import {
   actionToBlend,
   actionToState,
   clearBreathPrompts,
+  keepsCard,
   configureNotifications,
   ensureLiveWindow,
   ensureReminderArmed,
@@ -70,11 +71,13 @@ export function useBreathNotifications() {
         const key = `notif_${response.notification.request.identifier}_${actionId}`;
         try {
           await createBreathLog(state, key, blend?.right);
-          // Close the Live Activity window and clear the delivered reminder,
-          // then post the confirmation on top (order matters — the clear would
-          // otherwise take the confirmation down with it).
-          await clearBreathPrompts();
-          await presentLogConfirmation(state, reminderStyle(await getReminderConfig()));
+          // Clear the delivered reminder (and close the card unless the style
+          // keeps it — it is rolled over below), then post the confirmation on
+          // top (order matters — the clear would otherwise take the
+          // confirmation down with it).
+          const cfg = await getReminderConfig();
+          await clearBreathPrompts({ keepCard: keepsCard(cfg) });
+          await presentLogConfirmation(state, reminderStyle(cfg));
           showToast(`Logged · ${STATE_META[state].label}`);
         } catch {
           showToast("Could not log from reminder", "error");
@@ -82,7 +85,7 @@ export function useBreathNotifications() {
       } else if (actionId === Notifications.DEFAULT_ACTION_IDENTIFIER) {
         // The notification itself was tapped — land on the Log screen. Clearing
         // it here means the reminder is gone by the time you log in the app.
-        await clearBreathPrompts();
+        await clearBreathPrompts({ keepCard: keepsCard(await getReminderConfig()) });
         router.navigate("/(tabs)/log");
       }
 
@@ -101,7 +104,12 @@ export function useBreathNotifications() {
       // leaving it on the Lock Screen for a log that has been made.
       importWidgetLogs()
         .then((n) => {
-          if (n > 0) clearBreathPrompts().catch(() => {});
+          // A widget log has already rolled the card over; leave it up.
+          if (n > 0) {
+            getReminderConfig()
+              .then((cfg) => clearBreathPrompts({ keepCard: keepsCard(cfg) }))
+              .catch(() => {});
+          }
           // An import refreshes the widget's summary itself; otherwise do it
           // here, so the widget catches up with logs synced or made elsewhere.
           else refreshWidgetSummary().catch(() => {});

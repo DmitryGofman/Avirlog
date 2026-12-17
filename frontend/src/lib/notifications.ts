@@ -27,15 +27,11 @@ import { NostrilState, STATE_META } from "@/src/theme/theme";
 // reminder time.
 const LIVE_WINDOW_SECONDS = 8 * 3600;
 
-// In "both" style the Live Activity opens only inside this final stretch
-// before the reminder is due. Running it for the whole interval meant that the
-// moment you logged — on the card itself, on the widget, in the app — the next
-// cycle's card came straight back on the next foreground, so a tap never
-// seemed to close anything. Now logging closes the card and it stays closed;
-// the countdown reappears near the due time, and the notification remains the
-// guaranteed prompt either way. "live" style is exempt: there the card IS the
-// reminder, so it runs the full interval by design.
-const LIVE_LEAD_SECONDS = 20 * 60;
+// "both" and "live" keep the card up for the whole interval. "both" used to
+// open it only for the last 20 minutes, but iOS refuses to start a Live
+// Activity from the background, so it appeared only if you happened to open
+// the app inside that stretch. Now a log shows "Logged ✓" on the card and rolls
+// it over to the next countdown (openBreathWindow in SharedLogging.swift).
 
 // When the armed reminder is due, in epoch ms. Kept because a Live Activity can
 // only be started with the app in the foreground: when the background attempt
@@ -51,15 +47,16 @@ const CHANNEL_ID = "reminders";
 // How a due reminder announces itself.
 //   "banner" — only the classic notification (sound + Notification Centre).
 //   "live"   — only the Live Activity: a countdown card on the Lock Screen and
-//              in the Dynamic Island. Silent: it appears when the reminder is
-//              armed and runs down to zero without buzzing.
-//   "both"   — the default, and what shipped before this setting existed.
+//              in the Dynamic Island. Silent: iOS never buzzes for a Live
+//              Activity the app starts itself (that needs a push server).
+//   "both"   — the default: the card counts down between reminders and the
+//              notification buzzes when it is due.
 export type ReminderStyle = "banner" | "live" | "both";
 
 export const REMINDER_STYLES: { value: ReminderStyle; label: string }[] = [
   { value: "both", label: "Both" },
   { value: "banner", label: "Notification" },
-  { value: "live", label: "Live Activity" },
+  { value: "live", label: "Live only" },
 ];
 
 export interface ReminderConfig {
@@ -232,11 +229,12 @@ function slotOf(r: Notifications.NotificationRequest): number {
 export async function scheduleNextReminder(cfg: ReminderConfig): Promise<void> {
   if (Platform.OS === "web" || !cfg.reminder_enabled) return;
   await configureNotifications();
-  await cancelReminders();
+  const style = reminderStyle(cfg);
+  // The card is replaced, not closed, below — see clearBreathPrompts.
+  await cancelReminders({ keepCard: style !== "banner" });
   // Let the widget extension re-book the same way after a widget / Live
   // Activity log, when this JS isn't running.
   setWidgetReminderConfig(cfg);
-  const style = reminderStyle(cfg);
 
   // Live-Activity-only mode books no notifications — only the next due time.
   const slots = reminderSlots(cfg, Date.now(), style === "live" ? 1 : REMINDER_BATCH);
@@ -254,14 +252,7 @@ export async function scheduleNextReminder(cfg: ReminderConfig): Promise<void> {
   // re-arm path is a notification quick-log, which never foregrounds the app.
   // ensureLiveWindow() below is the recovery.
   //
-  // "live" opens for the whole interval (the card is the only reminder);
-  // "both" opens only when the due time is already inside the lead window, so
-  // logging doesn't immediately resurrect a card for the next cycle.
-  if (style === "live") {
-    startBreathWindow(Math.min(delay, LIVE_WINDOW_SECONDS));
-  } else if (style === "both" && delay <= LIVE_LEAD_SECONDS) {
-    startBreathWindow(delay);
-  }
+  if (style !== "banner") startBreathWindow(Math.min(delay, LIVE_WINDOW_SECONDS));
 }
 
 // Re-open the Live Activity window if reminders are on, the style wants one,
@@ -291,9 +282,6 @@ export async function ensureLiveWindow(cfg: ReminderConfig): Promise<void> {
   // Under half a minute left: the reminder is about to fire and re-arm the
   // chain anyway, so a window now would be replaced immediately.
   if (secondsLeft < 30) return;
-  // "both": the card belongs only to the final stretch before the due time.
-  // Reopening it earlier is what made a just-logged card come straight back.
-  if (style === "both" && secondsLeft > LIVE_LEAD_SECONDS) return;
   startBreathWindow(Math.min(secondsLeft, LIVE_WINDOW_SECONDS));
 }
 
@@ -347,9 +335,13 @@ export async function presentLogConfirmation(
 // in Notification Centre and the Live Activity / Dynamic Island window. Called
 // after EVERY log, wherever it came from — before this, logging inside the app
 // left the reminder you tapped still sitting on the Lock Screen.
-export async function clearBreathPrompts(): Promise<void> {
+//
+// With `keepCard` (the "Both" and "Live only" styles) the Live Activity is left
+// up: scheduleNextReminder rolls it over to the next countdown, which from the
+// background is only possible while a card still exists to move.
+export async function clearBreathPrompts(opts?: { keepCard?: boolean }): Promise<void> {
   if (Platform.OS === "web") return;
-  endBreathWindow();
+  if (!opts?.keepCard) endBreathWindow();
   try {
     await Notifications.dismissAllNotificationsAsync();
   } catch {
@@ -360,12 +352,17 @@ export async function clearBreathPrompts(): Promise<void> {
 // Note: cancels SCHEDULED reminders only. Delivered ones are left alone — this
 // runs at the top of scheduleNextReminder, right after a quick-log posts its
 // "Logged" confirmation, and dismissing here would take that down too.
-export async function cancelReminders(): Promise<void> {
+export async function cancelReminders(opts?: { keepCard?: boolean }): Promise<void> {
   if (Platform.OS === "web") return;
   await Notifications.cancelAllScheduledNotificationsAsync();
   await storage.setItem(DUE_AT_KEY, 0);
   clearWidgetDue();
-  endBreathWindow();
+  if (!opts?.keepCard) endBreathWindow();
+}
+
+// Whether this reminder style keeps the countdown card up between reminders.
+export function keepsCard(cfg?: { reminder_enabled?: boolean; reminder_style?: ReminderStyle } | null): boolean {
+  return !!cfg?.reminder_enabled && reminderStyle(cfg) !== "banner";
 }
 
 // Reminders switched off: also tell the widget extension, so a widget tap

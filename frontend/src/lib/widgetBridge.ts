@@ -53,6 +53,9 @@ export function setWidgetReminderConfig(cfg: ReminderConfig | null): void {
   M.setNumber("reminderSound", cfg.reminder_sound === false ? 0 : 1);
   // Live-Activity-only mode books no notifications.
   M.setNumber("bookNotifications", style === "live" ? 0 : 1);
+  // "Both" and "Live Activity" keep the countdown card up between reminders:
+  // a log on the widget or the card rolls it over to the next one.
+  M.setNumber("keepCard", style === "banner" ? 0 : 1);
   M.setNumber("advanced", cfg.advanced_logging ? 1 : 0);
 }
 

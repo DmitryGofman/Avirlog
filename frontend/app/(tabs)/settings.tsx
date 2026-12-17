@@ -709,8 +709,8 @@ export default function SettingsScreen() {
                 {settings.reminder_style === "banner"
                   ? "Only the notification — it buzzes, and holding it reveals the log buttons. No Live Activity or Dynamic Island."
                   : settings.reminder_style === "live"
-                    ? "Only the Live Activity — a silent countdown card on the Lock Screen and in the Dynamic Island, with the log buttons on it. It stays up between reminders as the standing prompt (nothing buzzes, so check it yourself), and returns after a log the next time you open the app."
-                    : "Both — the notification buzzes when the time comes, and the Live Activity countdown appears for the last 20 minutes before it. Logging closes the card until the next reminder nears."}
+                    ? "Only the Live Activity — a countdown card on the Lock Screen and in the Dynamic Island, with the log buttons on it. It is silent: iOS never buzzes for a Live Activity, so choose Both to feel each reminder."
+                    : "Both — the Live Activity counts down on the Lock Screen and in the Dynamic Island, and the notification buzzes when it is due. Log on the card or the widget and it shows Logged, then starts the next countdown."}
               </Text>
 
               {/* Sleep time — no reminders inside this window */}
