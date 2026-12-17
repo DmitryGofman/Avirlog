@@ -3,7 +3,6 @@
 // is signed in everything still works against AsyncStorage / localStorage.
 // Routed from src/lib/api.ts whenever there is no auth token.
 
-import { DEFAULT_SKIN, SkinId } from "@/src/lib/config";
 // Type-only: notifications.ts reaches back here through api.ts, so a value
 // import would close a require cycle.
 import type { ReminderStyle } from "@/src/lib/notifications";
@@ -26,7 +25,6 @@ export interface LocalSettings {
   quiet_end_minutes: number;
   theme: "light" | "dark";
   mood_journaling: boolean;
-  skin: SkinId;
   // When on, the Log screen swaps the Left/Right/Both buttons for a blend
   // slider that records how open each nostril is.
   advanced_logging: boolean;
@@ -60,7 +58,6 @@ const DEFAULT_SETTINGS: LocalSettings = {
   quiet_end_minutes: 7 * 60, // 07:00
   theme: "light",
   mood_journaling: true,
-  skin: DEFAULT_SKIN,
   advanced_logging: false,
   reminder_style: "both",
   widget_tap_feedback: true,

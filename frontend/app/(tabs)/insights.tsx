@@ -1,16 +1,15 @@
-import { Image } from "expo-image";
+import { Prism } from "@/src/components/Prism";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { MONO, ScreenHeader, useSkinUi } from "@/src/components/ScreenHeader";
+import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api, daysAgoStr, todayStr } from "@/src/lib/api";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
-const EMPTY_IMG =
-  "https://images.unsplash.com/photo-1761156254622-7b66649b1f69?crop=entropy&cs=srgb&fm=jpg&q=85&w=800";
+
 
 const STATE_KEYS = Object.keys(STATE_META) as NostrilState[];
 
@@ -28,7 +27,7 @@ function timeBucket(hour: number): string {
 
 export default function InsightsScreen() {
   const { colors } = useTheme();
-  const ui = useSkinUi();
+
   const insets = useSafeAreaInsets();
   const [logs, setLogs] = useState<BreathLog[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,26 +137,27 @@ export default function InsightsScreen() {
     return (
       <View
         key={key}
-        style={[styles.card, ui.sq, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+        style={[styles.card,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
       >
-        <Text style={[styles.cardTitle, ui.monoLabel, { color: colors.onSurface }]}>{title}</Text>
+        <Text style={[styles.cardTitle,  { color: colors.onSurface }]}>{title} (1–10)</Text>
         {hasAny ? (
           <View style={styles.chartRow}>
             {bars.map((b) => (
               <View key={b.date} style={styles.chartCol}>
                 <View style={styles.chartColBarArea}>
+                  <Text style={{fontFamily:fonts.bold,fontSize:12,color:colors.onSurface}}>{b.avg ?? "–"}</Text>
                   <View
                     style={[
                       styles.metricBar,
-                      ui.sq,
+
                       {
-                        height: b.avg != null ? Math.max(4, (b.avg / 10) * 72) : 2,
-                        backgroundColor: b.avg != null ? colors.brand : colors.border,
+                        height: b.avg != null ? Math.max(4, (b.avg / 10) * 55) : 2,
+                        backgroundColor: b.avg != null ? colors.brand : colors.divider,
                       },
                     ]}
                   />
                 </View>
-                <Text style={[styles.chartDayLabel, ui.mono, { color: colors.onSurfaceTertiary }]}>
+                <Text style={[styles.chartDayLabel,  { color: colors.onSurfaceTertiary }]}>
                   {dayInitial(b.date)}
                 </Text>
               </View>
@@ -200,15 +200,7 @@ export default function InsightsScreen() {
 
         {logs !== null && !error && totalLogs === 0 && (
           <View testID="insights-empty-state" style={styles.center}>
-            {ui.instrument ? (
-              <View style={[styles.emptyBox, { borderColor: colors.border }]}>
-                <Text style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: colors.onSurfaceTertiary }}>
-                  — AWAITING DATA —
-                </Text>
-              </View>
-            ) : (
-              <Image source={{ uri: EMPTY_IMG }} style={styles.emptyImage} contentFit="cover" />
-            )}
+            <View style={{width:200,height:116,marginBottom:18}}><Prism /></View>
             <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>Keep tracking</Text>
             <Text style={[styles.muted, { color: colors.onSurfaceTertiary }]}>
               Pattern will appear after more logs.
@@ -220,14 +212,14 @@ export default function InsightsScreen() {
           <>
             <View
               testID="insights-dominance-chart"
-              style={[styles.card, ui.sq, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+              style={[styles.card,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
             >
-              <Text style={[styles.cardTitle, ui.monoLabel, { color: colors.onSurface }]}>Nostril dominance</Text>
+              <Text style={[styles.cardTitle,  { color: colors.onSurface }]}>Nostril dominance</Text>
               <View style={styles.chartRow}>
                 {dayBars.map((b) => (
                   <View key={b.date} style={styles.chartCol}>
                     <View style={styles.chartColBarArea}>
-                      <View style={[styles.stackedBar, ui.sq]}>
+                      <View style={[styles.stackedBar]}>
                         {STATE_KEYS.map((s) =>
                           b.counts[s] > 0 ? (
                             <View
@@ -242,7 +234,7 @@ export default function InsightsScreen() {
                         )}
                       </View>
                     </View>
-                    <Text style={[styles.chartDayLabel, ui.mono, { color: colors.onSurfaceTertiary }]}>
+                    <Text style={[styles.chartDayLabel,  { color: colors.onSurfaceTertiary }]}>
                       {dayInitial(b.date)}
                     </Text>
                   </View>
@@ -266,17 +258,17 @@ export default function InsightsScreen() {
 
             <View
               testID="insights-timeofday-card"
-              style={[styles.card, ui.sq, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+              style={[styles.card,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
             >
-              <Text style={[styles.cardTitle, ui.monoLabel, { color: colors.onSurface }]}>Time of day</Text>
+              <Text style={[styles.cardTitle,  { color: colors.onSurface }]}>Time of day</Text>
               {buckets.map((b) => (
                 <View key={b} style={styles.bucketRow}>
                   <Text style={[styles.bucketLabel, { color: colors.onSurfaceTertiary }]}>{b}</Text>
-                  <View style={[styles.bucketTrack, ui.sq, { backgroundColor: colors.surfaceTertiary }]}>
+                  <View style={[styles.bucketTrack,  { backgroundColor: colors.surfaceTertiary }]}>
                     <View
                       style={[
                         styles.bucketFill,
-                        ui.sq,
+
                         {
                           width: `${(bucketCounts[b] / maxBucket) * 100}%`,
                           backgroundColor: colors.brand,
@@ -284,20 +276,20 @@ export default function InsightsScreen() {
                       ]}
                     />
                   </View>
-                  <Text style={[styles.bucketCount, ui.mono, { color: colors.onSurfaceSecondary }]}>
+                  <Text style={[styles.bucketCount,  { color: colors.onSurfaceSecondary }]}>
                     {bucketCounts[b]}
                   </Text>
                 </View>
               ))}
             </View>
 
-            <Text style={[styles.sectionTitle, ui.monoLabel, { color: colors.onSurfaceTertiary }]}>Patterns</Text>
+            <Text style={[styles.sectionTitle,  { color: colors.onSurfaceTertiary }]}>Patterns</Text>
             {enoughData && shownCorrelations.length > 0 ? (
               shownCorrelations.map((c, i) => (
                 <View
                   key={i}
                   testID={`insights-pattern-card-${i}`}
-                  style={[styles.patternCard, ui.sq, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+                  style={[styles.patternCard,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
                 >
                   <View style={[styles.patternDot, { backgroundColor: colors.brand }]} />
                   <Text style={[styles.patternText, { color: colors.onSurfaceSecondary }]}>{c}</Text>
@@ -306,7 +298,7 @@ export default function InsightsScreen() {
             ) : (
               <View
                 testID="insights-patterns-locked"
-                style={[styles.patternCard, ui.sq, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
+                style={[styles.patternCard,  { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
               >
                 <Text style={[styles.patternText, { color: colors.onSurfaceTertiary }]}>
                   Log for a few more days to unlock useful patterns.
@@ -322,10 +314,10 @@ export default function InsightsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
-  title: { fontFamily: fonts.semibold, fontSize: 28, letterSpacing: -0.5 },
+  header: { paddingHorizontal: 16, paddingBottom: spacing.lg },
+  title: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5 },
   subtitle: { fontFamily: fonts.regular, fontSize: 14, marginTop: 2 },
-  scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
+  scroll: { paddingHorizontal: 16, paddingBottom: spacing.xxl },
   center: { alignItems: "center", paddingVertical: spacing.xxxl },
   emptyImage: { width: 160, height: 120, borderRadius: radius.md, marginBottom: spacing.lg },
   emptyBox: {
@@ -336,16 +328,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.lg,
   },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 17, marginBottom: spacing.xs },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 17, marginBottom: spacing.xs },
   muted: { fontFamily: fonts.regular, fontSize: 14, textAlign: "center" },
   retry: { fontFamily: fonts.medium, fontSize: 14, marginTop: spacing.sm },
   card: {
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderTopWidth: 2,
     padding: spacing.lg,
     marginBottom: spacing.md,
   },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 15, marginBottom: spacing.md },
+  cardTitle: { fontFamily: fonts.display, fontSize: 15, marginBottom: spacing.md },
   chartRow: { flexDirection: "row", gap: spacing.sm },
   chartCol: { flex: 1, alignItems: "center" },
   chartColBarArea: { height: 76, justifyContent: "flex-end", width: "100%", alignItems: "center" },
@@ -355,7 +347,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     flexDirection: "column-reverse",
   },
-  metricBar: { width: 18, borderRadius: 4 },
+  metricBar: { width: 18, borderRadius: 0 },
   chartDayLabel: { fontFamily: fonts.medium, fontSize: 11, marginTop: spacing.xs },
   legendRow: { flexDirection: "row", gap: spacing.lg, marginTop: spacing.md },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -365,9 +357,9 @@ const styles = StyleSheet.create({
   bucketLabel: { fontFamily: fonts.medium, fontSize: 13, width: 78 },
   bucketTrack: { flex: 1, height: 8, borderRadius: radius.pill, overflow: "hidden" },
   bucketFill: { height: 8, borderRadius: radius.pill },
-  bucketCount: { fontFamily: fonts.semibold, fontSize: 13, width: 24, textAlign: "right" },
+  bucketCount: { fontFamily: fonts.bold, fontSize: 13, width: 24, textAlign: "right" },
   sectionTitle: {
-    fontFamily: fonts.medium,
+    fontFamily: fonts.bold,
     fontSize: 12,
     textTransform: "uppercase",
     letterSpacing: 0.8,

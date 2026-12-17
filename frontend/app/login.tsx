@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
+import {useTheme} from "@/src/context/ThemeContext";
+import type {Palette} from "@/src/theme/theme";
 import { Redirect, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -20,9 +20,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/src/context/AuthContext";
 import { fonts, radius, spacing } from "@/src/theme/theme";
 
-const BG_URL =
-  "https://images.unsplash.com/photo-1636837955417-2d8a4e49368f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200";
-
 const POINTS = [
   "Back up your logs to the cloud",
   "Sync across your devices",
@@ -32,6 +29,8 @@ const POINTS = [
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen() {
+  const {colors}=useTheme();
+  const styles=loginStyles(colors);
   const { user, signIn, signUp, signInWithGoogle } = useAuth();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -103,18 +102,13 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.root}>
-      <Image source={{ uri: BG_URL }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <LinearGradient
-        colors={["rgba(28,28,28,0.35)", "rgba(28,28,28,0.85)", "rgba(28,28,28,0.97)"]}
-        style={StyleSheet.absoluteFill}
-      />
       <Pressable
         testID="auth-close-button"
         onPress={dismiss}
         hitSlop={12}
         style={[styles.closeBtn, { top: insets.top + spacing.md }]}
       >
-        <Ionicons name="close" size={22} color="#F7F7F5" />
+        <Ionicons name="close" size={22} color={colors.onSurface} />
       </Pressable>
       <KeyboardAwareScrollView
         contentContainerStyle={[
@@ -185,7 +179,7 @@ export default function LoginScreen() {
             testID="auth-email-input"
             style={styles.input}
             placeholder="Email"
-            placeholderTextColor="rgba(247,247,245,0.45)"
+            placeholderTextColor={colors.onSurfaceTertiary}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
@@ -196,7 +190,7 @@ export default function LoginScreen() {
             testID="auth-password-input"
             style={styles.input}
             placeholder="Password"
-            placeholderTextColor="rgba(247,247,245,0.45)"
+            placeholderTextColor={colors.onSurfaceTertiary}
             secureTextEntry
             value={password}
             onChangeText={setPassword}
@@ -216,7 +210,7 @@ export default function LoginScreen() {
             style={[styles.submitBtn, submitting && { opacity: 0.7 }]}
           >
             {submitting ? (
-              <ActivityIndicator color="#1C1C1C" />
+              <ActivityIndicator color={colors.surface} />
             ) : (
               <Text style={styles.submitText}>
                 {mode === "signin" ? "Sign in" : "Create account"}
@@ -231,7 +225,7 @@ export default function LoginScreen() {
           </View>
 
           <Pressable testID="auth-google-button" onPress={google} style={styles.googleBtn}>
-            <Ionicons name="logo-google" size={18} color="#F7F7F5" />
+            <Ionicons name="logo-google" size={18} color={colors.onSurface} />
             <Text style={styles.googleText}>Continue with Google</Text>
           </Pressable>
 
@@ -244,8 +238,8 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#1C1C1C" },
+const loginStyles=(colors:Palette) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.surface },
   closeBtn: {
     position: "absolute",
     right: spacing.xl,
@@ -253,7 +247,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "rgba(247,247,245,0.12)",
+    backgroundColor: colors.surfaceTertiary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -262,13 +256,13 @@ const styles = StyleSheet.create({
   appName: {
     fontFamily: fonts.bold,
     fontSize: 44,
-    color: "#F7F7F5",
+    color: colors.onSurface,
     letterSpacing: -1,
   },
   subtitle: {
     fontFamily: fonts.regular,
     fontSize: 16,
-    color: "rgba(247,247,245,0.8)",
+    color: colors.onSurfaceTertiary,
     marginTop: spacing.sm,
   },
   points: { marginTop: spacing.xl, gap: spacing.md },
@@ -276,8 +270,8 @@ const styles = StyleSheet.create({
   pointIndex: {
     fontFamily: fonts.semibold,
     fontSize: 13,
-    color: "#1C1C1C",
-    backgroundColor: "#95A599",
+    color: colors.surface,
+    backgroundColor: colors.brand,
     width: 24,
     height: 24,
     borderRadius: 12,
@@ -285,11 +279,11 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     overflow: "hidden",
   },
-  pointText: { fontFamily: fonts.medium, fontSize: 15, color: "rgba(247,247,245,0.92)" },
+  pointText: { fontFamily: fonts.medium, fontSize: 15, color: colors.onSurfaceTertiary },
   form: { gap: spacing.md },
   modeRow: {
     flexDirection: "row",
-    backgroundColor: "rgba(247,247,245,0.08)",
+    backgroundColor: colors.surfaceTertiary,
     borderRadius: radius.md,
     padding: 4,
   },
@@ -300,43 +294,43 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  modeBtnActive: { backgroundColor: "#F7F7F5" },
-  modeText: { fontFamily: fonts.medium, fontSize: 14, color: "rgba(247,247,245,0.7)" },
-  modeTextActive: { color: "#1C1C1C" },
+  modeBtnActive: { backgroundColor: colors.onSurface },
+  modeText: { fontFamily: fonts.medium, fontSize: 14, color: colors.onSurfaceTertiary },
+  modeTextActive: { color: colors.surface },
   input: {
     height: 52,
     borderRadius: radius.md,
-    backgroundColor: "rgba(247,247,245,0.08)",
+    backgroundColor: colors.surfaceTertiary,
     borderWidth: 1,
-    borderColor: "rgba(247,247,245,0.15)",
+    borderColor: colors.onSurfaceTertiary,
     paddingHorizontal: spacing.lg,
     fontFamily: fonts.regular,
     fontSize: 15,
-    color: "#F7F7F5",
+    color: colors.onSurface,
   },
-  error: { fontFamily: fonts.medium, fontSize: 13, color: "#D99B95" },
+  error: { fontFamily: fonts.medium, fontSize: 13, color: colors.error },
   submitBtn: {
     height: 52,
     borderRadius: radius.md,
-    backgroundColor: "#F7F7F5",
+    backgroundColor: colors.onSurface,
     alignItems: "center",
     justifyContent: "center",
   },
-  submitText: { fontFamily: fonts.semibold, fontSize: 16, color: "#1C1C1C" },
+  submitText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.surface },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  dividerLine: { flex: 1, height: 1, backgroundColor: "rgba(247,247,245,0.15)" },
-  dividerText: { fontFamily: fonts.regular, fontSize: 13, color: "rgba(247,247,245,0.5)" },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.surfaceTertiary },
+  dividerText: { fontFamily: fonts.regular, fontSize: 13, color: colors.onSurfaceTertiary },
   googleBtn: {
     height: 52,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: "rgba(247,247,245,0.3)",
+    borderColor: colors.onSurfaceTertiary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
   },
-  googleText: { fontFamily: fonts.medium, fontSize: 15, color: "#F7F7F5" },
+  googleText: { fontFamily: fonts.medium, fontSize: 15, color: colors.onSurface },
   skipBtn: { height: 44, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
-  skipText: { fontFamily: fonts.medium, fontSize: 14, color: "rgba(247,247,245,0.7)" },
+  skipText: { fontFamily: fonts.medium, fontSize: 14, color: colors.onSurfaceTertiary },
 });

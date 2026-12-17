@@ -21,15 +21,15 @@ export function Page({
   width: number;
   centered?: boolean;
 }) {
-  const { colors, skin } = useTheme();
+  const { colors } = useTheme();
   return (
     <View style={[styles.page, { width }]}>
       <ScrollView
         contentContainerStyle={[styles.pageScroll, centered && styles.pageCentered]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.eyebrow, { color: (skin === "horizon" || skin === "banners") ? colors.brand : colors.onSurfaceTertiary }]}>{eyebrow}</Text>
-        <Text style={[styles.title, (skin === "horizon" || skin === "banners") && { ...journalTitle, fontSize: 31, lineHeight: 36 }, { color: colors.onSurface }]}>{title}</Text>
+        <Text style={[styles.eyebrow, { color: colors.brand }]}>{eyebrow}</Text>
+        <Text style={[styles.title, { ...journalTitle, fontSize: 38, lineHeight: 40 }, { color: colors.onSurface }]}>{title}</Text>
         {children}
       </ScrollView>
     </View>
@@ -140,7 +140,7 @@ export const styles = StyleSheet.create({
   page: { flex: 1 },
   pageScroll: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.lg },
   pageCentered: { flexGrow: 1, justifyContent: "center" },
-  eyebrow: { fontFamily: fonts.medium, fontSize: 10, letterSpacing: 2, textTransform: "uppercase" },
+  eyebrow: { fontFamily: fonts.display, fontSize: 16, letterSpacing: -.6, textTransform: "uppercase" },
   title: {
     fontFamily: fonts.semibold,
     fontSize: 26,
