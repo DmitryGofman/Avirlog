@@ -10,8 +10,9 @@ import React, {
 
 import { DEFAULT_SKIN, SkinId } from "@/src/lib/config";
 import { LOCAL_SETTINGS_KEY } from "@/src/lib/localStore";
+import { setWidgetSkin } from "@/src/lib/widgetBridge";
 import { storage } from "@/src/utils/storage";
-import { instrumentPalette, Palette, palettes } from "@/src/theme/theme";
+import { banners, horizon, instrumentPalette, Palette, palettes } from "@/src/theme/theme";
 
 type Mode = "light" | "dark";
 
@@ -31,12 +32,13 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const THEME_KEY = "avirlog_theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<Mode>("light");
+  const [mode, setModeState] = useState<Mode>("dark");
   const [skin, setSkin] = useState<SkinId>(DEFAULT_SKIN);
+  const [skinLoaded, setSkinLoaded] = useState(false);
 
   useEffect(() => {
-    storage.getItem<Mode>(THEME_KEY, "light").then((v) => {
-      if (v === "dark") setModeState("dark");
+    storage.getItem<Mode>(THEME_KEY, "dark").then((v) => {
+      if (v === "light" || v === "dark") setModeState(v);
     });
     // Initial skin comes straight from the persisted local settings blob so
     // the very first frame renders in the right style.
@@ -47,8 +49,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         const s = (JSON.parse(raw) as { skin?: SkinId }).skin;
         if (s) setSkin(s);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setSkinLoaded(true));
   }, []);
+
+  // Keep the home-screen widget in the same colours as the app.
+  // Wait for the saved skin, so the widget is not repainted in the default first.
+  useEffect(() => {
+    if (skinLoaded) setWidgetSkin(skin);
+  }, [skin, skinLoaded]);
 
   const setMode = useCallback((m: Mode) => {
     setModeState(m);
@@ -61,7 +70,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   // Instrument is a fixed paper-and-ink look, independent of light/dark mode.
-  const colors = skin === "instrument" ? instrumentPalette : palettes[mode];
+  const colors = skin === "instrument" ? instrumentPalette
+    : skin === "banners" ? banners[mode]
+    : skin === "horizon" ? horizon[mode] : palettes[mode];
 
   // A fresh object literal here re-rendered every consumer in the app on each
   // provider render, whether or not the theme actually changed.

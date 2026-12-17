@@ -38,40 +38,46 @@ struct SnapshotTool {
       ("lock-inline", .accessoryInline, CGSize(width: 260, height: 26)),
     ]
 
-    for scheme in [ColorScheme.light, .dark] {
-      let mode = scheme == .dark ? "dark" : "light"
-      for (stateName, entry) in states {
+    // One folder per app skin: the widget takes the colours of the chosen skin.
+    for skinId in ["classic", "horizon", "banners", "instrument"] {
+      Palette.forcedSkin = skinId
+      try? FileManager.default.createDirectory(atPath: "\(out)/\(skinId)", withIntermediateDirectories: true)
+      for scheme in [ColorScheme.light, .dark] {
+        let mode = scheme == .dark ? "dark" : "light"
+        for (stateName, entry) in states {
+          for (name, family, size) in system {
+            save(AvirLogWidgetView(entry: entry, advanced: false, familyOverride: family)
+                   .frame(width: size.width, height: size.height)
+                   .background(Palette.ground(scheme))
+                   .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                   .padding(12)
+                   .environment(\.colorScheme, scheme),
+                 "\(out)/\(skinId)/widget-\(name)-\(stateName)-\(mode).png")
+          }
+        }
+        // Breath Blend (advanced) widget.
         for (name, family, size) in system {
-          save(AvirLogWidgetView(entry: entry, advanced: false, familyOverride: family)
+          save(AvirLogWidgetView(entry: states[1].1, advanced: true, familyOverride: family)
                  .frame(width: size.width, height: size.height)
                  .background(Palette.ground(scheme))
                  .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                  .padding(12)
                  .environment(\.colorScheme, scheme),
-               "\(out)/widget-\(name)-\(stateName)-\(mode).png")
+               "\(out)/\(skinId)/blend-\(name)-\(mode).png")
+        }
+        // Live Activity on the Lock Screen.
+        for (stateName, logged) in [("open", false), ("logged", true)] {
+          save(BreathActivityView(endsAt: now.addingTimeInterval(18 * 60 + 32), logged: logged, stale: false, advanced: false)
+                 .frame(width: 370)
+                 .background(Palette.ground(scheme))
+                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                 .padding(12)
+                 .environment(\.colorScheme, scheme),
+               "\(out)/\(skinId)/live-activity-\(stateName)-\(mode).png")
         }
       }
-      // Breath Blend (advanced) widget.
-      for (name, family, size) in system {
-        save(AvirLogWidgetView(entry: states[1].1, advanced: true, familyOverride: family)
-               .frame(width: size.width, height: size.height)
-               .background(Palette.ground(scheme))
-               .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-               .padding(12)
-               .environment(\.colorScheme, scheme),
-             "\(out)/blend-\(name)-\(mode).png")
-      }
-      // Live Activity on the Lock Screen.
-      for (stateName, logged) in [("open", false), ("logged", true)] {
-        save(BreathActivityView(endsAt: now.addingTimeInterval(18 * 60 + 32), logged: logged, stale: false, advanced: false)
-               .frame(width: 370)
-               .background(Palette.ground(scheme))
-               .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-               .padding(12)
-               .environment(\.colorScheme, scheme),
-             "\(out)/live-activity-\(stateName)-\(mode).png")
-      }
     }
+    Palette.forcedSkin = "classic"
     // Lock Screen widgets: iOS draws them in one colour on the wallpaper.
     for (name, family, size) in accessory {
       save(AvirLogWidgetView(entry: states[1].1, advanced: false, familyOverride: family)

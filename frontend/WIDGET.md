@@ -69,6 +69,14 @@ button height and type scale up, the wide families show full words
 Lock-Screen accessory widgets are rendered monochrome by iOS, so they skip the
 dark card and coloured fills and use outlined buttons instead.
 
+## Colours follow the app's skin
+
+The widget and the Live Activity use the side colours, ground and text of the
+skin chosen in Settings → Skin (Horizon, Classic, Living Banners, Instrument).
+`ThemeContext` writes the skin to the App Group as `skin` (`setWidgetSkin`), and
+`Palette` in `targets/widget/index.swift` holds each skin's colours, copied from
+`src/theme/theme.ts`. Change a skin's colours in both places.
+
 ## Controls (Control Center, Lock Screen corners, Action button)
 
 `targets/widget/controls.swift` adds four iOS 18 controls, listed in the

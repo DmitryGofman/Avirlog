@@ -6,8 +6,8 @@
 import React, { ReactNode, useMemo } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 
+import { journalTitle , fonts, spacing } from "@/src/theme/theme";
 import { useTheme } from "@/src/context/ThemeContext";
-import { fonts, spacing } from "@/src/theme/theme";
 
 export const MONO = Platform.select({ ios: "Menlo", default: "monospace" });
 
@@ -40,7 +40,7 @@ interface ScreenHeaderProps {
 }
 
 export function ScreenHeader({ index, title, subtitle, topInset, above }: ScreenHeaderProps) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { instrument } = useSkinUi();
 
   if (instrument) {
@@ -64,7 +64,12 @@ export function ScreenHeader({ index, title, subtitle, topInset, above }: Screen
   return (
     <View style={[styles.header, { paddingTop: topInset + spacing.lg }]}>
       {above}
-      <Text style={[styles.title, { color: colors.onSurface }]}>{title}</Text>
+      {(skin === "horizon" || skin === "banners") && (
+        <Text style={{ color: colors.brand, fontFamily: fonts.medium, fontSize: 10, letterSpacing: 2, marginBottom: 6 }}>
+          {skin === "banners" ? "✦   AVIRLOG   ✦" : "AVIRLOG   /   BREATH JOURNAL"}
+        </Text>
+      )}
+      <Text style={[styles.title, (skin === "horizon" || skin === "banners") && { ...journalTitle, fontSize: 34, lineHeight: 39 }, { color: colors.onSurface }]}>{title}</Text>
       {subtitle ? (
         <Text style={[styles.subtitle, { color: colors.onSurfaceTertiary }]}>{subtitle}</Text>
       ) : null}

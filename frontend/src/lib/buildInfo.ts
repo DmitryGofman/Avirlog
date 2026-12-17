@@ -8,11 +8,11 @@
 import Constants from "expo-constants";
 
 // Bump this with each shipped batch, and note what it contains.
-export const CODE_REVISION = "r15";
+export const CODE_REVISION = "r16";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "widget redesign: app colours, last log, today's counts, Lock Screen circle + line";
+  "Horizon skin + redesigned banners; widget follows the chosen skin";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {

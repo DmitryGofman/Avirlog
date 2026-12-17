@@ -81,18 +81,60 @@ func blendPresetColor(_ i: Int, _ left: Color, _ both: Color, _ right: Color) ->
 // read as one product: sage = Left / Ida, terracotta = Right / Pingala,
 // stone = Both / Sushumna, on paper (light) or ink (dark). Text on the coloured
 // buttons is always ink — every fill holds it at better than 6:1.
+// The widget takes the colours of the skin chosen in the app (Settings → Skin),
+// which the app writes to the App Group as "skin". Each skin keeps its side
+// colours the same in light and dark; only the ground and text follow the mode.
 enum Palette {
-  static let sage = Color(red: 0x95 / 255, green: 0xA5 / 255, blue: 0x99 / 255)
-  static let terracotta = Color(red: 0xC4 / 255, green: 0x93 / 255, blue: 0x82 / 255)
-  static let stone = Color(red: 0xA3 / 255, green: 0xA3 / 255, blue: 0xA3 / 255)
-  static let paper = Color(red: 0xF7 / 255, green: 0xF7 / 255, blue: 0xF5 / 255)
-  static let ink = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1C / 255)
+  struct Skin {
+    let left: UInt32, right: UInt32, both: UInt32
+    let onLeft: UInt32, onRight: UInt32, onBoth: UInt32
+    let groundLight: UInt32, groundDark: UInt32, textLight: UInt32, textDark: UInt32
+  }
 
-  static func ground(_ s: ColorScheme) -> Color { s == .dark ? ink : paper }
-  static func text(_ s: ColorScheme) -> Color { s == .dark ? paper : ink }
+  static let skins: [String: Skin] = [
+    "classic": Skin(left: 0x95A599, right: 0xC49382, both: 0xA3A3A3,
+                    onLeft: 0x1C1C1C, onRight: 0x1C1C1C, onBoth: 0x1C1C1C,
+                    groundLight: 0xF7F7F5, groundDark: 0x1C1C1C, textLight: 0x1C1C1C, textDark: 0xF7F7F5),
+    "horizon": Skin(left: 0x89AAD9, right: 0xE69863, both: 0xB3ABC9,
+                    onLeft: 0x11213B, onRight: 0x351D14, onBoth: 0x231E37,
+                    groundLight: 0xF6F2EB, groundDark: 0x101722, textLight: 0x17263C, textDark: 0xF6EFE5),
+    "banners": Skin(left: 0x87A9E8, right: 0xF59069, both: 0xC9A6E2,
+                    onLeft: 0x11213B, onRight: 0x351D14, onBoth: 0x231E37,
+                    groundLight: 0xF5F0EB, groundDark: 0x10132A, textLight: 0x292346, textDark: 0xFFF2D8),
+    "instrument": Skin(left: 0x9A9A94, right: 0x3A3A38, both: 0xC9C9C4,
+                       onLeft: 0x111111, onRight: 0xFAFAF8, onBoth: 0x111111,
+                       groundLight: 0xFAFAF8, groundDark: 0xFAFAF8, textLight: 0x111111, textDark: 0x111111),
+  ]
+
+  /// Set only by the snapshot tool, to render each skin.
+  static var forcedSkin: String? = nil
+
+  static var skin: Skin {
+    let id = forcedSkin ?? SharedStore.defaults?.string(forKey: "skin") ?? "classic"
+    return skins[id] ?? skins["classic"]!
+  }
+
+  static func hex(_ v: UInt32) -> Color {
+    Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+  }
+
+  static var sage: Color { hex(skin.left) }
+  static var terracotta: Color { hex(skin.right) }
+  static var stone: Color { hex(skin.both) }
+
+  static func ground(_ s: ColorScheme) -> Color { hex(s == .dark ? skin.groundDark : skin.groundLight) }
+  static func text(_ s: ColorScheme) -> Color { hex(s == .dark ? skin.textDark : skin.textLight) }
   static func secondary(_ s: ColorScheme) -> Color { text(s).opacity(0.62) }
   static func color(_ state: String) -> Color {
     state == "left" ? sage : (state == "right" ? terracotta : stone)
+  }
+  /// Text on a side's fill.
+  static func on(_ state: String) -> Color {
+    hex(state == "left" ? skin.onLeft : (state == "right" ? skin.onRight : skin.onBoth))
+  }
+  /// Text on a blend preset: the colour of the side the preset leans to.
+  static func on(fill color: Color) -> Color {
+    color == terracotta ? on("right") : (color == stone ? on("both") : on("left"))
   }
 }
 
@@ -211,7 +253,7 @@ func activityButton(_ label: String, _ state: String) -> some View {
   Button(intent: LogBreathLiveIntent(state: state)) {
     Text(label)
       .font(.system(size: 16, weight: .bold))
-      .foregroundColor(Palette.ink)
+      .foregroundColor(Palette.on(state))
       .frame(maxWidth: .infinity, minHeight: 40)
       .background(Palette.color(state))
       .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -227,7 +269,7 @@ func activityBlendButton(_ preset: (label: String, right: Int), _ color: Color) 
       .font(.system(size: 12, weight: .bold))
       .minimumScaleFactor(0.55)
       .lineLimit(1)
-      .foregroundColor(Palette.ink)
+      .foregroundColor(Palette.on(fill: color))
       .frame(maxWidth: .infinity, minHeight: 40)
       .background(color)
       .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -383,7 +425,7 @@ struct AvirLogWidgetView: View {
             Circle().fill(Palette.color(shown[i].state))
             Text(String(sideName(shown[i].state).prefix(1)))
               .font(.system(size: 11, weight: .bold))
-              .foregroundColor(Palette.ink)
+              .foregroundColor(Palette.on(shown[i].state))
           }
           .frame(width: 20, height: 20)
         } else {
@@ -452,7 +494,7 @@ struct AvirLogWidgetView: View {
       }
       .lineLimit(1)
       .minimumScaleFactor(0.5)
-      .foregroundColor(isAccessory ? .primary : Palette.ink)
+      .foregroundColor(isAccessory ? .primary : Palette.on(state))
       .padding(.horizontal, 4)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(buttonFill(Palette.color(state)))
@@ -467,7 +509,7 @@ struct AvirLogWidgetView: View {
         .font(.system(size: blendSize, weight: .bold))
         .minimumScaleFactor(0.5)
         .lineLimit(1)
-        .foregroundColor(isAccessory ? .primary : Palette.ink)
+        .foregroundColor(isAccessory ? .primary : Palette.on(fill: color))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(buttonFill(color))
         .clipShape(RoundedRectangle(cornerRadius: corner))

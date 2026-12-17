@@ -137,6 +137,13 @@ function Section({ title, children }: SectionProps) {
   );
 }
 
+const skinSwatches: Record<SkinId, string[]> = {
+  horizon: ["#91B1E1", "#EBA26D"],
+  classic: ["#95A599", "#C49382"],
+  banners: ["#4566AD", "#AC4531"],
+  instrument: ["#FAFAF8", "#868681"],
+};
+
 export default function SettingsScreen() {
   const { colors, mode, setMode, setSkin } = useTheme();
   const { user, signOut, deleteAccount } = useAuth();
@@ -406,29 +413,40 @@ export default function SettingsScreen() {
           {SKINS.map((s, i) => (
             <React.Fragment key={s.id}>
               {i > 0 && <View style={[styles.divider, { backgroundColor: colors.divider }]} />}
-              <Row
-                icon={
-                  s.id === "banners" ? "flag-outline" : s.id === "instrument" ? "grid-outline" : "square-outline"
-                }
-                label={s.name}
+              <Pressable
                 testID={`settings-skin-${s.id}`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: settings?.skin === s.id }}
                 onPress={() => {
                   if (settings) persist({ ...settings, skin: s.id });
                   setSkin(s.id);
                 }}
-                right={
-                  settings?.skin === s.id ? (
-                    <Ionicons name="checkmark-circle" size={20} color={colors.brand} />
-                  ) : (
-                    <Ionicons name="ellipse-outline" size={20} color={colors.border} />
-                  )
-                }
-              />
+                style={({ pressed }) => [styles.row, { paddingVertical: 14, opacity: pressed ? 0.7 : 1 }]}
+              >
+                <View style={{ flexDirection: "row", gap: 3 }}>
+                  {skinSwatches[s.id].map((backgroundColor) => (
+                    <View key={backgroundColor} style={{
+                      backgroundColor, width: 18, height: 38,
+                      borderRadius: s.id === "instrument" ? 0 : 4,
+                      borderTopLeftRadius: s.id === "horizon" ? 10 : 2,
+                      borderTopRightRadius: s.id === "horizon" ? 10 : 2,
+                    }} />
+                  ))}
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.onSurface }}>{s.name}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.onSurfaceTertiary }}>{s.description}</Text>
+                </View>
+                <Ionicons
+                  name={settings?.skin === s.id ? "checkmark-circle" : "ellipse-outline"}
+                  size={21}
+                  color={settings?.skin === s.id ? colors.brand : colors.borderStrong}
+                />
+              </Pressable>
             </React.Fragment>
           ))}
           <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
-            Skins change how the Log screen looks and feels. A growing skin library is planned as a
-            premium upgrade.
+            Living Banners follows local time. Dark mode changes the journal pages. Instrument always uses paper and ink.
           </Text>
         </Section>
 

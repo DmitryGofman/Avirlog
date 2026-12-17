@@ -4,8 +4,8 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { journalTitle , fonts, radius, spacing } from "@/src/theme/theme";
 import { useTheme } from "@/src/context/ThemeContext";
-import { fonts, radius, spacing } from "@/src/theme/theme";
 
 /** One page: an eyebrow, a headline, and whatever body the page supplies. */
 export function Page({
@@ -21,15 +21,15 @@ export function Page({
   width: number;
   centered?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   return (
     <View style={[styles.page, { width }]}>
       <ScrollView
         contentContainerStyle={[styles.pageScroll, centered && styles.pageCentered]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.eyebrow, { color: colors.onSurfaceTertiary }]}>{eyebrow}</Text>
-        <Text style={[styles.title, { color: colors.onSurface }]}>{title}</Text>
+        <Text style={[styles.eyebrow, { color: (skin === "horizon" || skin === "banners") ? colors.brand : colors.onSurfaceTertiary }]}>{eyebrow}</Text>
+        <Text style={[styles.title, (skin === "horizon" || skin === "banners") && { ...journalTitle, fontSize: 31, lineHeight: 36 }, { color: colors.onSurface }]}>{title}</Text>
         {children}
       </ScrollView>
     </View>

@@ -41,6 +41,8 @@ import {
   NotificationPreview,
   WidgetPreview,
 } from "@/src/components/onboarding/Previews";
+import { LeftBannerArt, RightBannerArt } from "@/src/components/BannerArt";
+import { Landscape } from "@/src/components/HorizonLog";
 import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
@@ -66,11 +68,12 @@ const INTERVALS = [
 ];
 
 export default function Onboarding() {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { showToast } = useToast();
-  const { width } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const width = Platform.OS === "web" && (skin === "horizon" || skin === "banners") ? Math.min(windowWidth, 520) : windowWidth;
 
   const scroller = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
@@ -150,10 +153,19 @@ export default function Onboarding() {
       >
         {/* 1 — welcome */}
         <Page eyebrow="AvirLog" title="One nostril is doing more of the work" width={width} centered>
-          <View style={styles.mark}>
-            <View style={[styles.markLeft, { backgroundColor: colors.stateLeft }]} />
-            <View style={[styles.markRight, { backgroundColor: colors.stateRight }]} />
-          </View>
+          {skin === "banners" ? (
+            <View style={styles.mark}>
+              <View style={{ width: 82, height: 228 }}><LeftBannerArt /></View>
+              <View style={{ width: 82, height: 228 }}><RightBannerArt /></View>
+            </View>
+          ) : <View style={styles.mark}>
+            <View style={[styles.markLeft, skin === "horizon" && styles.landscape, { backgroundColor: colors.stateLeft, overflow: "hidden" }]}>
+              {skin === "horizon" && <Landscape side="left" />}
+            </View>
+            <View style={[styles.markRight, skin === "horizon" && styles.landscape, { backgroundColor: colors.stateRight, overflow: "hidden" }]}>
+              {skin === "horizon" && <Landscape side="right" />}
+            </View>
+          </View>}
           <Body>
             Right now, probably. In an hour or three it may have swapped. This app is for noticing.
           </Body>
@@ -377,6 +389,7 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
 
   mark: { flexDirection: "row", gap: spacing.sm, justifyContent: "center", marginBottom: spacing.xl },
+  landscape: { width: 100, height: 175, borderTopLeftRadius: 50, borderTopRightRadius: 50 },
   markLeft: { width: 62, height: 100, borderRadius: 31, borderBottomRightRadius: 10 },
   markRight: { width: 62, height: 100, borderRadius: 31, borderBottomLeftRadius: 10 },
 

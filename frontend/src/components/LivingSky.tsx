@@ -1,137 +1,171 @@
-// Full-screen living backdrop for the Log screen: gradient sky on the real
-// clock, stars at night, sun by day, the moon in its true phase after dark,
-// and three flat mountain ranges. Re-renders once a minute; the palette math
-// lives in src/lib/sky.ts.
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import Svg, { Circle, Path, Polygon, RadialGradient, Stop, Defs } from "react-native-svg";
-
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
+import Svg, {
+  Circle,
+  Defs,
+  G,
+  Path,
+  RadialGradient,
+  Stop,
+} from "react-native-svg";
+import { useReducedMotion } from "react-native-reanimated";
 import {
   celestialAt,
   moonLitPath,
   moonPhaseFraction,
   nowMinutes,
   paletteAt,
-  SkyPalette,
 } from "@/src/lib/sky";
 
-export function useSkyPalette(): SkyPalette {
-  const [minutes, setMinutes] = useState(nowMinutes);
-  useEffect(() => {
-    const id = setInterval(() => setMinutes(nowMinutes()), 60000);
-    return () => clearInterval(id);
-  }, []);
-  return useMemo(() => paletteAt(minutes), [minutes]);
-}
-
-// Star field is generated once and kept stable across re-renders.
-function useStars(width: number, height: number) {
-  const ref = useRef<{ x: number; y: number; o: number }[] | null>(null);
-  if (!ref.current) {
-    ref.current = Array.from({ length: 38 }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height * 0.6,
-      o: 0.25 + Math.random() * 0.7,
-    }));
-  }
-  return ref.current;
-}
+const stars = Array.from({ length: 98 }, (_, i) => ({
+  x: (i * 137 + 23) % 390,
+  y: (i * i * 31 + 19 * i + 73) % 535,
+  r: 0.45 + (i % 5) * 0.22,
+}));
+const trees = Array.from({ length: 70 }, (_, i) => {
+  const x = ((i * 157) % 400) - 5;
+  const y = 675 - Math.abs(x - 195) * 0.36;
+  const h = 10 + ((i * i * 17 + 3 * i) % 36);
+  return `M${x} ${y - h}l${-h * 0.17} ${h * 0.5}h${h * 0.08}l${-h * 0.16} ${h * 0.32}h${h * 0.11}l${-h * 0.21} ${h * 0.34}h${h * 0.7}l${-h * 0.21} ${-h * 0.34}h${h * 0.11}l${-h * 0.16} ${-h * 0.32}h${h * 0.08}Z`;
+}).join("");
+const ripples = Array.from(
+  { length: 40 },
+  (_, i) =>
+    `M${157 + ((i * 53) % 63)} ${669 + i * 1.95}h${6 + ((i * 23) % 37)}`,
+).join("");
 
 export function LivingSky() {
-  const { width, height } = useWindowDimensions();
   const [minutes, setMinutes] = useState(nowMinutes);
+  const reduced = useReducedMotion();
+  const drift = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const id = setInterval(() => setMinutes(nowMinutes()), 60000);
     return () => clearInterval(id);
   }, []);
-
-  const palette = useMemo(() => paletteAt(minutes), [minutes]);
-  const cel = useMemo(() => celestialAt(minutes), [minutes]);
-  const stars = useStars(width, height);
-  const moonD = useMemo(() => moonLitPath(0, 0, 26, moonPhaseFraction()), []);
-
-  const H = height;
-  const W = width;
-  // Mountain silhouettes — same shapes as the prototype, scaled to the screen.
-  const farPts = `0,${0.55 * H} ${0.12 * W},${0.48 * H} ${0.26 * W},${0.54 * H} ${0.4 * W},${0.44 * H} ${0.55 * W},${0.53 * H} ${0.7 * W},${0.42 * H} ${0.84 * W},${0.52 * H} ${W},${0.46 * H} ${W},${H} 0,${H}`;
-  const midPts = `0,${0.66 * H} ${0.16 * W},${0.6 * H} ${0.32 * W},${0.65 * H} ${0.5 * W},${0.58 * H} ${0.66 * W},${0.64 * H} ${0.82 * W},${0.59 * H} ${W},${0.63 * H} ${W},${H} 0,${H}`;
-  const nearPts = `0,${0.74 * H} ${0.2 * W},${0.79 * H} ${0.42 * W},${0.72 * H} ${0.6 * W},${0.78 * H} ${0.78 * W},${0.74 * H} ${W},${0.78 * H} ${W},${H} 0,${H}`;
-
-  const sunCy = (cel.sunTopPct / 100) * H + 60;
-  const moonCy = (cel.moonTopPct / 100) * H + 40;
-
+  useEffect(() => {
+    if (reduced) return;
+    const options = {
+      duration: 17500,
+      easing: Easing.inOut(Easing.sin),
+      useNativeDriver: Platform.OS !== "web",
+      isInteraction: false,
+    };
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(drift, { ...options, toValue: 32 }),
+        Animated.timing(drift, { ...options, toValue: 0 }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [drift, reduced]);
+  const p = paletteAt(minutes),
+    cel = celestialAt(minutes);
+  const sunY = 63 + cel.sunTopPct * 5,
+    moonY = 50 + cel.moonTopPct * 5;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
-        colors={[palette.sky1, palette.sky2, palette.sky2]}
-        locations={[0, 0.72, 1]}
         style={StyleSheet.absoluteFill}
+        colors={["#10142D", p.sky1, p.sky2, p.mid, p.ink]}
+        locations={[0, 0.36, 0.73, 0.87, 1]}
       />
-      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+      <Svg
+        style={StyleSheet.absoluteFill}
+        width="100%"
+        height="100%"
+        viewBox="0 0 390 800"
+        preserveAspectRatio="none"
+      >
         <Defs>
-          <RadialGradient id="sunGrad" cx="42%" cy="38%" r="65%">
-            <Stop offset="0" stopColor="#FFF6DC" />
-            <Stop offset="1" stopColor="#F7DFA0" />
+          <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFF3BB" stopOpacity={0.66} />
+            <Stop offset="1" stopColor="#FFE0AB" stopOpacity={0} />
           </RadialGradient>
         </Defs>
-
-        {/* stars */}
-        {stars.map((s, i) => (
-          <Circle
-            key={i}
-            cx={s.x}
-            cy={s.y}
-            r={1.1}
-            fill="#DDE6FF"
-            opacity={s.o * palette.starOpacity}
-          />
-        ))}
-
-        {/* sun with soft halo rings */}
-        {cel.sunOpacity > 0 && (
-          <>
-            <Circle cx={W / 2} cy={sunCy} r={92} fill="#FFF4D2" opacity={0.05 * cel.sunOpacity} />
-            <Circle cx={W / 2} cy={sunCy} r={76} fill="#FFF4D2" opacity={0.07 * cel.sunOpacity} />
-            <Circle cx={W / 2} cy={sunCy} r={60} fill="url(#sunGrad)" opacity={cel.sunOpacity} />
-          </>
-        )}
-
-        {/* moon in its true phase */}
-        {cel.moonOpacity > 0 && (
-          <>
+        <G opacity={p.starOpacity}>
+          {stars.map(({ x, y, r }, i) => (
             <Circle
-              cx={W * 0.62}
-              cy={moonCy}
-              r={26}
-              fill="#39405C"
-              opacity={cel.moonOpacity}
+              key={i}
+              cx={x}
+              cy={y}
+              r={r}
+              fill="#F9EBD5"
+              opacity={0.35 + (i % 6) * 0.12}
             />
-            <Path
-              d={moonD}
-              x={W * 0.62}
-              y={moonCy}
-              fill="#F2EEDC"
-              opacity={cel.moonOpacity}
-            />
-          </>
-        )}
-
-        {/* mountains */}
-        <Polygon points={farPts} fill={palette.far} />
-        <Polygon points={midPts} fill={palette.mid} />
-        <Polygon points={nearPts} fill={palette.near} />
-
-        {/* lone pine on the near ridge */}
+          ))}
+        </G>
+        <G opacity={cel.sunOpacity}>
+          <Circle cx={322} cy={sunY} r={85} fill="url(#halo)" />
+          <Circle cx={322} cy={sunY} r={25} fill="#FFF1C9" />
+        </G>
+        <G opacity={cel.moonOpacity}>
+          <Circle cx={322} cy={moonY} r={62} fill="url(#halo)" />
+          <Circle cx={322} cy={moonY} r={19} fill="#42466A" />
+          <Path
+            d={moonLitPath(322, moonY, 19, moonPhaseFraction())}
+            fill="#FFF3D9"
+          />
+        </G>
         <Path
-          d={`M ${0.86 * W} ${0.755 * H} l 1.5 0 l 0 -34 l -1.5 0 Z`}
-          fill={palette.ink}
+          d="M0 442L34 483 67 459 134 538 155 524 202 574 244 514 260 526 321 437 344 466 390 409V696H0Z"
+          fill={p.far}
         />
         <Path
-          d={`M ${0.868 * W} ${0.685 * H} l -16 21 l 9 -1.5 l -14 16 l 12 -1.5 l -15 15 l 24 -6.5 l 24 6.5 l -15 -15 l 12 1.5 l -14 -16 l 9 1.5 Z`}
-          fill={palette.ink}
+          d="M321 437L289 503 318 476 344 492ZM390 409L351 476 382 449 390 455ZM67 459L40 499 66 481 102 501Z"
+          fill="#FFF1DC"
+          opacity={0.39}
+        />
+        <Path
+          d="M0 510L61 556 95 530 142 581 161 570 198 618 276 546 295 559 338 495 390 545V695H0Z"
+          fill={p.mid}
+        />
+        <Path
+          d="M0 550Q73 583 118 621L196 650 280 592 305 602 390 522V688H0Z"
+          fill={p.near}
         />
       </Svg>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          { left: -36, transform: [{ translateX: drift }] },
+        ]}
+      >
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 390 800"
+          preserveAspectRatio="none"
+        >
+          <Path
+            d="M0 561Q92 592 264 594Q128 608 0 590ZM390 557Q337 583 213 609Q338 609 390 581ZM0 600Q85 613 251 635Q97 633 0 612Z"
+            fill="#FFF4DC"
+            opacity={0.17}
+          />
+        </Svg>
+      </Animated.View>
+      <Svg
+        style={StyleSheet.absoluteFill}
+        width="100%"
+        height="100%"
+        viewBox="0 0 390 800"
+        preserveAspectRatio="none"
+      >
+        <Path d={trees} fill={p.ink} />
+        <Path d="M0 602L195 673 390 602V675H0Z" fill={p.ink} />
+        <Path d="M0 667H390V800H0Z" fill={p.mid} />
+        <Path d={ripples} stroke="#FFEDC6" opacity={0.45} />
+        <Path
+          d="M0 652L167 679 73 685 154 703 213 719 390 705V800H0ZM390 645L215 678 390 688Z"
+          fill={p.ink}
+        />
+      </Svg>
+      <LinearGradient
+        style={StyleSheet.absoluteFill}
+        colors={["transparent", "rgba(9,10,28,.90)"]}
+        locations={[0.76, 1]}
+      />
     </View>
   );
 }

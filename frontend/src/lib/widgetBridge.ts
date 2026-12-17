@@ -71,6 +71,15 @@ export function setWidgetAdvanced(advanced: boolean): void {
   M.reloadWidget();
 }
 
+// The widget and Live Activity take the colours of the app's skin. Only a
+// change reloads the widget, so calling this on every launch is cheap.
+export function setWidgetSkin(skin: string): void {
+  if (!M) return;
+  if (M.getString("skin") === skin) return;
+  M.setString("skin", skin);
+  M.reloadWidget();
+}
+
 // Widget and Live Activity buttons can't fire a haptic directly — their App
 // Intent runs in the extension process, where UIFeedbackGenerator is inert. The
 // intent posts a brief local notification instead, whose alert sound carries
