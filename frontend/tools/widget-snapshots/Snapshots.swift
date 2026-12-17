@@ -38,10 +38,10 @@ struct SnapshotTool {
       ("lock-inline", .accessoryInline, CGSize(width: 260, height: 26)),
     ]
 
-    // One folder per app skin: the widget takes the colours of the chosen skin.
-    for skinId in ["classic", "horizon", "banners", "instrument"] {
-      Palette.forcedSkin = skinId
-      try? FileManager.default.createDirectory(atPath: "\(out)/\(skinId)", withIntermediateDirectories: true)
+    // One folder per paper: the widget takes the colours of the chosen paper.
+    for paperId in ["Prism", "Newsprint", "Grove", "Blush", "Midnight"] {
+      Palette.forcedPaper = paperId
+      try? FileManager.default.createDirectory(atPath: "\(out)/\(paperId)", withIntermediateDirectories: true)
       for scheme in [ColorScheme.light, .dark] {
         let mode = scheme == .dark ? "dark" : "light"
         for (stateName, entry) in states {
@@ -52,7 +52,7 @@ struct SnapshotTool {
                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                    .padding(12)
                    .environment(\.colorScheme, scheme),
-                 "\(out)/\(skinId)/widget-\(name)-\(stateName)-\(mode).png")
+                 "\(out)/\(paperId)/widget-\(name)-\(stateName)-\(mode).png")
           }
         }
         // Breath Blend (advanced) widget.
@@ -63,7 +63,7 @@ struct SnapshotTool {
                  .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                  .padding(12)
                  .environment(\.colorScheme, scheme),
-               "\(out)/\(skinId)/blend-\(name)-\(mode).png")
+               "\(out)/\(paperId)/blend-\(name)-\(mode).png")
         }
         // Live Activity on the Lock Screen.
         for (stateName, logged) in [("open", false), ("logged", true)] {
@@ -73,11 +73,11 @@ struct SnapshotTool {
                  .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                  .padding(12)
                  .environment(\.colorScheme, scheme),
-               "\(out)/\(skinId)/live-activity-\(stateName)-\(mode).png")
+               "\(out)/\(paperId)/live-activity-\(stateName)-\(mode).png")
         }
       }
     }
-    Palette.forcedSkin = "classic"
+    Palette.forcedPaper = "Prism"
     // Lock Screen widgets: iOS draws them in one colour on the wallpaper.
     for (name, family, size) in accessory {
       save(AvirLogWidgetView(entry: states[1].1, advanced: false, familyOverride: family)

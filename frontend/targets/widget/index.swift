@@ -77,64 +77,72 @@ func blendPresetColor(_ i: Int, _ left: Color, _ both: Color, _ right: Color) ->
 
 // MARK: - Palette
 
-// The app's classic skin, so the widget, the Live Activity and the Log screen
-// read as one product: sage = Left / Ida, terracotta = Right / Pingala,
-// stone = Both / Sushumna, on paper (light) or ink (dark). Text on the coloured
-// buttons is always ink — every fill holds it at better than 6:1.
-// The widget takes the colours of the skin chosen in the app (Settings → Skin),
-// which the app writes to the App Group as "skin". Each skin keeps its side
-// colours the same in light and dark; only the ground and text follow the mode.
+// The widget takes the colours of the paper chosen in the app (Settings →
+// Paper), which the app writes to the App Group as "paper". Like the app, a
+// paper is the whole look: the widget follows it whatever the system mode.
+// Keep these in step with `papers` in src/theme/theme.ts.
 enum Palette {
-  struct Skin {
-    let left: UInt32, right: UInt32, both: UInt32
-    let onLeft: UInt32, onRight: UInt32, onBoth: UInt32
-    let groundLight: UInt32, groundDark: UInt32, textLight: UInt32, textDark: UInt32
+  struct Paper {
+    let surface: UInt32, ink: UInt32, muted: UInt32
+    let left: UInt32, both: UInt32, right: UInt32
+    let label: UInt32
   }
 
-  static let skins: [String: Skin] = [
-    "classic": Skin(left: 0x95A599, right: 0xC49382, both: 0xA3A3A3,
-                    onLeft: 0x1C1C1C, onRight: 0x1C1C1C, onBoth: 0x1C1C1C,
-                    groundLight: 0xF7F7F5, groundDark: 0x1C1C1C, textLight: 0x1C1C1C, textDark: 0xF7F7F5),
-    "horizon": Skin(left: 0x89AAD9, right: 0xE69863, both: 0xB3ABC9,
-                    onLeft: 0x11213B, onRight: 0x351D14, onBoth: 0x231E37,
-                    groundLight: 0xF6F2EB, groundDark: 0x101722, textLight: 0x17263C, textDark: 0xF6EFE5),
-    "banners": Skin(left: 0x87A9E8, right: 0xF59069, both: 0xC9A6E2,
-                    onLeft: 0x11213B, onRight: 0x351D14, onBoth: 0x231E37,
-                    groundLight: 0xF5F0EB, groundDark: 0x10132A, textLight: 0x292346, textDark: 0xFFF2D8),
-    "instrument": Skin(left: 0x9A9A94, right: 0x3A3A38, both: 0xC9C9C4,
-                       onLeft: 0x111111, onRight: 0xFAFAF8, onBoth: 0x111111,
-                       groundLight: 0xFAFAF8, groundDark: 0xFAFAF8, textLight: 0x111111, textDark: 0x111111),
+  static let papers: [String: Paper] = [
+    "Prism": Paper(surface: 0xFFF8B9, ink: 0x080804, muted: 0x49462F,
+                   left: 0x1010F6, both: 0x9100EB, right: 0xED1015, label: 0xFFFBD1),
+    "Newsprint": Paper(surface: 0xF7F5EF, ink: 0x141411, muted: 0x53524F,
+                       left: 0x213B61, both: 0x595663, right: 0xAB382A, label: 0xFFFBD1),
+    "Grove": Paper(surface: 0xE7F5D7, ink: 0x0E261E, muted: 0x405744,
+                   left: 0x00654D, both: 0x295D7E, right: 0x9B412A, label: 0xFFFBD1),
+    "Blush": Paper(surface: 0xFFE5E5, ink: 0x351427, muted: 0x684051,
+                   left: 0x582BB2, both: 0xA31968, right: 0xD0321C, label: 0xFFFBD1),
+    "Midnight": Paper(surface: 0x111329, ink: 0xFFF6DE, muted: 0xC2C7DC,
+                      left: 0x7DAAFF, both: 0xCA96FF, right: 0xFF796B, label: 0x111329),
   ]
 
-  /// Set only by the snapshot tool, to render each skin.
-  static var forcedSkin: String? = nil
+  /// Set only by the snapshot tool, to render each paper.
+  static var forcedPaper: String? = nil
 
-  static var skin: Skin {
-    let id = forcedSkin ?? SharedStore.defaults?.string(forKey: "skin") ?? "classic"
-    return skins[id] ?? skins["classic"]!
+  static var paper: Paper {
+    let id = forcedPaper ?? SharedStore.defaults?.string(forKey: "paper") ?? "Prism"
+    return papers[id] ?? papers["Prism"]!
   }
 
   static func hex(_ v: UInt32) -> Color {
     Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
   }
 
-  static var sage: Color { hex(skin.left) }
-  static var terracotta: Color { hex(skin.right) }
-  static var stone: Color { hex(skin.both) }
+  static var left: Color { hex(paper.left) }
+  static var right: Color { hex(paper.right) }
+  static var both: Color { hex(paper.both) }
 
-  static func ground(_ s: ColorScheme) -> Color { hex(s == .dark ? skin.groundDark : skin.groundLight) }
-  static func text(_ s: ColorScheme) -> Color { hex(s == .dark ? skin.textDark : skin.textLight) }
-  static func secondary(_ s: ColorScheme) -> Color { text(s).opacity(0.62) }
+  static func ground(_ s: ColorScheme) -> Color { hex(paper.surface) }
+  static func text(_ s: ColorScheme) -> Color { hex(paper.ink) }
+  static func secondary(_ s: ColorScheme) -> Color { hex(paper.muted) }
   static func color(_ state: String) -> Color {
-    state == "left" ? sage : (state == "right" ? terracotta : stone)
+    state == "left" ? left : (state == "right" ? right : both)
   }
   /// Text on a side's fill.
-  static func on(_ state: String) -> Color {
-    hex(state == "left" ? skin.onLeft : (state == "right" ? skin.onRight : skin.onBoth))
-  }
-  /// Text on a blend preset: the colour of the side the preset leans to.
-  static func on(fill color: Color) -> Color {
-    color == terracotta ? on("right") : (color == stone ? on("both") : on("left"))
+  static func on(_ state: String) -> Color { hex(paper.label) }
+  static func on(fill color: Color) -> Color { hex(paper.label) }
+}
+
+// The app's Prism: two ovals, Left from the left edge and Right from the
+// right, each 1.25 x the width; where they overlap is Both.
+struct PrismShape: View {
+  var body: some View {
+    GeometryReader { g in
+      let w = g.size.width, h = g.size.height
+      let leftOval = Path(ellipseIn: CGRect(x: -0.625 * w, y: 0, width: 1.25 * w, height: h))
+      let rightOval = Path(ellipseIn: CGRect(x: 0.375 * w, y: 0, width: 1.25 * w, height: h))
+      ZStack {
+        leftOval.fill(Palette.left)
+        rightOval.fill(Palette.right)
+        leftOval.fill(Palette.both).mask { rightOval }
+      }
+    }
+    .clipped()
   }
 }
 
@@ -172,7 +180,7 @@ struct BreathLiveActivity: Widget {
           HStack(spacing: 7) {
             if SharedStore.advanced {
               ForEach(0..<BLEND_PRESETS.count, id: \.self) { i in
-                activityBlendButton(BLEND_PRESETS[i], blendPresetColor(i, Palette.sage, Palette.stone, Palette.terracotta))
+                activityBlendButton(BLEND_PRESETS[i], blendPresetColor(i, Palette.left, Palette.both, Palette.right))
               }
             } else {
               activityButton("L", "left")
@@ -212,8 +220,9 @@ struct BreathActivityView: View {
   var body: some View {
     VStack(spacing: 10) {
       HStack {
-        Text(logged ? "Logged ✓" : "Which side is open?")
-          .font(.system(size: 15, weight: .semibold))
+        Text(logged ? "Logged ✓" : "Notice your breath")
+          .font(.system(size: 17, weight: .black))
+          .tracking(-0.5)
         Spacer()
         if !logged {
           // Past the end the timer would sit on 0:00; say what it means.
@@ -232,12 +241,10 @@ struct BreathActivityView: View {
         HStack(spacing: 8) {
           if advanced {
             ForEach(0..<BLEND_PRESETS.count, id: \.self) { i in
-              activityBlendButton(BLEND_PRESETS[i], blendPresetColor(i, Palette.sage, Palette.stone, Palette.terracotta))
+              activityBlendButton(BLEND_PRESETS[i], blendPresetColor(i, Palette.left, Palette.both, Palette.right))
             }
           } else {
-            activityButton("Left", "left")
-            activityButton("Both", "both")
-            activityButton("Right", "right")
+            ActivityPrism().frame(height: 64)
           }
         }
       }
@@ -256,9 +263,38 @@ func activityButton(_ label: String, _ state: String) -> some View {
       .foregroundColor(Palette.on(state))
       .frame(maxWidth: .infinity, minHeight: 40)
       .background(Palette.color(state))
-      .clipShape(RoundedRectangle(cornerRadius: 12))
+      .clipShape(RoundedRectangle(cornerRadius: 2))
   }
   .buttonStyle(.plain)
+}
+
+// The Live Activity's three targets on the Prism, as in the app.
+@available(iOS 16.1, *)
+struct ActivityPrism: View {
+  var body: some View {
+    ZStack {
+      PrismShape()
+      HStack(spacing: 0) {
+        target("Left", "left").frame(maxWidth: .infinity).layoutPriority(3)
+        target("Both", "both").frame(width: 72)
+        target("Right", "right").frame(maxWidth: .infinity).layoutPriority(3)
+      }
+    }
+  }
+
+  func target(_ label: String, _ state: String) -> some View {
+    Button(intent: LogBreathLiveIntent(state: state)) {
+      Text(label)
+        .font(.system(size: state == "both" ? 15 : 19, weight: .black))
+        .tracking(-0.5)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .foregroundColor(Palette.on(state))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+  }
 }
 
 // Seven presets fit one row: the card and the expanded island are wide and short.
@@ -272,7 +308,7 @@ func activityBlendButton(_ preset: (label: String, right: Int), _ color: Color) 
       .foregroundColor(Palette.on(fill: color))
       .frame(maxWidth: .infinity, minHeight: 40)
       .background(color)
-      .clipShape(RoundedRectangle(cornerRadius: 10))
+      .clipShape(RoundedRectangle(cornerRadius: 2))
   }
   .buttonStyle(.plain)
 }
@@ -345,11 +381,12 @@ struct AvirLogWidgetView: View {
 
   private var pad: CGFloat { isAccessory ? 0 : (isLarge ? 16 : 12) }
   private var gap: CGFloat { isRect ? 3 : (isLarge ? 8 : 6) }
-  private var corner: CGFloat { isRect ? 6 : (isLarge ? 18 : 12) }
+  // Prism is flat and square-cornered, like the app's rules and blocks.
+  private var corner: CGFloat { isRect ? 6 : 2 }
   private var titleSize: CGFloat { isRect ? 12 : (isLarge ? 17 : (isMedium ? 15 : 13)) }
-  private var stateSize: CGFloat { isRect ? 12 : (isLarge ? 30 : (isMedium ? 22 : 17)) }
+  private var stateSize: CGFloat { isRect ? 12 : (isLarge ? 34 : (isMedium ? 26 : 16)) }
   // Both reads one step quieter than the two sides, as on the Log screen.
-  private var bothSize: CGFloat { isRect ? 11 : (isLarge ? 22 : (isMedium ? 17 : 14)) }
+  private var bothSize: CGFloat { isRect ? 11 : (isLarge ? 24 : (isMedium ? 18 : 12)) }
   private var countSize: CGFloat { isLarge ? 14 : 12 }
   private var blendSize: CGFloat { isRect ? 9 : (isLarge ? 21 : (isMedium ? 16 : 11)) }
   // The slim Both bar under the two side buttons (square shapes only).
@@ -401,7 +438,8 @@ struct AvirLogWidgetView: View {
         Image(systemName: "bell.fill").font(.system(size: titleSize - 2, weight: .semibold))
       }
       Text(headerText)
-        .font(.system(size: titleSize, weight: entry.due ? .bold : .semibold))
+        .font(.system(size: titleSize, weight: .black))
+        .tracking(-0.4)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
       Spacer(minLength: 0)
@@ -415,57 +453,84 @@ struct AvirLogWidgetView: View {
     .foregroundColor(textColor)
   }
 
-  // Today's logs in order, as lettered beads; empty places wait for the rest.
+  // Today's logs in order as one strip of colour, as under the app's Log
+  // screen ("N logs today"); empty until the first log.
   private var beads: some View {
-    let shown = Array(entry.summary.today.suffix(12))
-    return HStack(spacing: 6) {
-      ForEach(0..<12, id: \.self) { i in
-        if i < shown.count {
-          ZStack {
-            Circle().fill(Palette.color(shown[i].state))
-            Text(String(sideName(shown[i].state).prefix(1)))
-              .font(.system(size: 11, weight: .bold))
-              .foregroundColor(Palette.on(shown[i].state))
+    let shown = entry.summary.today
+    return HStack(spacing: 0) {
+      ForEach(0..<shown.count, id: \.self) { i in
+        Rectangle().fill(Palette.color(shown[i].state))
+          .overlay(alignment: .trailing) {
+            Rectangle().fill(Palette.ground(scheme)).frame(width: shown.count > 60 ? 0 : 1)
           }
-          .frame(width: 20, height: 20)
-        } else {
-          Circle().fill(Palette.text(scheme).opacity(0.12)).frame(width: 20, height: 20)
-        }
       }
+      if shown.isEmpty { Color.clear }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(height: 18)
+    .frame(maxWidth: .infinity)
+    .overlay(Rectangle().stroke(Palette.text(scheme), lineWidth: 1))
   }
 
   // Two big side buttons with a slim Both bar beneath (small, large) or a
   // narrow Both column between them (medium, Lock Screen): the app's layout.
+  // The app's Prism, with Left, Both and Right as tap targets in the
+  // proportions of the Log screen (3 : 2 : 3). The Lock Screen rectangle keeps
+  // three plain buttons, since iOS draws it in one colour.
   @ViewBuilder
   private var stateBlock: some View {
-    if isMedium || isRect {
+    if isRect {
       HStack(spacing: gap) {
-        button(isRect ? "L" : "Left", "left", stateSize)
-        button(isRect ? "B" : "Both", "both", bothSize).frame(width: bothWidth)
-        button(isRect ? "R" : "Right", "right", stateSize)
+        button("L", "left", stateSize)
+        button("B", "both", bothSize).frame(width: bothWidth)
+        button("R", "right", stateSize)
       }
     } else {
-      VStack(spacing: gap) {
-        HStack(spacing: gap) {
-          button("Left", "left", stateSize)
-          button("Right", "right", stateSize)
+      GeometryReader { g in
+        ZStack {
+          PrismShape()
+          HStack(spacing: 0) {
+            prismTarget("Left", "left").frame(width: g.size.width * 0.375)
+            prismTarget("Both", "both").frame(width: g.size.width * 0.25)
+            prismTarget("Right", "right").frame(width: g.size.width * 0.375)
+          }
         }
-        button("Both", "both", bothSize, inline: true).frame(height: bothHeight)
       }
     }
+  }
+
+  // One Prism target: the side's name in heavy type, and today's count under
+  // it in medium and large (with the nadi's name in large).
+  func prismTarget(_ label: String, _ state: String) -> some View {
+    let n = entry.summary.count(state)
+    let size = state == "both" ? bothSize : stateSize
+    return Button(intent: LogBreathIntent(state: state)) {
+      VStack(spacing: 2) {
+        Text(label).font(.system(size: size, weight: .black)).tracking(-size * 0.04)
+        if showsCounts {
+          Text(isLarge ? "\(nadiName(state)) · \(n)" : "\(n) today")
+            .font(.system(size: countSize, weight: .semibold))
+            .opacity(0.85)
+        }
+      }
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
+      .foregroundColor(Palette.on(state))
+      .padding(.horizontal, 2)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
   }
 
   // The seven presets as three equal rows — Ida, even, Pingala.
   private var blendGrid: some View {
     VStack(spacing: gap) {
       HStack(spacing: gap) {
-        ForEach(Array(0..<BLEND_MID), id: \.self) { i in blendButton(BLEND_PRESETS[i], Palette.sage) }
+        ForEach(Array(0..<BLEND_MID), id: \.self) { i in blendButton(BLEND_PRESETS[i], Palette.left) }
       }
-      blendButton(BLEND_PRESETS[BLEND_MID], Palette.stone)
+      blendButton(BLEND_PRESETS[BLEND_MID], Palette.both)
       HStack(spacing: gap) {
-        ForEach(Array((BLEND_MID + 1)..<BLEND_PRESETS.count), id: \.self) { i in blendButton(BLEND_PRESETS[i], Palette.terracotta) }
+        ForEach(Array((BLEND_MID + 1)..<BLEND_PRESETS.count), id: \.self) { i in blendButton(BLEND_PRESETS[i], Palette.right) }
       }
     }
   }

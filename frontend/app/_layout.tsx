@@ -27,13 +27,13 @@ function NotificationBridge() {
 }
 
 function ThemedApp() {
-  const { mode, colors, skin } = useTheme();
+  const { mode, colors } = useTheme();
   return (
     <ToastProvider>
       <NotificationBridge />
-      <StatusBar style={skin !== "instrument" && mode === "dark" ? "light" : "dark"} />
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
       <View style={{ flex: 1, backgroundColor: colors.surface }}>
-        <View style={{ flex: 1, width: "100%", alignSelf: "center", maxWidth: Platform.OS === "web" && (skin === "horizon" || skin === "banners") ? 520 : undefined }}>
+        <View style={{ flex: 1, width: "100%", alignSelf: "center", maxWidth: Platform.OS === "web" ? 520 : undefined }}>
           <Stack
             screenOptions={{
               headerShown: false,
@@ -49,6 +49,7 @@ function ThemedApp() {
 export default function RootLayout() {
   const [iconsLoaded, iconsError] = useIconFonts();
   const [fontsLoaded, fontsError] = useFonts({
+    "Inter-Black": require("../assets/fonts/Inter-Black.ttf"),
     "Geist-Regular": require("../assets/fonts/Geist-Regular.ttf"),
     "Geist-Medium": require("../assets/fonts/Geist-Medium.ttf"),
     "Geist-SemiBold": require("../assets/fonts/Geist-SemiBold.ttf"),

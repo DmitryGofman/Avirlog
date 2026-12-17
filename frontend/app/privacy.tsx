@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: fonts.semibold, fontSize: 24, letterSpacing: -0.5 },
+  title: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -1.4 },
   scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
   updated: { fontFamily: fonts.medium, fontSize: 12, marginBottom: spacing.md },
   lead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, marginBottom: spacing.lg },

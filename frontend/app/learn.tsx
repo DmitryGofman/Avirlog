@@ -18,7 +18,7 @@ const BENEFITS = [
 ];
 
 export default function LearnScreen() {
-  const { colors, skin } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
@@ -33,7 +33,7 @@ export default function LearnScreen() {
         >
           <Ionicons name="chevron-back" size={24} color={colors.onSurface} />
         </Pressable>
-        <Text style={[styles.title, (skin === "horizon" || skin === "banners") && { ...journalTitle, fontSize: 28, lineHeight: 33 }, { color: colors.onSurface }]}>Swara Yoga</Text>
+        <Text style={[styles.title, { ...journalTitle, fontSize: 28, lineHeight: 33 }, { color: colors.onSurface }]}>Swara Yoga</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>

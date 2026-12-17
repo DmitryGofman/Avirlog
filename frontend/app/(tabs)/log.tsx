@@ -1,19 +1,13 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { hapticFailed, hapticLogged, hapticPress } from "@/src/lib/haptics";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInLeft, useReducedMotion } from "react-native-reanimated";
+import React, { useCallback, useState } from "react";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-import { BannerBlend } from "@/src/components/BannerBlend";
-import { BannerButtons } from "@/src/components/BannerButtons";
 import { BreathPad } from "@/src/components/BreathPad";
+import { Prism } from "@/src/components/Prism";
+import { Masthead } from "@/src/components/ScreenHeader";
 import { SliderBlend } from "@/src/components/SliderBlend";
-import { IceFireEffect, IceFireEffectHandle } from "@/src/components/IceFireEffect";
-import { InstrumentBlend } from "@/src/components/InstrumentBlend";
-import { InstrumentLog } from "@/src/components/InstrumentLog";
-import { HorizonLog } from "@/src/components/HorizonLog";
-import { LivingSky } from "@/src/components/LivingSky";
+import { hapticFailed, hapticLogged, hapticPress } from "@/src/lib/haptics";
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
@@ -23,20 +17,15 @@ import { blendToState } from "@/src/lib/blend";
 import { clearBreathPrompts } from "@/src/lib/notifications";
 import { setWidgetAdvanced } from "@/src/lib/widgetBridge";
 import { pickMessage, SWARA } from "@/src/lib/swara";
-import { BreathLog, fonts, journalTitle, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
-
-const USE_NATIVE = Platform.OS !== "web";
-
-function formatDateHeading(): string {
-  return new Date().toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-}
+import { BreathLog, fonts, NostrilState, STATE_META } from "@/src/theme/theme";
 
 export default function QuickLogScreen() {
-  const { colors, skin } = useTheme();
+  const reduced = useReducedMotion();
+  const { colors } = useTheme();
+  const [logs, setLogs] = useState<BreathLog[]>([]);
+  const [date, setDate] = useState(new Date());
+  const { width, height } = useWindowDimensions();
+  const size = Math.min(width, 520, height * 0.54);
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -47,45 +36,33 @@ export default function QuickLogScreen() {
   const [moodJournaling, setMoodJournaling] = useState(true);
   const [advanced, setAdvanced] = useState(false);
   const [advancedStyle, setAdvancedStyle] = useState<"blend" | "pad">("blend");
-  const [logVersion, setLogVersion] = useState(0);
-  const [guidance, setGuidance] = useState<{ state: NostrilState; message: string } | null>(null);
-
-  // Entrance + ambient "breathing" motion — calm, on-brand, never distracting.
-  const enter = useRef(new Animated.Value(0)).current;
-  const breathe = useRef(new Animated.Value(0)).current;
-  const fx = useRef<IceFireEffectHandle>(null);
-
-  useEffect(() => {
-    Animated.timing(enter, {
-      toValue: 1,
-      duration: 520,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: USE_NATIVE,
-    }).start();
-
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breathe, {
-          toValue: 1,
-          duration: 4000,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE,
-        }),
-        Animated.timing(breathe, {
-          toValue: 0,
-          duration: 4000,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [enter, breathe]);
-
-  const enterTranslate = enter.interpolate({ inputRange: [0, 1], outputRange: [22, 0] });
-  const ringScale = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 2.1] });
-  const ringOpacity = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] });
+  const [guidance, setGuidance] = useState("");
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      let day = "";
+      function refresh() {
+        const next = todayStr();
+        if (day === next) return;
+        day = next;
+        setDate(new Date());
+        api<BreathLog[]>(`/logs?date=${day}`)
+          .then((rows) => {
+            if (active && day === next)
+              setLogs([...rows].sort((a, b) => a.created_at.localeCompare(b.created_at)));
+          })
+          .catch(() => {
+            if (active) showToast("Could not load today’s entries", "error");
+          });
+      }
+      refresh();
+      const timer = setInterval(refresh, 30000);
+      return () => {
+        active = false;
+        clearInterval(timer);
+      };
+    }, [showToast]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -113,7 +90,7 @@ export default function QuickLogScreen() {
   ) => {
     if (creating) return;
     setCreating(state);
-    fx.current?.trigger(state);
+
     hapticPress();
     try {
       const log = await api<BreathLog>("/logs", {
@@ -133,16 +110,15 @@ export default function QuickLogScreen() {
       // Take down the reminder you just answered: the Live Activity window AND
       // the notification still sitting in Notification Centre.
       clearBreathPrompts().catch(() => {});
-      setGuidance({ state, message: pickMessage(state) });
-      setLogVersion((v) => v + 1);
+      setLogs((prev) => [
+        ...prev.filter((row) => row.local_date === log.local_date && row.id !== log.id),
+        log,
+      ]);
       if (moodJournaling) {
+        setGuidance(pickMessage(state));
         setActiveLog(log);
-        // The sheet is a native Modal and would cover the ice/fire burst —
-        // let the effect read first, then slide the context sheet up.
-        // (The Instrument skin has no burst; open right after the shutter.)
-        setTimeout(() => setSheetOpen(true), skin === "horizon" ? 0 : skin === "instrument" ? 250 : 1200);
-      }
-      showToast(`Logged · ${STATE_META[state].label}`);
+        setSheetOpen(true);
+      } else showToast(`Logged · ${STATE_META[state].label}`);
     } catch (e: any) {
       hapticFailed();
       showToast(e.message ?? "Could not save log", "error");
@@ -157,7 +133,7 @@ export default function QuickLogScreen() {
     try {
       await api(`/logs/${activeLog.id}`, { method: "PATCH", body: payload });
       setSheetOpen(false);
-      showToast("Context added");
+      showToast("Entry saved");
     } catch (e: any) {
       showToast(e.message ?? "Could not save details", "error");
     } finally {
@@ -165,245 +141,103 @@ export default function QuickLogScreen() {
     }
   };
 
-  const renderState = (state: NostrilState, isBoth = false) => {
-    const meta = STATE_META[state];
-    const busy = creating === state;
-    return (
-      <Pressable
-        key={state}
-        testID={`quick-log-${state}-button`}
-        onPress={() => logState(state)}
-        disabled={!!creating}
-        style={({ pressed }) => [
-          isBoth ? styles.bothBtn : styles.stateBtn,
-          {
-            backgroundColor: colors[meta.colorKey],
-            opacity: busy ? 0.7 : pressed ? 0.92 : 1,
-            transform: [{ scale: pressed ? 0.97 : 1 }],
-          },
-        ]}
-      >
-        <Text
-          style={[isBoth ? styles.stateLabelSmall : styles.stateLabel, { color: colors[meta.onColorKey] }]}
-        >
-          {meta.label}
-        </Text>
-        <Text style={[styles.stateSub, { color: colors[meta.onColorKey], opacity: 0.75 }]}>
-          {meta.sub}
-        </Text>
-      </Pressable>
-    );
-  };
-
-  // Over the living scene the chrome goes light with soft shadows,
-  // independent of the app theme.
-  const living = skin === "banners";
-  const instrument = skin === "instrument";
-  const onScene = living
-    ? { color: "#F2F4FC", textShadowColor: "rgba(4,6,14,0.8)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 }
-    : null;
-  const onSceneDim = living ? { ...onScene, color: "rgba(242,244,252,0.75)" } : null;
-
-  if (instrument) {
-    return (
-      <View
-        testID="quick-log-screen"
-        style={[styles.instrumentRoot, { paddingTop: insets.top + spacing.md }]}
-      >
+  return (
+    <View
+      testID="quick-log-screen"
+      style={{ flex: 1, backgroundColor: colors.surface, paddingTop: insets.top }}
+    >
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+        <View style={{ marginHorizontal: 16 }}>
+          <Masthead large />
+          <Text
+            style={{
+              fontFamily: fonts.display,
+              fontSize: 16,
+              letterSpacing: -0.65,
+              color: colors.onSurface,
+              textTransform: "uppercase",
+              marginTop: 11,
+              marginBottom: 10,
+            }}
+          >
+            {date.toLocaleDateString("en-GB", { weekday: "long" })},{" "}
+            {date.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}
+          </Text>
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: fonts.display,
+              fontSize: size * 0.152,
+              lineHeight: size * 0.145,
+              letterSpacing: -size * 0.009,
+              color: colors.onSurface,
+              paddingBottom: 12,
+            }}
+          >
+            Notice your{"\n"}breath
+          </Text>
+        </View>
+        <View style={{ flexGrow: 1, flexBasis: advanced ? 200 : 204, maxHeight: 540 }}>
+          <Prism labels disabled={!!creating} onLog={logState} />
+        </View>
         {advanced && advancedStyle === "pad" ? (
-          <View style={styles.instrumentPadWrap}>
+          <View style={{ marginHorizontal: 16, marginTop: 13 }}>
             <BreathPad
               disabled={!!creating}
               onLog={(p) => logState(blendToState(p.blend), p.blend, { left_open: p.left_open, right_open: p.right_open })}
             />
           </View>
         ) : advanced ? (
-          <InstrumentBlend
-            disabled={!!creating}
-            onLog={(r) => logState(blendToState(r), r)}
-            onQuickLog={logState}
-          />
-        ) : (
-          <InstrumentLog creating={creating} onLog={logState} refreshToken={logVersion} />
-        )}
-        <Sheet
-          visible={sheetOpen}
-          onClose={() => setSheetOpen(false)}
-          title={
-            activeLog
-              ? `${STATE_META[activeLog.nostril_state].label} · ${SWARA[activeLog.nostril_state].sanskrit}`
-              : "Add context"
-          }
+          <SliderBlend disabled={!!creating} onLog={(right) => logState(blendToState(right), right)} />
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open today’s entries"
+          onPress={() => router.push("/today")}
+          style={{
+            borderTopWidth: 2,
+            borderColor: colors.onSurface,
+            marginHorizontal: 16,
+            marginTop: 13,
+            paddingVertical: 12,
+            gap: 10,
+          }}
         >
-          {activeLog && guidance && guidance.state === activeLog.nostril_state && (
-            <Text style={[styles.sheetGuidance, { color: colors.onSurfaceSecondary }]}>{guidance.message}</Text>
-          )}
-          <LogForm
-            key={activeLog?.id ?? "none"}
-            saving={saving}
-            onSave={saveContext}
-            onSkip={() => setSheetOpen(false)}
-          />
-        </Sheet>
-      </View>
-    );
-  }
-
-  return (
-    <View
-      testID="quick-log-screen"
-      style={[
-        skin === "horizon" ? { flex: 1 } : styles.root,
-        { backgroundColor: living ? "#0A0C16" : colors.surface, paddingTop: insets.top + (skin === "horizon" ? 0 : spacing.lg) },
-      ]}
-    >
-      {living && <LivingSky />}
-
-      {/* Rendered first so it sits *behind* the buttons — the ice/fire plays
-          beneath them and the buttons stay crisp on top. */}
-      {skin === "horizon" ? (
-        <HorizonLog date={formatDateHeading()} disabled={!!creating} onLog={logState} version={logVersion}>
-          {advanced && advancedStyle === "pad" ? (
-            <BreathPad
-              disabled={!!creating}
-              onLog={(p) => logState(blendToState(p.blend), p.blend, { left_open: p.left_open, right_open: p.right_open })}
-            />
-          ) : advanced && (
-            <SliderBlend
-              disabled={!!creating}
-              onLog={(r) => logState(blendToState(r), r)}
-              onQuickLog={logState}
-            />
-          )}
-        </HorizonLog>
-      ) : (
-        <>
-          <IceFireEffect ref={fx} />
-
-          <ScrollView
-            scrollEnabled={living}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ flexGrow: 1 }}
+          <Text
+            style={{ fontFamily: fonts.display, fontSize: 25, letterSpacing: -1.2, color: colors.onSurface }}
           >
-          <Animated.View style={[styles.header, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
-            <View style={styles.topLine}>
-              <View style={styles.dateRow}>
-                <View style={styles.pulse}>
-                  <Animated.View
-                    style={[
-                      styles.pulseRing,
-                      { borderColor: colors.brand, opacity: ringOpacity, transform: [{ scale: ringScale }] },
-                    ]}
-                  />
-                  <View style={[styles.pulseDot, { backgroundColor: colors.brand }]} />
-                </View>
-                <Text style={[styles.date, { color: colors.onSurfaceTertiary }, onSceneDim]}>{formatDateHeading()}</Text>
-              </View>
-              <Pressable
-                testID="log-learn-button"
-                onPress={() => router.push("/learn")}
-                hitSlop={10}
-                style={[
-                  styles.infoBtn,
-                  { backgroundColor: living ? "rgba(8,10,20,0.4)" : colors.surfaceTertiary },
-                ]}
-              >
-                <Ionicons
-                  name="book-outline"
-                  size={17}
-                  color={living ? "#F2F4FC" : colors.onSurfaceTertiary}
-                />
-              </Pressable>
-            </View>
-            <Text style={[styles.title, { color: colors.onSurface }, onScene, living && { ...journalTitle, fontSize: 31 }]}>{living ? "Notice your breath" : "What is dominant now?"}</Text>
-            <Text style={[styles.subtitle, { color: colors.onSurfaceTertiary }, onSceneDim]}>
-              {living ? (advanced && advancedStyle === "pad" ? "Adjust the balance to match your airflow." : advanced ? "Unroll the banners to match your airflow." : "Tap a banner to record your airflow.") : "Log current breath state"}
-            </Text>
-          </Animated.View>
-
-          {living ? (
-            <Animated.View style={[styles.buttons, living && { minHeight: advanced ? 510 : 290 }, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
-              {advanced && advancedStyle === "pad" ? (
-                <BreathPad
-                  disabled={!!creating}
-                  onScene
-                  onLog={(p) => logState(blendToState(p.blend), p.blend, { left_open: p.left_open, right_open: p.right_open })}
-                />
-              ) : advanced ? (
-                <BannerBlend disabled={!!creating} onLog={(r) => logState(blendToState(r), r)} />
-              ) : (
-                <BannerButtons disabled={!!creating} onLog={logState} />
-              )}
-            </Animated.View>
-          ) : (
-            /* Left + Right are the frequent states, side by side and tall.
-               Both (Sushumna) accrues less, so it sits below as a short bar. */
-            <Animated.View style={[styles.buttons, living && { minHeight: advanced ? 510 : 290 }, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
-              {advanced && advancedStyle === "pad" ? (
-                <BreathPad
-                  disabled={!!creating}
-                  onLog={(p) => logState(blendToState(p.blend), p.blend, { left_open: p.left_open, right_open: p.right_open })}
-                />
-              ) : advanced ? (
-                <SliderBlend
-                  disabled={!!creating}
-                  onLog={(r) => logState(blendToState(r), r)}
-                  onQuickLog={logState}
-                />
-              ) : (
-                <>
-                  <View style={styles.topRow}>
-                    {renderState("left")}
-                    {renderState("right")}
-                  </View>
-                  {renderState("both", true)}
-                </>
-              )}
-            </Animated.View>
-          )}
-
-          {guidance ? (
-            <Pressable
-              testID="log-guidance-card"
-              onPress={() => router.push("/learn")}
-              style={[
-                styles.guidanceCard,
-                living
-                  ? { backgroundColor: "rgba(16,19,42,0.85)", borderColor: "rgba(243,206,136,0.42)" }
-                  : { backgroundColor: colors.surfaceSecondary, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.guidanceHead}>
-                <View style={[styles.guidanceDot, { backgroundColor: colors[STATE_META[guidance.state].colorKey] }]} />
-                <Text style={[styles.guidanceState, { color: living ? "rgba(242,244,252,0.7)" : colors.onSurfaceTertiary }]}>
-                  {STATE_META[guidance.state].label} · {SWARA[guidance.state].sanskrit}
-                </Text>
-                <Ionicons name="chevron-forward" size={14} color={living ? "rgba(242,244,252,0.7)" : colors.onSurfaceTertiary} />
-              </View>
-              <Text style={[styles.guidanceText, { color: living ? "#F2F4FC" : colors.onSurface }]}>{guidance.message}</Text>
-            </Pressable>
-          ) : (
-            <Text style={[styles.footerHint, { color: colors.onSurfaceTertiary }, onSceneDim]}>
-              {living ? "Ida    ·    Sushumna    ·    Pingala" : "Your state changes. Track it clearly."}
-            </Text>
-          )}
-          </ScrollView>
-        </>
-      )}
+            {logs.length} {logs.length === 1 ? "log" : "logs"} today
+          </Text>
+          <View style={{ height: 20, borderWidth: 1, borderColor: colors.border, flexDirection: "row" }}>
+            {logs.map((log) => (
+              <Animated.View
+                entering={reduced ? undefined : FadeInLeft.duration(230)}
+                key={log.id}
+                style={{
+                  flex: 1,
+                  backgroundColor: colors[STATE_META[log.nostril_state].colorKey],
+                  borderRightWidth: logs.length > 80 ? 0 : 1,
+                  borderColor: colors.surface,
+                }}
+              />
+            ))}
+          </View>
+        </Pressable>
+      </ScrollView>
       <Sheet
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={
           activeLog
             ? `${STATE_META[activeLog.nostril_state].label} · ${SWARA[activeLog.nostril_state].sanskrit}`
-            : "Add context"
+            : "Journal entry"
         }
       >
-        {activeLog && guidance && guidance.state === activeLog.nostril_state && (
-          <Text style={[styles.sheetGuidance, { color: colors.onSurfaceSecondary }]}>{guidance.message}</Text>
-        )}
+        <Text style={{ fontFamily: fonts.medium, color: colors.onSurfaceSecondary, marginBottom: 16 }}>
+          {guidance}
+        </Text>
         <LogForm
-          key={activeLog?.id ?? "none"}
+          key={activeLog?.id}
           saving={saving}
           onSave={saveContext}
           onSkip={() => setSheetOpen(false)}
@@ -412,74 +246,3 @@ export default function QuickLogScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: spacing.xl },
-  instrumentRoot: { flex: 1, backgroundColor: "#FAFAF8" },
-  // The instrument screen manages its own chrome; the pad just needs margins.
-  instrumentPadWrap: { flex: 1, paddingHorizontal: spacing.xl },
-  header: { marginBottom: spacing.xl },
-  topLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.sm,
-  },
-  infoBtn: { width: 34, height: 34, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  dateRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  pulse: { width: 10, height: 10, alignItems: "center", justifyContent: "center" },
-  pulseRing: { position: "absolute", width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
-  pulseDot: { width: 6, height: 6, borderRadius: 3 },
-  date: { fontFamily: fonts.medium, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.8 },
-  title: { fontFamily: fonts.semibold, fontSize: 28, letterSpacing: -0.5 },
-  subtitle: { fontFamily: fonts.regular, fontSize: 15, marginTop: spacing.xs },
-  buttons: { flex: 1, gap: spacing.md, paddingBottom: spacing.sm },
-  topRow: { flex: 1, flexDirection: "row", gap: spacing.md },
-  stateBtn: {
-    flex: 1,
-    borderRadius: radius.lg,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-  },
-  bothBtn: {
-    height: 84,
-    borderRadius: radius.lg,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-  },
-  stateLabel: { fontFamily: fonts.semibold, fontSize: 32, letterSpacing: -0.5 },
-  stateLabelSmall: { fontFamily: fonts.semibold, fontSize: 21, letterSpacing: -0.5 },
-  stateSub: { fontFamily: fonts.medium, fontSize: 13, marginTop: spacing.xs, textAlign: "center" },
-  footerHint: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    textAlign: "center",
-    paddingVertical: spacing.lg,
-  },
-  guidanceCard: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    marginTop: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  guidanceHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: 6 },
-  guidanceDot: { width: 8, height: 8, borderRadius: 4 },
-  guidanceState: {
-    flex: 1,
-    fontFamily: fonts.medium,
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  guidanceText: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21 },
-  sheetGuidance: {
-    fontFamily: fonts.medium,
-    fontSize: 15,
-    lineHeight: 21,
-    marginBottom: spacing.lg,
-  },
-});

@@ -1,17 +1,16 @@
-import { Image } from "expo-image";
+import { Prism } from "@/src/components/Prism";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LogRow } from "@/src/components/LogRow";
-import { MONO, ScreenHeader, useSkinUi } from "@/src/components/ScreenHeader";
+import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api, todayStr } from "@/src/lib/api";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
-const EMPTY_IMG =
-  "https://images.unsplash.com/photo-1598620617148-c9e8ddee6711?crop=entropy&cs=srgb&fm=jpg&q=85&w=800";
+
 
 function avg(values: (number | null)[]): number | null {
   const nums = values.filter((v): v is number => v != null);
@@ -21,7 +20,7 @@ function avg(values: (number | null)[]): number | null {
 
 export default function TodayScreen() {
   const { colors } = useTheme();
-  const ui = useSkinUi();
+
   const insets = useSafeAreaInsets();
   const [logs, setLogs] = useState<BreathLog[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +88,7 @@ export default function TodayScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <ScreenHeader index="02" title="Today" subtitle="Today’s breath map" topInset={insets.top} />
+      <ScreenHeader index="02" title="Today" subtitle="Daily journal" topInset={insets.top} />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -115,15 +114,7 @@ export default function TodayScreen() {
 
         {logs !== null && !error && total === 0 && (
           <View testID="today-empty-state" style={styles.center}>
-            {ui.instrument ? (
-              <View style={[styles.emptyBox, { borderColor: colors.border }]}>
-                <Text style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: colors.onSurfaceTertiary }}>
-                  — NO SAMPLES —
-                </Text>
-              </View>
-            ) : (
-              <Image source={{ uri: EMPTY_IMG }} style={styles.emptyImage} contentFit="cover" />
-            )}
+            <View style={{width:200,height:116,marginBottom:18}}><Prism /></View>
             <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>No logs yet today</Text>
             <Text style={[styles.emptyText, { color: colors.onSurfaceTertiary }]}>
               Tap Left, Right, or Both to begin.
@@ -135,15 +126,15 @@ export default function TodayScreen() {
           <>
             <View
               testID="today-summary-card"
-              style={[styles.card, ui.sq, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+              style={[styles.card,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
             >
               <View style={styles.summaryTop}>
-                <Text style={[styles.summaryCount, ui.mono, { color: colors.onSurface }]}>{total}</Text>
+                <Text style={[styles.summaryCount,  { color: colors.onSurface }]}>{total}</Text>
                 <Text style={[styles.summaryCountLabel, { color: colors.onSurfaceTertiary }]}>
                   {total === 1 ? "log" : "logs"} today
                 </Text>
               </View>
-              <View style={[styles.distBar, ui.sq]}>
+              <View style={[styles.distBar]}>
                 {(Object.keys(STATE_META) as NostrilState[]).map((s) =>
                   counts[s] > 0 ? (
                     <View
@@ -160,7 +151,7 @@ export default function TodayScreen() {
                 {(Object.keys(STATE_META) as NostrilState[]).map((s) => (
                   <View key={s} style={styles.legendItem}>
                     <View style={[styles.legendDot, { backgroundColor: colors[STATE_META[s].colorKey] }]} />
-                    <Text style={[styles.legendText, ui.mono, { color: colors.onSurfaceTertiary }]}>
+                    <Text style={[styles.legendText,  { color: colors.onSurfaceTertiary }]}>
                       {STATE_META[s].label} {pct(counts[s])}%
                     </Text>
                   </View>
@@ -203,9 +194,9 @@ export default function TodayScreen() {
               ].map((s) => (
                 <View
                   key={s.label}
-                  style={[styles.statCard, ui.sq, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+                  style={[styles.statCard,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
                 >
-                  <Text style={[styles.statValue, ui.mono, { color: s.value != null ? colors.onSurface : colors.onSurfaceTertiary }]}>
+                  <Text style={[styles.statValue,  { color: s.value != null ? colors.onSurface : colors.onSurfaceTertiary }]}>
                     {s.value ?? "—"}
                   </Text>
                   <Text style={[styles.statLabel, { color: colors.onSurfaceTertiary }]}>
@@ -216,14 +207,14 @@ export default function TodayScreen() {
             </View>
 
             {topTag && (
-              <View style={[styles.topTagRow, ui.sq, { backgroundColor: colors.surfaceTertiary }]}>
+              <View style={[styles.topTagRow,  { backgroundColor: colors.surfaceTertiary }]}>
                 <Text style={[styles.topTagText, { color: colors.onSurfaceTertiary }]}>
                   Most common tag · {topTag}
                 </Text>
               </View>
             )}
 
-            <Text style={[styles.sectionTitle, ui.monoLabel, { color: colors.onSurfaceTertiary }]}>Timeline</Text>
+            <Text style={[styles.sectionTitle,  { color: colors.onSurfaceTertiary }]}>Timeline</Text>
             {logs.map((log) => (
               <LogRow key={log.id} log={log} />
             ))}
@@ -236,10 +227,10 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
-  title: { fontFamily: fonts.semibold, fontSize: 28, letterSpacing: -0.5 },
+  header: { paddingHorizontal: 16, paddingBottom: spacing.lg },
+  title: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5 },
   subtitle: { fontFamily: fonts.regular, fontSize: 14, marginTop: 2 },
-  scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
+  scroll: { paddingHorizontal: 16, paddingBottom: spacing.xxl },
   center: { alignItems: "center", paddingVertical: spacing.xxxl },
   errorText: { fontFamily: fonts.medium, fontSize: 14 },
   retry: { fontFamily: fonts.medium, fontSize: 14, marginTop: spacing.sm },
@@ -252,16 +243,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.lg,
   },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 17 },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 17 },
   emptyText: { fontFamily: fonts.regular, fontSize: 14, marginTop: spacing.xs },
   card: {
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderTopWidth: 2,
     padding: spacing.lg,
     marginBottom: spacing.md,
   },
   summaryTop: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
-  summaryCount: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -1 },
+  summaryCount: { fontFamily: fonts.display, fontSize: 34, letterSpacing: -1 },
   summaryCountLabel: { fontFamily: fonts.regular, fontSize: 14 },
   distBar: {
     flexDirection: "row",
@@ -289,7 +280,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     alignItems: "center",
   },
-  statValue: { fontFamily: fonts.semibold, fontSize: 20 },
+  statValue: { fontFamily: fonts.display, fontSize: 20 },
   statLabel: { fontFamily: fonts.regular, fontSize: 12, marginTop: 2 },
   topTagRow: {
     borderRadius: radius.pill,
@@ -300,7 +291,7 @@ const styles = StyleSheet.create({
   },
   topTagText: { fontFamily: fonts.medium, fontSize: 12 },
   sectionTitle: {
-    fontFamily: fonts.medium,
+    fontFamily: fonts.bold,
     fontSize: 12,
     textTransform: "uppercase",
     letterSpacing: 0.8,

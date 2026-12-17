@@ -71,12 +71,12 @@ export function setWidgetAdvanced(advanced: boolean): void {
   M.reloadWidget();
 }
 
-// The widget and Live Activity take the colours of the app's skin. Only a
-// change reloads the widget, so calling this on every launch is cheap.
-export function setWidgetSkin(skin: string): void {
+// The widget and Live Activity take the colours of the app's paper (Settings →
+// Paper). Only a change reloads the widget, so calling this on launch is cheap.
+export function setWidgetPaper(paper: string): void {
   if (!M) return;
-  if (M.getString("skin") === skin) return;
-  M.setString("skin", skin);
+  if (M.getString("paper") === paper) return;
+  M.setString("paper", paper);
   M.reloadWidget();
 }
 

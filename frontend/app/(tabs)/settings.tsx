@@ -15,13 +15,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ScreenHeader, useSkinUi } from "@/src/components/ScreenHeader";
+import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { useAuth } from "@/src/context/AuthContext";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
-import { ACCOUNTS_ENABLED, DEFAULT_SKIN, SKINS, SkinId } from "@/src/lib/config";
+import { ACCOUNTS_ENABLED } from "@/src/lib/config";
 import {
   cancelReminders,
   disableReminders,
@@ -33,9 +33,8 @@ import {
 import { buildStamp, CODE_REVISION_NOTE } from "@/src/lib/buildInfo";
 import { hapticLogged, setHapticsEnabled } from "@/src/lib/haptics";
 import { resetOnboarding } from "@/src/lib/onboarding";
-import { getRealisticRoll, setRealisticRoll } from "@/src/lib/rollPref";
+import { papers, paperNames , fonts, radius, spacing } from "@/src/theme/theme";
 import { setWidgetAdvanced, setWidgetTapFeedback } from "@/src/lib/widgetBridge";
-import { fonts, radius, spacing } from "@/src/theme/theme";
 
 interface Settings {
   reminder_enabled: boolean;
@@ -45,7 +44,6 @@ interface Settings {
   quiet_end_minutes: number;
   theme: "light" | "dark";
   mood_journaling: boolean;
-  skin: SkinId;
   advanced_logging: boolean;
   advanced_style: "blend" | "pad";
   reminder_style: ReminderStyle;
@@ -89,23 +87,10 @@ interface SectionProps {
   children: React.ReactNode;
 }
 
-// Row and Section MUST be module-scope components, and must NOT be re-created
-// per render even as a memoized wrapper.
-//
-// The previous version defined them inside the screen with
-// useCallback(..., [colors, ui]) — but useSkinUi() returned a fresh object every
-// call, so the dependency changed on every render, so `Row` was a new function
-// identity, so React saw a different component TYPE at each position and
-// unmounted/remounted the entire settings tree on every single state change.
-// That is what tore down touch targets mid-gesture: a Switch you were dragging
-// was destroyed and rebuilt under your finger, so one press registered twice or
-// landed on a neighbouring row.
-//
-// They read colors and skin from context themselves, so there is nothing to
-// pass down and no wrapper to go stale.
+// Keep these at module scope so a settings change does not remount active switches.
 function Row({ icon, label, right, onPress, testID, danger }: RowProps) {
   const { colors } = useTheme();
-  const ui = useSkinUi();
+
   return (
     <Pressable
       testID={testID}
@@ -113,7 +98,7 @@ function Row({ icon, label, right, onPress, testID, danger }: RowProps) {
       disabled={!onPress}
       style={({ pressed }) => [styles.row, { opacity: pressed && onPress ? 0.7 : 1 }]}
     >
-      <View style={[styles.rowIcon, ui.sq, { backgroundColor: colors.brandTertiary }]}>
+      <View style={[styles.rowIcon,  { backgroundColor: colors.brandTertiary }]}>
         <Ionicons name={icon} size={16} color={danger ? colors.error : colors.onBrandTertiary} />
       </View>
       <Text style={[styles.rowLabel, { color: danger ? colors.error : colors.onSurface }]}>
@@ -126,34 +111,25 @@ function Row({ icon, label, right, onPress, testID, danger }: RowProps) {
 
 function Section({ title, children }: SectionProps) {
   const { colors } = useTheme();
-  const ui = useSkinUi();
+
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, ui.monoLabel, { color: colors.onSurfaceTertiary }]}>{title}</Text>
-      <View style={[styles.sectionCard, ui.sq, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle,  { color: colors.onSurfaceTertiary }]}>{title}</Text>
+      <View style={[styles.sectionCard,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
         {children}
       </View>
     </View>
   );
 }
 
-const skinSwatches: Record<SkinId, string[]> = {
-  horizon: ["#91B1E1", "#EBA26D"],
-  classic: ["#95A599", "#C49382"],
-  banners: ["#4566AD", "#AC4531"],
-  instrument: ["#FAFAF8", "#868681"],
-};
-
 export default function SettingsScreen() {
-  const { colors, mode, setMode, setSkin } = useTheme();
+  const { colors, paperName, setPaper } = useTheme();
   const { user, signOut, deleteAccount } = useAuth();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const [settings, setSettings] = useState<Settings | null>(null);
-  // Local-only: GPU-shaded banner roll vs the original view-layer one.
-  const [realisticRoll, setRealisticRollState] = useState(true);
   const [customOpen, setCustomOpen] = useState(false);
   const [customValue, setCustomValue] = useState("");
   const [quietEdit, setQuietEdit] = useState<null | "start" | "end">(null);
@@ -171,7 +147,6 @@ export default function SettingsScreen() {
         setSettings({
           ...s,
           mood_journaling: s.mood_journaling ?? true,
-          skin: s.skin ?? DEFAULT_SKIN,
           advanced_logging: s.advanced_logging ?? false,
           advanced_style: s.advanced_style ?? "blend",
           reminder_style: s.reminder_style ?? "both",
@@ -182,7 +157,6 @@ export default function SettingsScreen() {
         });
       })
       .catch(() => showToast("Could not load settings", "error"));
-    getRealisticRoll().then(setRealisticRollState);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -200,12 +174,6 @@ export default function SettingsScreen() {
     } catch {
       showToast("Could not save settings", "error");
     }
-  };
-
-  const toggleTheme = (dark: boolean) => {
-    const nextMode = dark ? "dark" : "light";
-    setMode(nextMode);
-    if (settings) persist({ ...settings, theme: nextMode });
   };
 
   const toggleReminders = async (enabled: boolean) => {
@@ -278,12 +246,6 @@ export default function SettingsScreen() {
     if (next.reminder_enabled && Platform.OS !== "web") {
       await scheduleNextReminder(next).catch(() => {});
     }
-  };
-
-  const toggleRealisticRoll = (enabled: boolean) => {
-    setRealisticRollState(enabled);
-    setRealisticRoll(enabled);
-    showToast(enabled ? "Realistic roll on — reopen Log to see it" : "Realistic roll off");
   };
 
   // Changing the alert style re-arms the chain so the switch takes effect on
@@ -371,9 +333,25 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <ScreenHeader index="05" title="Settings" subtitle="Configuration" topInset={insets.top} />
+      <ScreenHeader index="05" title="Settings" subtitle="Journal preferences" topInset={insets.top} />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Section title="Color theme">
+          {paperNames.map((name,i)=>{
+            const paper=papers[name];
+            return <Pressable key={name} accessibilityRole="radio" accessibilityState={{checked:paperName===name}}
+              testID={`theme-${name}`} onPress={()=>setPaper(name)}
+              style={[styles.row,{borderTopWidth:i?1:0,borderColor:colors.divider}]}>
+              <View style={{flexDirection:"row",padding:6,backgroundColor:paper.surface,borderColor:colors.border,borderWidth:1}}>
+                {[paper.stateLeft,paper.stateBoth,paper.stateRight].map(color=>
+                  <View key={color} style={{width:19,height:19,borderRadius:10,backgroundColor:color}}/>)}
+              </View>
+              <Text style={[styles.rowLabel,{color:colors.onSurface}]}>{name}</Text>
+              <Ionicons name={paperName===name?"checkmark-circle":"ellipse-outline"} size={22} color={colors.onSurface}/>
+            </Pressable>;
+          })}
+        </Section>
+
         <Section title="Account">
           {!ACCOUNTS_ENABLED ? (
             <>
@@ -407,64 +385,6 @@ export default function SettingsScreen() {
               </Text>
             </>
           )}
-        </Section>
-
-        <Section title="Skin">
-          {SKINS.map((s, i) => (
-            <React.Fragment key={s.id}>
-              {i > 0 && <View style={[styles.divider, { backgroundColor: colors.divider }]} />}
-              <Pressable
-                testID={`settings-skin-${s.id}`}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: settings?.skin === s.id }}
-                onPress={() => {
-                  if (settings) persist({ ...settings, skin: s.id });
-                  setSkin(s.id);
-                }}
-                style={({ pressed }) => [styles.row, { paddingVertical: 14, opacity: pressed ? 0.7 : 1 }]}
-              >
-                <View style={{ flexDirection: "row", gap: 3 }}>
-                  {skinSwatches[s.id].map((backgroundColor) => (
-                    <View key={backgroundColor} style={{
-                      backgroundColor, width: 18, height: 38,
-                      borderRadius: s.id === "instrument" ? 0 : 4,
-                      borderTopLeftRadius: s.id === "horizon" ? 10 : 2,
-                      borderTopRightRadius: s.id === "horizon" ? 10 : 2,
-                    }} />
-                  ))}
-                </View>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.onSurface }}>{s.name}</Text>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.onSurfaceTertiary }}>{s.description}</Text>
-                </View>
-                <Ionicons
-                  name={settings?.skin === s.id ? "checkmark-circle" : "ellipse-outline"}
-                  size={21}
-                  color={settings?.skin === s.id ? colors.brand : colors.borderStrong}
-                />
-              </Pressable>
-            </React.Fragment>
-          ))}
-          <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
-            Living Banners follows local time. Dark mode changes the journal pages. Instrument always uses paper and ink.
-          </Text>
-        </Section>
-
-        <Section title="Appearance">
-          <Row
-            icon="moon-outline"
-            label="Dark mode"
-            testID="settings-darkmode-row"
-            right={
-              <Switch
-                testID="settings-darkmode-switch"
-                value={mode === "dark"}
-                onValueChange={toggleTheme}
-                trackColor={{ false: colors.border, true: colors.brand }}
-                thumbColor="#FFFFFF"
-              />
-            }
-          />
         </Section>
 
         <Section title="Journaling">
@@ -540,29 +460,10 @@ export default function SettingsScreen() {
           )}
           <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
             {!settings || !settings.advanced_logging
-              ? "Off keeps the one-tap Left / Right / Both buttons. The two advanced forms record how open each nostril is instead of just which side leads."
+              ? "Off keeps the one-tap Left / Right / Both. The two advanced forms record how open each nostril is instead of just which side leads."
               : settings.advanced_style === "pad"
-                ? "The breath pad: one thumb on a two-axis field. Left–right sets the balance between nostrils, up–down how open your nose is overall — so a congested morning can be logged as, say, 30% left / 40% right. The widget, Live Activity and reminder use quick preset-blend buttons."
-                : "The blend control — on the Living Banners skin the two flags unroll down the pole, otherwise a slider — records the balance between the nostrils (e.g. 70% right / 30% left). The widget, Live Activity and reminder also switch to quick preset-blend buttons. A near-even split still records as Sushumna."}
-          </Text>
-          <Row
-            icon="color-wand-outline"
-            label="Realistic banner roll"
-            testID="settings-realistic-roll-row"
-            right={
-              <Switch
-                testID="settings-realistic-roll-switch"
-                value={realisticRoll}
-                onValueChange={toggleRealisticRoll}
-                trackColor={{ false: colors.border, true: colors.brand }}
-                thumbColor="#FFFFFF"
-              />
-            }
-          />
-          <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
-            Living Banners only. Draws the rolled cloth with a GPU shader — a real
-            lit cylinder instead of a flat bar. Turn it off to compare with the
-            original.
+                ? "The breath pad: one thumb on a two-axis field. Left–right sets the balance between nostrils, up–down how open your nose is overall — so a congested morning can be logged as, say, 30% left / 40% right. Reminders and widgets use preset percentages."
+                : "Use the slider to record each side as a percentage, or tap a circle for a quick entry. Reminders and widgets use preset percentages. A near-even split still records as Sushumna."}
           </Text>
         </Section>
 
@@ -1000,12 +901,12 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
-  title: { fontFamily: fonts.semibold, fontSize: 28, letterSpacing: -0.5 },
-  scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
+  header: { paddingHorizontal: 16, paddingBottom: spacing.lg },
+  title: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5 },
+  scroll: { paddingHorizontal: 16, paddingBottom: spacing.xxl },
   section: { marginBottom: spacing.lg },
   sectionTitle: {
-    fontFamily: fonts.medium,
+    fontFamily: fonts.bold,
     fontSize: 12,
     textTransform: "uppercase",
     letterSpacing: 0.8,
@@ -1013,7 +914,7 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderTopWidth: 2,
     paddingHorizontal: spacing.lg,
   },
   row: {
@@ -1081,7 +982,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryBtnText: { fontFamily: fonts.semibold, fontSize: 16 },
+  primaryBtnText: { fontFamily: fonts.bold, fontSize: 16 },
   cancelBtn: { height: 44, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
   cancelText: { fontFamily: fonts.medium, fontSize: 14 },
 });

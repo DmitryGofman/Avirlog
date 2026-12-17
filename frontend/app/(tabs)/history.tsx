@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
-import { ScreenHeader, useSkinUi } from "@/src/components/ScreenHeader";
+import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { LogRow } from "@/src/components/LogRow";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
@@ -40,7 +40,7 @@ function formatDate(d: string): string {
 
 export default function HistoryScreen() {
   const { colors } = useTheme();
-  const ui = useSkinUi();
+
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
 
@@ -149,7 +149,7 @@ export default function HistoryScreen() {
       <ScreenHeader
         index="04"
         title={selectedDate ? formatDate(selectedDate) : "History"}
-        subtitle={selectedDate ? undefined : "Logs by date"}
+        subtitle={selectedDate ? undefined : "Journal archive"}
         topInset={insets.top}
         above={
           selectedDate ? (
@@ -213,7 +213,7 @@ export default function HistoryScreen() {
                   onPress={() => openDate(d.date)}
                   style={({ pressed }) => [
                     styles.dateCard,
-                    ui.sq,
+
                     {
                       backgroundColor: colors.surfaceSecondary,
                       borderColor: colors.border,
@@ -225,10 +225,10 @@ export default function HistoryScreen() {
                     <Text style={[styles.dateLabel, { color: colors.onSurface }]}>
                       {formatDate(d.date)}
                     </Text>
-                    <Text style={[styles.dateCount, ui.mono, { color: colors.onSurfaceTertiary }]}>
+                    <Text style={[styles.dateCount,  { color: colors.onSurfaceTertiary }]}>
                       {total} {total === 1 ? "log" : "logs"}
                     </Text>
-                    <View style={[styles.miniBar, ui.sq]}>
+                    <View style={[styles.miniBar]}>
                       {(["left", "right", "both"] as NostrilState[]).map((s) =>
                         d[s] > 0 ? (
                           <View
@@ -306,7 +306,7 @@ export default function HistoryScreen() {
           testID="confirm-delete-day-button"
           onPress={confirmDeleteDay}
           disabled={saving}
-          style={[styles.deleteBtn, ui.sq, { backgroundColor: colors.error, opacity: saving ? 0.7 : 1 }]}
+          style={[styles.deleteBtn,  { backgroundColor: colors.error, opacity: saving ? 0.7 : 1 }]}
         >
           {saving ? (
             <ActivityIndicator color={colors.onError} />
@@ -327,7 +327,7 @@ export default function HistoryScreen() {
           testID="confirm-delete-button"
           onPress={confirmDelete}
           disabled={saving}
-          style={[styles.deleteBtn, ui.sq, { backgroundColor: colors.error, opacity: saving ? 0.7 : 1 }]}
+          style={[styles.deleteBtn,  { backgroundColor: colors.error, opacity: saving ? 0.7 : 1 }]}
         >
           {saving ? (
             <ActivityIndicator color={colors.onError} />
@@ -349,16 +349,16 @@ export default function HistoryScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
+  header: { paddingHorizontal: 16, paddingBottom: spacing.lg },
   backRow: { flexDirection: "row", alignItems: "center", marginBottom: spacing.sm },
   backText: { fontFamily: fonts.medium, fontSize: 14 },
-  title: { fontFamily: fonts.semibold, fontSize: 26, letterSpacing: -0.5 },
+  title: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5 },
   subtitle: { fontFamily: fonts.regular, fontSize: 14, marginTop: 2 },
-  scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
+  scroll: { paddingHorizontal: 16, paddingBottom: spacing.xxl },
   center: { alignItems: "center", paddingVertical: spacing.xxxl, gap: spacing.sm },
   muted: { fontFamily: fonts.regular, fontSize: 14, textAlign: "center" },
   retry: { fontFamily: fonts.medium, fontSize: 14 },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 17 },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 17 },
   dateCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   dateCardLeft: { flex: 1, marginRight: spacing.md },
-  dateLabel: { fontFamily: fonts.semibold, fontSize: 15 },
+  dateLabel: { fontFamily: fonts.display, fontSize: 15 },
   dateCount: { fontFamily: fonts.regular, fontSize: 13, marginTop: 2 },
   miniBar: {
     flexDirection: "row",
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  deleteBtnText: { fontFamily: fonts.semibold, fontSize: 16 },
+  deleteBtnText: { fontFamily: fonts.bold, fontSize: 16 },
   cancelBtn: { height: 44, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
   cancelText: { fontFamily: fonts.medium, fontSize: 14 },
 });

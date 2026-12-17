@@ -11,6 +11,7 @@
 // — the cycle is hours-long, irregular, and not universal, and the meaning of a
 // side is a hypothesis, not a finding. Do not "tighten" this into the tidier
 // popular version; the app's own Theory screen contradicts it.
+import {useReducedMotion} from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
@@ -41,8 +42,7 @@ import {
   NotificationPreview,
   WidgetPreview,
 } from "@/src/components/onboarding/Previews";
-import { LeftBannerArt, RightBannerArt } from "@/src/components/BannerArt";
-import { Landscape } from "@/src/components/HorizonLog";
+import { Prism } from "@/src/components/Prism";
 import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
@@ -68,13 +68,14 @@ const INTERVALS = [
 ];
 
 export default function Onboarding() {
-  const { colors, skin } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { showToast } = useToast();
   const { width: windowWidth } = useWindowDimensions();
-  const width = Platform.OS === "web" && (skin === "horizon" || skin === "banners") ? Math.min(windowWidth, 520) : windowWidth;
+  const width = Platform.OS === "web" ? Math.min(windowWidth, 520) : windowWidth;
 
+  const reduced = useReducedMotion();
   const scroller = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
 
@@ -85,7 +86,7 @@ export default function Onboarding() {
 
   const goTo = (i: number) => {
     const next = Math.max(0, Math.min(PAGES - 1, i));
-    scroller.current?.scrollTo({ x: next * width, animated: true });
+    scroller.current?.scrollTo({ x: next * width, animated: !reduced });
     setPage(next);
   };
 
@@ -152,22 +153,10 @@ export default function Onboarding() {
         style={styles.pager}
       >
         {/* 1 — welcome */}
-        <Page eyebrow="AvirLog" title="One nostril is doing more of the work" width={width} centered>
-          {skin === "banners" ? (
-            <View style={styles.mark}>
-              <View style={{ width: 82, height: 228 }}><LeftBannerArt /></View>
-              <View style={{ width: 82, height: 228 }}><RightBannerArt /></View>
-            </View>
-          ) : <View style={styles.mark}>
-            <View style={[styles.markLeft, skin === "horizon" && styles.landscape, { backgroundColor: colors.stateLeft, overflow: "hidden" }]}>
-              {skin === "horizon" && <Landscape side="left" />}
-            </View>
-            <View style={[styles.markRight, skin === "horizon" && styles.landscape, { backgroundColor: colors.stateRight, overflow: "hidden" }]}>
-              {skin === "horizon" && <Landscape side="right" />}
-            </View>
-          </View>}
+        <Page eyebrow="AvirLog" title="Your breath journal" width={width} centered>
+          <View style={{height: 206, marginVertical: 20}}><Prism /></View>
           <Body>
-            Right now, probably. In an hour or three it may have swapped. This app is for noticing.
+            One nostril may feel more open than the other. Notice which side it is, write down how you feel, and see what changes over time.
           </Body>
         </Page>
 
@@ -193,19 +182,7 @@ export default function Onboarding() {
             Close one nostril, breathe in. Then the other. Tap whichever side felt freer — or Both if
             you cannot tell them apart.
           </Body>
-          <View style={styles.demoRow}>
-            <View style={[styles.demoBtn, { backgroundColor: colors.stateLeft }]}>
-              <Text style={styles.demoLabel}>Left</Text>
-              <Text style={styles.demoSub}>Ida · Calming</Text>
-            </View>
-            <View style={[styles.demoBtn, { backgroundColor: colors.stateRight }]}>
-              <Text style={styles.demoLabel}>Right</Text>
-              <Text style={styles.demoSub}>Pingala · Active</Text>
-            </View>
-          </View>
-          <View style={[styles.demoBoth, { backgroundColor: colors.stateBoth }]}>
-            <Text style={styles.demoBothLabel}>Both · Sushumna</Text>
-          </View>
+          <View style={{height: 206, marginVertical: 20}}><Prism labels /></View>
           <Small>Next: three quick settings so a check never interrupts anything.</Small>
         </Page>
 

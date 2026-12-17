@@ -2,11 +2,13 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import {useTheme} from "@/src/context/ThemeContext";
 import { useAuth } from "@/src/context/AuthContext";
 
 // Deep-link landing route for mobile Google auth redirects.
 export default function AuthRedirect() {
   const params = useLocalSearchParams<{ session_id?: string }>();
+  const { colors }=useTheme();
   const { user, processSessionId } = useAuth();
   const [done, setDone] = useState(false);
 
@@ -26,8 +28,8 @@ export default function AuthRedirect() {
   if (done) return <Redirect href="/(tabs)/log" />;
 
   return (
-    <View style={styles.wrap}>
-      <ActivityIndicator color="#7C8074" />
+    <View style={[styles.wrap,{backgroundColor:colors.surface}]}>
+      <ActivityIndicator color={colors.brand} />
     </View>
   );
 }

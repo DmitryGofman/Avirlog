@@ -16,7 +16,7 @@ import { useTheme } from "@/src/context/ThemeContext";
 import { Paper, PAPER_COUNT, THESIS, Tier, TIER_NOTE, TOPICS } from "@/src/lib/research";
 
 export default function TheoryScreen() {
-  const { colors, skin } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
@@ -46,7 +46,7 @@ export default function TheoryScreen() {
         >
           <Ionicons name="chevron-back" size={24} color={colors.onSurface} />
         </Pressable>
-        <Text style={[styles.title, (skin === "horizon" || skin === "banners") && { ...journalTitle, fontSize: 28, lineHeight: 33 }, { color: colors.onSurface }]}>Theory &amp; evidence</Text>
+        <Text style={[styles.title, { ...journalTitle, fontSize: 28, lineHeight: 33 }, { color: colors.onSurface }]}>Theory &amp; evidence</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
