@@ -379,7 +379,7 @@ struct AvirLogWidgetView: View {
   private var isLarge: Bool { family == .systemLarge }
   private var isMedium: Bool { family == .systemMedium }
 
-  private var pad: CGFloat { isAccessory ? 0 : (isLarge ? 16 : 12) }
+  private var pad: CGFloat { isAccessory ? 0 : 16 }
   private var gap: CGFloat { isRect ? 3 : (isLarge ? 8 : 6) }
   // Prism is flat and square-cornered, like the app's rules and blocks.
   private var corner: CGFloat { isRect ? 6 : 2 }
@@ -414,7 +414,14 @@ struct AvirLogWidgetView: View {
     VStack(spacing: isRect ? 3 : (isLarge ? 10 : 8)) {
       if showsHeader { header }
       if isLarge && !advanced { beads }
-      if advanced { blendGrid } else { stateBlock }
+      if advanced {
+        blendGrid
+      } else if isRect {
+        stateBlock
+      } else {
+        // As on the Log screen, the Prism runs to the tile's sides and bottom.
+        stateBlock.padding(.horizontal, -pad).padding(.bottom, -pad)
+      }
     }
     .opacity(entry.justLogged ? 0.6 : 1)
     .padding(pad)
@@ -650,6 +657,8 @@ struct AvirLogWidget: Widget {
     StaticConfiguration(kind: "AvirLogWidget", provider: Provider()) { entry in
       AvirLogWidgetView(entry: entry, advanced: false)
     }
+    // The widget sets its own margins (`pad`), so the Prism can reach the edges.
+    .contentMarginsDisabled()
     .configurationDisplayName("Breath Log")
     .description("Tap Left, Both or Right. Shows your last log and today's count; tap elsewhere for History.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge,
@@ -663,6 +672,7 @@ struct AvirLogBlendWidget: Widget {
     StaticConfiguration(kind: "AvirLogBlendWidget", provider: Provider()) { entry in
       AvirLogWidgetView(entry: entry, advanced: true)
     }
+    .contentMarginsDisabled()
     .configurationDisplayName("Breath Blend")
     .description("Tap a preset blend — how open each nostril is. Lights up when it's time to log.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
