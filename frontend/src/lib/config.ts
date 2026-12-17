@@ -8,9 +8,7 @@
 export const ACCOUNTS_ENABLED = false;
 
 // ---- Skins ----
-// The Log screen ships with two skins; the registry is the seed of a future
-// skin library (planned as a premium feature — more worlds uploaded later).
-export type SkinId = "classic" | "banners" | "instrument";
+export type SkinId = "horizon" | "classic" | "banners" | "instrument";
 
 export interface SkinMeta {
   id: SkinId;
@@ -20,20 +18,25 @@ export interface SkinMeta {
 
 export const SKINS: SkinMeta[] = [
   {
+    id: "horizon",
+    name: "Horizon",
+    description: "Moonlit lakes and sunlit peaks in a twilight journal.",
+  },
+  {
     id: "classic",
     name: "Classic",
-    description: "The original minimal buttons — clean, quiet, fast.",
+    description: "Simple buttons in sage and clay.",
   },
   {
     id: "banners",
     name: "Living Banners",
-    description: "A valley on your real clock: day-cycle sky, true moon phase, cloth banners.",
+    description: "A changing sky, real moon phases and flowing banners.",
   },
   {
     id: "instrument",
     name: "Instrument",
-    description: "Swiss monochrome precision: live clock, data readout, one keypress = one sample.",
+    description: "Monochrome controls, a live clock and precise readouts.",
   },
 ];
 
-export const DEFAULT_SKIN: SkinId = "banners";
+export const DEFAULT_SKIN: SkinId = "horizon";

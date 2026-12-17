@@ -11,12 +11,12 @@ import React from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { journalTitle , fonts, radius, spacing } from "@/src/theme/theme";
 import { useTheme } from "@/src/context/ThemeContext";
 import { Paper, PAPER_COUNT, THESIS, Tier, TIER_NOTE, TOPICS } from "@/src/lib/research";
-import { fonts, radius, spacing } from "@/src/theme/theme";
 
 export default function TheoryScreen() {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
@@ -46,7 +46,7 @@ export default function TheoryScreen() {
         >
           <Ionicons name="chevron-back" size={24} color={colors.onSurface} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.onSurface }]}>Theory &amp; evidence</Text>
+        <Text style={[styles.title, (skin === "horizon" || skin === "banners") && { ...journalTitle, fontSize: 28, lineHeight: 33 }, { color: colors.onSurface }]}>Theory &amp; evidence</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>

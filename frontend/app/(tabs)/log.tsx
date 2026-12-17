@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { hapticFailed, hapticLogged, hapticPress } from "@/src/lib/haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BannerBlend } from "@/src/components/BannerBlend";
@@ -11,6 +11,7 @@ import { SliderBlend } from "@/src/components/SliderBlend";
 import { IceFireEffect, IceFireEffectHandle } from "@/src/components/IceFireEffect";
 import { InstrumentBlend } from "@/src/components/InstrumentBlend";
 import { InstrumentLog } from "@/src/components/InstrumentLog";
+import { HorizonLog } from "@/src/components/HorizonLog";
 import { LivingSky } from "@/src/components/LivingSky";
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
 import { Sheet } from "@/src/components/Sheet";
@@ -21,7 +22,7 @@ import { blendToState } from "@/src/lib/blend";
 import { clearBreathPrompts } from "@/src/lib/notifications";
 import { setWidgetAdvanced } from "@/src/lib/widgetBridge";
 import { pickMessage, SWARA } from "@/src/lib/swara";
-import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
+import { BreathLog, fonts, journalTitle, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
 const USE_NATIVE = Platform.OS !== "web";
 
@@ -126,7 +127,7 @@ export default function QuickLogScreen() {
         // The sheet is a native Modal and would cover the ice/fire burst —
         // let the effect read first, then slide the context sheet up.
         // (The Instrument skin has no burst; open right after the shutter.)
-        setTimeout(() => setSheetOpen(true), skin === "instrument" ? 250 : 1200);
+        setTimeout(() => setSheetOpen(true), skin === "horizon" ? 0 : skin === "instrument" ? 250 : 1200);
       }
       showToast(`Logged · ${STATE_META[state].label}`);
     } catch (e: any) {
@@ -232,108 +233,127 @@ export default function QuickLogScreen() {
     <View
       testID="quick-log-screen"
       style={[
-        styles.root,
-        { backgroundColor: living ? "#0A0C16" : colors.surface, paddingTop: insets.top + spacing.lg },
+        skin === "horizon" ? { flex: 1 } : styles.root,
+        { backgroundColor: living ? "#0A0C16" : colors.surface, paddingTop: insets.top + (skin === "horizon" ? 0 : spacing.lg) },
       ]}
     >
       {living && <LivingSky />}
 
       {/* Rendered first so it sits *behind* the buttons — the ice/fire plays
           beneath them and the buttons stay crisp on top. */}
-      <IceFireEffect ref={fx} />
-
-      <Animated.View style={[styles.header, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
-        <View style={styles.topLine}>
-          <View style={styles.dateRow}>
-            <View style={styles.pulse}>
-              <Animated.View
-                style={[
-                  styles.pulseRing,
-                  { borderColor: colors.brand, opacity: ringOpacity, transform: [{ scale: ringScale }] },
-                ]}
-              />
-              <View style={[styles.pulseDot, { backgroundColor: colors.brand }]} />
-            </View>
-            <Text style={[styles.date, { color: colors.onSurfaceTertiary }, onSceneDim]}>{formatDateHeading()}</Text>
-          </View>
-          <Pressable
-            testID="log-learn-button"
-            onPress={() => router.push("/learn")}
-            hitSlop={10}
-            style={[
-              styles.infoBtn,
-              { backgroundColor: living ? "rgba(8,10,20,0.4)" : colors.surfaceTertiary },
-            ]}
-          >
-            <Ionicons
-              name="book-outline"
-              size={17}
-              color={living ? "#F2F4FC" : colors.onSurfaceTertiary}
-            />
-          </Pressable>
-        </View>
-        <Text style={[styles.title, { color: colors.onSurface }, onScene]}>What is dominant now?</Text>
-        <Text style={[styles.subtitle, { color: colors.onSurfaceTertiary }, onSceneDim]}>
-          Log current breath state
-        </Text>
-      </Animated.View>
-
-      {living ? (
-        <Animated.View style={[styles.buttons, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
-          {advanced ? (
-            <BannerBlend disabled={!!creating} onLog={(r) => logState(blendToState(r), r)} />
-          ) : (
-            <BannerButtons disabled={!!creating} onLog={logState} />
-          )}
-        </Animated.View>
-      ) : (
-        /* Left + Right are the frequent states, side by side and tall.
-           Both (Sushumna) accrues less, so it sits below as a short bar. */
-        <Animated.View style={[styles.buttons, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
-          {advanced ? (
+      {skin === "horizon" ? (
+        <HorizonLog date={formatDateHeading()} disabled={!!creating} onLog={logState} version={logVersion}>
+          {advanced && (
             <SliderBlend
               disabled={!!creating}
               onLog={(r) => logState(blendToState(r), r)}
               onQuickLog={logState}
             />
-          ) : (
-            <>
-              <View style={styles.topRow}>
-                {renderState("left")}
-                {renderState("right")}
-              </View>
-              {renderState("both", true)}
-            </>
           )}
-        </Animated.View>
-      )}
-
-      {guidance ? (
-        <Pressable
-          testID="log-guidance-card"
-          onPress={() => router.push("/learn")}
-          style={[
-            styles.guidanceCard,
-            living
-              ? { backgroundColor: "rgba(8,10,20,0.55)", borderColor: "rgba(255,255,255,0.16)" }
-              : { backgroundColor: colors.surfaceSecondary, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.guidanceHead}>
-            <View style={[styles.guidanceDot, { backgroundColor: colors[STATE_META[guidance.state].colorKey] }]} />
-            <Text style={[styles.guidanceState, { color: living ? "rgba(242,244,252,0.7)" : colors.onSurfaceTertiary }]}>
-              {STATE_META[guidance.state].label} · {SWARA[guidance.state].sanskrit}
-            </Text>
-            <Ionicons name="chevron-forward" size={14} color={living ? "rgba(242,244,252,0.7)" : colors.onSurfaceTertiary} />
-          </View>
-          <Text style={[styles.guidanceText, { color: living ? "#F2F4FC" : colors.onSurface }]}>{guidance.message}</Text>
-        </Pressable>
+        </HorizonLog>
       ) : (
-        <Text style={[styles.footerHint, { color: colors.onSurfaceTertiary }, onSceneDim]}>
-          Your state changes. Track it clearly.
-        </Text>
-      )}
+        <>
+          <IceFireEffect ref={fx} />
 
+          <ScrollView
+            scrollEnabled={living}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ flexGrow: 1 }}
+          >
+          <Animated.View style={[styles.header, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
+            <View style={styles.topLine}>
+              <View style={styles.dateRow}>
+                <View style={styles.pulse}>
+                  <Animated.View
+                    style={[
+                      styles.pulseRing,
+                      { borderColor: colors.brand, opacity: ringOpacity, transform: [{ scale: ringScale }] },
+                    ]}
+                  />
+                  <View style={[styles.pulseDot, { backgroundColor: colors.brand }]} />
+                </View>
+                <Text style={[styles.date, { color: colors.onSurfaceTertiary }, onSceneDim]}>{formatDateHeading()}</Text>
+              </View>
+              <Pressable
+                testID="log-learn-button"
+                onPress={() => router.push("/learn")}
+                hitSlop={10}
+                style={[
+                  styles.infoBtn,
+                  { backgroundColor: living ? "rgba(8,10,20,0.4)" : colors.surfaceTertiary },
+                ]}
+              >
+                <Ionicons
+                  name="book-outline"
+                  size={17}
+                  color={living ? "#F2F4FC" : colors.onSurfaceTertiary}
+                />
+              </Pressable>
+            </View>
+            <Text style={[styles.title, { color: colors.onSurface }, onScene, living && { ...journalTitle, fontSize: 31 }]}>{living ? "Notice your breath" : "What is dominant now?"}</Text>
+            <Text style={[styles.subtitle, { color: colors.onSurfaceTertiary }, onSceneDim]}>
+              {living ? (advanced ? "Unroll the banners to match your airflow." : "Tap a banner to record your airflow.") : "Log current breath state"}
+            </Text>
+          </Animated.View>
+
+          {living ? (
+            <Animated.View style={[styles.buttons, living && { minHeight: advanced ? 510 : 290 }, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
+              {advanced ? (
+                <BannerBlend disabled={!!creating} onLog={(r) => logState(blendToState(r), r)} />
+              ) : (
+                <BannerButtons disabled={!!creating} onLog={logState} />
+              )}
+            </Animated.View>
+          ) : (
+            /* Left + Right are the frequent states, side by side and tall.
+               Both (Sushumna) accrues less, so it sits below as a short bar. */
+            <Animated.View style={[styles.buttons, living && { minHeight: advanced ? 510 : 290 }, { opacity: enter, transform: [{ translateY: enterTranslate }] }]}>
+              {advanced ? (
+                <SliderBlend
+                  disabled={!!creating}
+                  onLog={(r) => logState(blendToState(r), r)}
+                  onQuickLog={logState}
+                />
+              ) : (
+                <>
+                  <View style={styles.topRow}>
+                    {renderState("left")}
+                    {renderState("right")}
+                  </View>
+                  {renderState("both", true)}
+                </>
+              )}
+            </Animated.View>
+          )}
+
+          {guidance ? (
+            <Pressable
+              testID="log-guidance-card"
+              onPress={() => router.push("/learn")}
+              style={[
+                styles.guidanceCard,
+                living
+                  ? { backgroundColor: "rgba(16,19,42,0.85)", borderColor: "rgba(243,206,136,0.42)" }
+                  : { backgroundColor: colors.surfaceSecondary, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.guidanceHead}>
+                <View style={[styles.guidanceDot, { backgroundColor: colors[STATE_META[guidance.state].colorKey] }]} />
+                <Text style={[styles.guidanceState, { color: living ? "rgba(242,244,252,0.7)" : colors.onSurfaceTertiary }]}>
+                  {STATE_META[guidance.state].label} · {SWARA[guidance.state].sanskrit}
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color={living ? "rgba(242,244,252,0.7)" : colors.onSurfaceTertiary} />
+              </View>
+              <Text style={[styles.guidanceText, { color: living ? "#F2F4FC" : colors.onSurface }]}>{guidance.message}</Text>
+            </Pressable>
+          ) : (
+            <Text style={[styles.footerHint, { color: colors.onSurfaceTertiary }, onSceneDim]}>
+              {living ? "Ida    ·    Sushumna    ·    Pingala" : "Your state changes. Track it clearly."}
+            </Text>
+          )}
+          </ScrollView>
+        </>
+      )}
       <Sheet
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}

@@ -1,3 +1,10 @@
+import { Platform } from "react-native";
+
+export const journalTitle = {
+  fontFamily: Platform.select({ ios: "Georgia", web: "Georgia, 'Liberation Serif', serif", default: "serif" }),
+  letterSpacing: -0.6,
+};
+
 export const palettes = {
   light: {
     surface: "#F7F7F5",
@@ -67,6 +74,30 @@ export const palettes = {
 
 export type Palette = typeof palettes.light;
 
+export const horizon: Record<"light" | "dark", Palette> = {
+  dark: {
+    ...palettes.dark,
+    surface: "#101722", surfaceSecondary: "#192332", surfaceTertiary: "#243247",
+    onSurface: "#F6EFE5", onSurfaceSecondary: "#DBDFE7", onSurfaceTertiary: "#ACB9CC",
+    surfaceInverse: "#F6EFE5", onSurfaceInverse: "#101722",
+    brand: "#E9C692", brandPrimary: "#E9C692", onBrandPrimary: "#231B16",
+    brandSecondary: "#324059", brandTertiary: "#26354B",
+    stateLeft: "#9BB9ED", stateRight: "#E9A16E", stateBoth: "#B5B1CB",
+    onStateLeft: "#11213B", onStateRight: "#351D14", onStateBoth: "#231E37",
+    border: "#334155", borderStrong: "#526580", divider: "#2D3A4D",
+  },
+  light: {
+    ...palettes.light,
+    surface: "#F6F2EB", surfaceSecondary: "#FFFCF7", surfaceTertiary: "#ECE7DF",
+    onSurface: "#17263C", onSurfaceSecondary: "#324359", onSurfaceTertiary: "#556277",
+    brand: "#895226", brandPrimary: "#213552", onBrandPrimary: "#FFF7E9",
+    brandSecondary: "#E3DCD2", brandTertiary: "#ECE7DF",
+    stateLeft: "#89AAD9", stateRight: "#E69863", stateBoth: "#B3ABC9",
+    onStateLeft: "#11213B", onStateRight: "#351D14", onStateBoth: "#231E37",
+    border: "#DBD5CC", borderStrong: "#A49C96", divider: "#E6DFD5",
+  },
+};
+
 // App-wide palette for the "Instrument" skin: paper, ink, hairlines. States
 // stay distinguishable in monochrome (left mid-grey, right near-black, both
 // light grey). Fixed look — the dark-mode toggle has no effect on it.
@@ -101,6 +132,24 @@ export const instrumentPalette: Palette = {
   border: "#111111",
   borderStrong: "#111111",
   divider: "#E0E0DC",
+};
+
+export const banners: Record<"light" | "dark", Palette> = {
+  dark: {
+    ...horizon.dark,
+    surface: "#10132A", surfaceSecondary: "#1C203D", surfaceTertiary: "#292D51",
+    border: "#494568", divider: "#353856", borderStrong: "#746E93",
+    brand: "#F3CE88", brandPrimary: "#F3CE88", brandTertiary: "#363458",
+    onSurface: "#FFF2D8", onSurfaceTertiary: "#C0BED8",
+    stateLeft: "#91B6FF", stateRight: "#FC926C", stateBoth: "#D3AFEB",
+  },
+  light: {
+    ...horizon.light,
+    surface: "#F5F0EB", surfaceSecondary: "#FFFCF7", surfaceTertiary: "#EBE4EE",
+    brand: "#86472F", brandPrimary: "#34345A", brandTertiary: "#E9DFED",
+    onSurface: "#292346", onSurfaceTertiary: "#635770",
+    stateLeft: "#87A9E8", stateRight: "#F59069", stateBoth: "#C9A6E2",
+  },
 };
 
 export const spacing = {

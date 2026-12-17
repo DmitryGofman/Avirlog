@@ -53,7 +53,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: instrument ? "#111111" : colors.onSurface,
+        tabBarLabelPosition: "below-icon",
+        tabBarActiveTintColor: (skin === "horizon" || skin === "banners") ? colors.brand : colors.onSurface,
         tabBarInactiveTintColor: instrument ? "#9A9A94" : colors.onSurfaceTertiary,
         tabBarActiveBackgroundColor: instrument ? colors.surfaceTertiary : undefined,
         tabBarItemStyle: instrument
@@ -65,7 +66,7 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           // Web fallback fonts render taller than Geist — give the labels
           // extra room there so they don't clip against the bar's bottom.
-          height: (Platform.OS === "web" ? 64 : 56) + insets.bottom,
+          height: (Platform.OS === "web" ? 72 : 56) + insets.bottom,
           paddingBottom: insets.bottom > 0 ? insets.bottom : Platform.OS === "web" ? 10 : 6,
           paddingTop: 6,
         },
@@ -79,7 +80,7 @@ export default function TabsLayout() {
         name="log"
         options={{
           title: "Log",
-          tabBarIcon: tabIcon("01", "add-circle-outline"),
+          tabBarIcon: tabIcon("01", skin === "banners" ? "flag-outline" : skin === "horizon" ? "leaf-outline" : "add-circle-outline"),
         }}
       />
       <Tabs.Screen

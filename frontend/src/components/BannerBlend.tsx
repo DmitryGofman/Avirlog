@@ -11,7 +11,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, StyleSheet, Text, View } from "react-native";
 
-import { LeftBannerArt, RightBannerArt } from "@/src/components/BannerButtons";
+import { LeftBannerArt, RightBannerArt } from "./BannerArt";
+import { BannerRod } from "./BannerButtons";
+import { useReducedMotion } from "react-native-reanimated";
 import { SkiaBannerRoll, skiaRollAvailable } from "@/src/components/SkiaBannerRoll";
 import { useBlendDrag } from "@/src/hooks/use-blend-drag";
 import { blendToState } from "@/src/lib/blend";
@@ -70,7 +72,9 @@ function BlendFlag({
   children: React.ReactNode;
 }) {
   const sway = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion();
   useEffect(() => {
+    if (reduced) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(swayDelay),
@@ -80,7 +84,7 @@ function BlendFlag({
     );
     loop.start();
     return () => loop.stop();
-  }, [sway, swayDelay]);
+  }, [sway, swayDelay, reduced]);
   const rotate = sway.interpolate({ inputRange: [0, 1], outputRange: ["-0.5deg", "0.6deg"] });
 
   // The flat (unrolled) part grows from the pole downward; the rest of the cloth
@@ -215,15 +219,13 @@ export function BannerBlend({
   // The button reads the DOMINANT banner and its own share (matches the tall
   // flag), so the number always belongs to the banner you're looking at.
   const dominant = state === "left" ? left : state === "right" ? right : Math.max(left, right);
-  const dotColor = state === "left" ? "#8FA28A" : state === "right" ? "#C29580" : "#D9D4C4";
+  const dotColor = state === "left" ? "#345697" : state === "right" ? "#AC4531" : "#65517D";
   const logLabel = state === "both" ? `Log · ${meta.label} · ${left} / ${right}` : `Log · ${meta.label} ${dominant}%`;
 
   return (
     <View style={styles.wrap}>
       <View style={styles.rig}>
-        <View style={styles.rod} />
-        <View style={styles.rodCapL} />
-        <View style={styles.rodCapR} />
+        <BannerRod />
         <View style={styles.row}>
           <BlendFlag
             share={left}
@@ -250,7 +252,7 @@ export function BannerBlend({
         </View>
       </View>
 
-      <Text style={styles.hint}>Unroll a banner down the pole to open that side — they stay linked.</Text>
+      <Text style={styles.hint}>Drag either banner to adjust the balance.</Text>
 
       <View
         testID="blend-log-button"
@@ -268,9 +270,6 @@ export function BannerBlend({
 const styles = StyleSheet.create({
   wrap: { flex: 1, gap: spacing.md, paddingBottom: spacing.sm },
   rig: { flex: 1, position: "relative", paddingTop: 8, minHeight: FLAG_H + 20 },
-  rod: { position: "absolute", top: 8, left: 2, right: 2, height: 9, borderRadius: 5, backgroundColor: "#5C3D21", zIndex: 3 },
-  rodCapL: { position: "absolute", top: 4, left: -2, width: 16, height: 16, borderRadius: 8, backgroundColor: "#6E4A2A", zIndex: 3 },
-  rodCapR: { position: "absolute", top: 4, right: -2, width: 16, height: 16, borderRadius: 8, backgroundColor: "#6E4A2A", zIndex: 3 },
   row: { flex: 1, flexDirection: "row", justifyContent: "space-evenly", alignItems: "flex-start", paddingTop: 12, zIndex: 1 },
   slot: { width: FLAG_W, height: FLAG_H, position: "relative" },
   loop: {
@@ -326,10 +325,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    backgroundColor: "rgba(8,10,20,0.55)",
+    backgroundColor: "#F5D69B",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.16)",
   },
   logDot: { width: 9, height: 9, borderRadius: 5 },
-  logText: { fontFamily: fonts.semibold, fontSize: 16, color: "#F2F4FC" },
+  logText: { fontFamily: fonts.semibold, fontSize: 16, color: "#271D31" },
 });
