@@ -1,8 +1,8 @@
 {
- "skill": "c088a724.24344a43",
+ "skill": "90c5cee9.81c5cb75",
  "harness": "1.1",
  "name": "AvirLog Breath",
- "prompt": "Create the AvirLog app as a widget for my phone, or at least the basic function: tap Left / Both / Right to log which nostril is dominant now, with today's counts and the last log time. Classic AvirLog colors: sage for Left (Ida), terracotta for Right (Pingala), stone for Both (Sushumna), on paper. Add so I can see the history and the statistics of my breath from the widget.",
+ "prompt": "Create the AvirLog app as a widget for my phone, or at least the basic function: tap Left / Both / Right to log which nostril is dominant now, with today's counts and the last log time. Classic AvirLog colors: sage for Left (Ida), terracotta for Right (Pingala), stone for Both (Sushumna), on paper. Add so I can see the history and the statistics of my breath from the widget. Save the data logs in a table with the timestamps. Make it like the AvirLog app's own widget: say when it is time to check again.",
  "look": {
   "level": 3,
   "style": "Two nostril pads",
