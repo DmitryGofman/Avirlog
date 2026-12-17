@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.lg,
   },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 17 },
+  emptyTitle: { fontFamily: fonts.bold, fontSize: 17 },
   emptyText: { fontFamily: fonts.regular, fontSize: 14, marginTop: spacing.xs },
   card: {
     borderRadius: radius.md,
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     alignItems: "center",
   },
-  statValue: { fontFamily: fonts.display, fontSize: 20 },
+  statValue: { fontFamily: fonts.bold, fontSize: 20 },
   statLabel: { fontFamily: fonts.regular, fontSize: 12, marginTop: 2 },
   topTagRow: {
     borderRadius: radius.pill,

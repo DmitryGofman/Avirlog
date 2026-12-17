@@ -123,7 +123,7 @@ function Section({ title, children }: SectionProps) {
 }
 
 export default function SettingsScreen() {
-  const { colors, paperName, setPaper } = useTheme();
+  const { colors, paperName, setPaper, midnightInDark, setMidnightInDark } = useTheme();
   const { user, signOut, deleteAccount } = useAuth();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
@@ -350,6 +350,23 @@ export default function SettingsScreen() {
               <Ionicons name={paperName===name?"checkmark-circle":"ellipse-outline"} size={22} color={colors.onSurface}/>
             </Pressable>;
           })}
+          <Row
+            icon="moon-outline"
+            label="Midnight in dark mode"
+            testID="settings-midnight-dark-row"
+            right={
+              <Switch
+                testID="settings-midnight-dark-switch"
+                value={midnightInDark}
+                onValueChange={setMidnightInDark}
+                trackColor={{ false: colors.border, true: colors.brand }}
+                thumbColor="#FFFFFF"
+              />
+            }
+          />
+          <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
+            While your iPhone is in dark mode, the journal and widget switch to Midnight, so logging at night does not glare.
+          </Text>
         </Section>
 
         <Section title="Account">

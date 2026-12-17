@@ -46,9 +46,11 @@ function paper(
 }
 
 export type Palette = ReturnType<typeof paper>;
+// Newsprint is the default: calm enough for a breath practice, logged many
+// times a day. Prism is the bold option. Settings lists them in this order.
 export const papers = {
-  Prism: paper("#FFF8B9", "#080804", "#F2EBA6", "#49462F", "#1010F6", "#9100EB", "#ED1015"),
   Newsprint: paper("#F7F5EF", "#141411", "#E7E4DC", "#53524F", "#213B61", "#595663", "#AB382A"),
+  Prism: paper("#FFF8B9", "#080804", "#F2EBA6", "#49462F", "#1010F6", "#9100EB", "#ED1015"),
   Grove: paper("#E7F5D7", "#0E261E", "#D1E7BE", "#405744", "#00654D", "#295D7E", "#9B412A"),
   Blush: paper("#FFE5E5", "#351427", "#F4CDCF", "#684051", "#582BB2", "#A31968", "#D0321C"),
   Midnight: paper("#111329", "#FFF6DE", "#272A44", "#C2C7DC", "#7DAAFF", "#CA96FF", "#FF796B", true),

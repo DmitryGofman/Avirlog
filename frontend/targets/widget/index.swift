@@ -78,8 +78,9 @@ func blendPresetColor(_ i: Int, _ left: Color, _ both: Color, _ right: Color) ->
 // MARK: - Palette
 
 // The widget takes the colours of the paper chosen in the app (Settings →
-// Paper), which the app writes to the App Group as "paper". Like the app, a
-// paper is the whole look: the widget follows it whatever the system mode.
+// Color theme), which the app writes to the App Group as "paper" (default
+// Newsprint). Like the app, it shows Midnight while the system is in dark mode,
+// unless that is turned off ("paperDark" = 0).
 // Keep these in step with `papers` in src/theme/theme.ts.
 enum Palette {
   struct Paper {
@@ -104,9 +105,17 @@ enum Palette {
   /// Set only by the snapshot tool, to render each paper.
   static var forcedPaper: String? = nil
 
+  /// Whether the view being drawn is in dark mode. Each root view sets it from
+  /// its colour scheme at the top of `body`, before any child reads a colour.
+  private static var dark = false
+  static func use(_ scheme: ColorScheme) { dark = scheme == .dark }
+
   static var paper: Paper {
-    let id = forcedPaper ?? SharedStore.defaults?.string(forKey: "paper") ?? "Prism"
-    return papers[id] ?? papers["Prism"]!
+    let store = SharedStore.defaults
+    let chosen = forcedPaper ?? store?.string(forKey: "paper") ?? "Newsprint"
+    let midnightInDark = ((store?.object(forKey: "paperDark") as? NSNumber)?.doubleValue ?? 1) > 0.5
+    let id = dark && midnightInDark ? "Midnight" : chosen
+    return papers[id] ?? papers["Newsprint"]!
   }
 
   static func hex(_ v: UInt32) -> Color {
@@ -177,6 +186,8 @@ struct BreathLiveActivity: Widget {
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.center) {
+          // The island is always black.
+          let _ = Palette.use(.dark)
           HStack(spacing: 7) {
             if SharedStore.advanced {
               ForEach(0..<BLEND_PRESETS.count, id: \.self) { i in
@@ -218,6 +229,7 @@ struct BreathActivityView: View {
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
+    let _ = Palette.use(scheme)
     VStack(spacing: 10) {
       HStack {
         Text(logged ? "Logged ✓" : "Notice your breath")
@@ -285,7 +297,7 @@ struct ActivityPrism: View {
   func target(_ label: String, _ state: String) -> some View {
     Button(intent: LogBreathLiveIntent(state: state)) {
       Text(label)
-        .font(.system(size: state == "both" ? 15 : 19, weight: .black))
+        .font(.system(size: state == "both" ? 15 : 19, weight: .bold))
         .tracking(-0.5)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -400,6 +412,7 @@ struct AvirLogWidgetView: View {
   private var textColor: Color { isAccessory ? .primary : Palette.text(scheme) }
 
   var body: some View {
+    let _ = Palette.use(scheme)
     Group {
       switch family {
       case .accessoryInline: inlineView
@@ -445,8 +458,7 @@ struct AvirLogWidgetView: View {
         Image(systemName: "bell.fill").font(.system(size: titleSize - 2, weight: .semibold))
       }
       Text(headerText)
-        .font(.system(size: titleSize, weight: .black))
-        .tracking(-0.4)
+        .font(.system(size: titleSize, weight: entry.due ? .heavy : .semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
       Spacer(minLength: 0)
@@ -512,7 +524,7 @@ struct AvirLogWidgetView: View {
     let size = state == "both" ? bothSize : stateSize
     return Button(intent: LogBreathIntent(state: state)) {
       VStack(spacing: 2) {
-        Text(label).font(.system(size: size, weight: .black)).tracking(-size * 0.04)
+        Text(label).font(.system(size: size, weight: .bold)).tracking(-size * 0.02)
         if showsCounts {
           Text(isLarge ? "\(nadiName(state)) · \(n)" : "\(n) today")
             .font(.system(size: countSize, weight: .semibold))

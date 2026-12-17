@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  stateLabel: { fontFamily: fonts.display, fontSize: 21, letterSpacing:-.8 },
+  stateLabel: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.4 },
   time: { fontFamily: fonts.regular, fontSize: 13 },
   scores: { fontFamily: fonts.regular, fontSize: 13, marginTop: spacing.xs },
   tagsWrap: {

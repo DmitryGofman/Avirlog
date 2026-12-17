@@ -140,7 +140,7 @@ export const styles = StyleSheet.create({
   page: { flex: 1 },
   pageScroll: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.lg },
   pageCentered: { flexGrow: 1, justifyContent: "center" },
-  eyebrow: { fontFamily: fonts.display, fontSize: 16, letterSpacing: -.6, textTransform: "uppercase" },
+  eyebrow: { fontFamily: fonts.semibold, fontSize: 14, letterSpacing: 0.6, textTransform: "uppercase" },
   title: {
     fontFamily: fonts.semibold,
     fontSize: 26,

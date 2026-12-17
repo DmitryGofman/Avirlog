@@ -72,11 +72,14 @@ export function setWidgetAdvanced(advanced: boolean): void {
 }
 
 // The widget and Live Activity take the colours of the app's paper (Settings →
-// Paper). Only a change reloads the widget, so calling this on launch is cheap.
-export function setWidgetPaper(paper: string): void {
+// Color theme), and switch to Midnight in dark mode when the app does. Only a
+// change reloads the widget, so calling this on launch is cheap.
+export function setWidgetPaper(paper: string, midnightInDark: boolean): void {
   if (!M) return;
-  if (M.getString("paper") === paper) return;
+  const dark = midnightInDark ? 1 : 0;
+  if (M.getString("paper") === paper && M.getNumber("paperDark") === dark) return;
   M.setString("paper", paper);
+  M.setNumber("paperDark", dark);
   M.reloadWidget();
 }
 

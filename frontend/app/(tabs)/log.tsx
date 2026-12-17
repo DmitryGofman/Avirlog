@@ -151,9 +151,9 @@ export default function QuickLogScreen() {
           <Masthead large />
           <Text
             style={{
-              fontFamily: fonts.display,
-              fontSize: 16,
-              letterSpacing: -0.65,
+              fontFamily: fonts.semibold,
+              fontSize: 14,
+              letterSpacing: 0.6,
               color: colors.onSurface,
               textTransform: "uppercase",
               marginTop: 11,
@@ -204,7 +204,7 @@ export default function QuickLogScreen() {
           }}
         >
           <Text
-            style={{ fontFamily: fonts.display, fontSize: 25, letterSpacing: -1.2, color: colors.onSurface }}
+            style={{ fontFamily: fonts.semibold, fontSize: 22, letterSpacing: -0.5, color: colors.onSurface }}
           >
             {logs.length} {logs.length === 1 ? "log" : "logs"} today
           </Text>

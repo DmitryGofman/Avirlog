@@ -39,11 +39,13 @@ struct SnapshotTool {
     ]
 
     // One folder per paper: the widget takes the colours of the chosen paper.
-    for paperId in ["Prism", "Newsprint", "Grove", "Blush", "Midnight"] {
+    for paperId in ["Newsprint", "Prism", "Grove", "Blush", "Midnight"] {
       Palette.forcedPaper = paperId
       try? FileManager.default.createDirectory(atPath: "\(out)/\(paperId)", withIntermediateDirectories: true)
       for scheme in [ColorScheme.light, .dark] {
         let mode = scheme == .dark ? "dark" : "light"
+        // Dark renders show Midnight, as the app does in dark mode.
+        Palette.use(scheme)
         for (stateName, entry) in states {
           for (name, family, size) in system {
             save(AvirLogWidgetView(entry: entry, advanced: false, familyOverride: family)
@@ -77,7 +79,7 @@ struct SnapshotTool {
         }
       }
     }
-    Palette.forcedPaper = "Prism"
+    Palette.forcedPaper = "Newsprint"
     // Lock Screen widgets: iOS draws them in one colour on the wallpaper.
     for (name, family, size) in accessory {
       save(AvirLogWidgetView(entry: states[1].1, advanced: false, familyOverride: family)

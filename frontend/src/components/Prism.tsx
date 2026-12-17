@@ -96,9 +96,9 @@ export function Prism({
                     adjustsFontSizeToFit
                     style={{
                       color: colors[meta.onColorKey],
-                      fontFamily: fonts.display,
-                      fontSize: width * 0.099,
-                      letterSpacing: -width * 0.005,
+                      fontFamily: fonts.bold,
+                      fontSize: width * 0.09,
+                      letterSpacing: -width * 0.003,
                       opacity: pressed ? 0.65 : 1,
                     }}
                   >
