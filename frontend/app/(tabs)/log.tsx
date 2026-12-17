@@ -317,7 +317,7 @@ export default function QuickLogScreen() {
             </View>
             <Text style={[styles.title, { color: colors.onSurface }, onScene, living && { ...journalTitle, fontSize: 31 }]}>{living ? "Notice your breath" : "What is dominant now?"}</Text>
             <Text style={[styles.subtitle, { color: colors.onSurfaceTertiary }, onSceneDim]}>
-              {living ? (advanced ? "Unroll the banners to match your airflow." : "Tap a banner to record your airflow.") : "Log current breath state"}
+              {living ? (advanced && advancedStyle === "pad" ? "Adjust the balance to match your airflow." : advanced ? "Unroll the banners to match your airflow." : "Tap a banner to record your airflow.") : "Log current breath state"}
             </Text>
           </Animated.View>
 
