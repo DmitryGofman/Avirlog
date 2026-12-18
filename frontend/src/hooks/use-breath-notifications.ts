@@ -119,7 +119,12 @@ export function useBreathNotifications() {
         await ensureLiveWindow(cfg).catch(() => {});
       });
     };
-    void onActive();
+    // Only when the app is really on screen. A log made on the widget or the
+    // Live Activity starts this process in the BACKGROUND to run its intent,
+    // and that intent already re-books the reminders and rolls the card over
+    // natively. Running the foreground pass on top of that had two pieces
+    // of code opening and closing the card against each other.
+    if (AppState.currentState === "active") void onActive();
     const appSub = AppState.addEventListener("change", (s) => {
       if (s === "active") void onActive();
     });
