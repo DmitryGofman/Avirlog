@@ -27,8 +27,11 @@ import {
   disableReminders,
   ensurePermission,
   REMINDER_STYLES,
+  ReminderCheck,
+  reminderCheck,
   ReminderStyle,
   scheduleNextReminder,
+  sendTestReminder,
 } from "@/src/lib/notifications";
 import { buildStamp, CODE_REVISION_NOTE } from "@/src/lib/buildInfo";
 import { hapticLogged, setHapticsEnabled } from "@/src/lib/haptics";
@@ -56,6 +59,38 @@ interface Settings {
   haptics_enabled: boolean;
   research_consent: boolean;
 }
+
+function clock(ms: number): string {
+  return new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+// The reminder check, as plain lines a person can read out or screenshot.
+function checkLines(c: ReminderCheck): string[] {
+  const yesNo = (v: boolean | null) => (v === null ? "unknown" : v ? "on" : "off");
+  const card: Record<ReminderCheck["card"], string> = {
+    unsupported: "not available in this build",
+    off: "turned off for AvirLog in iOS Settings",
+    none: "none booked",
+    waiting: "booked, waiting to appear",
+    counting: "showing, counting down",
+    due: "showing, due now",
+  };
+  return [
+    `Notifications: ${c.permission} · banners ${yesNo(c.banners)} · sounds ${yesNo(c.sounds)}`,
+    c.booked
+      ? `Booked: ${c.booked} · next ${clock(c.nextAt)} · last ${clock(c.lastAt)}`
+      : "Booked: none",
+    `Live Activity card: ${card[c.card]}`,
+    `Checked at ${clock(Date.now())}`,
+  ];
+}
+
+const LIVE_LEADS: { label: string; value: DevicePrefs["live_lead_minutes"] }[] = [
+  { label: "When due", value: 0 },
+  { label: "2 min before", value: 2 },
+  { label: "5 min before", value: 5 },
+  { label: "10 min before", value: 10 },
+];
 
 const INTERVALS = [
   { label: "30 sec", value: 30 },
@@ -367,6 +402,29 @@ export default function SettingsScreen() {
     if (next.reminder_enabled && Platform.OS !== "web") {
       await cancelReminders();
       await scheduleNextReminder(next).catch(() => {});
+    }
+  };
+
+  // Reminder check: what iOS says is booked on this phone, read on demand.
+  const [check, setCheck] = useState<ReminderCheck | null>(null);
+  const runCheck = async () => {
+    try {
+      setCheck(await reminderCheck());
+    } catch {
+      showToast("Could not read the reminders", "error");
+    }
+  };
+  const testReminder = async () => {
+    if (!settings) return;
+    await sendTestReminder(settings).catch(() => {});
+    showToast("Test reminder in 5 seconds. Leave the app to see it as you normally would.");
+  };
+
+  // How long before a reminder the Live Activity card appears.
+  const setLiveLead = async (minutes: DevicePrefs["live_lead_minutes"]) => {
+    await setDevicePrefs({ live_lead_minutes: minutes });
+    if (settings?.reminder_enabled && Platform.OS !== "web") {
+      await scheduleNextReminder(settings).catch(() => {});
     }
   };
 
@@ -1024,8 +1082,87 @@ export default function SettingsScreen() {
                   ? "Only the notification — it buzzes, and holding it reveals the log buttons. No Live Activity or Dynamic Island."
                   : settings.reminder_style === "live"
                     ? "Only the Live Activity — a countdown card on the Lock Screen and in the Dynamic Island, with the log buttons on it. It is silent: iOS never buzzes for a Live Activity, so choose Both to feel each reminder."
-                    : "Both — the Live Activity counts down on the Lock Screen and in the Dynamic Island, and the notification buzzes when it is due. Log on the card or the widget and it shows Logged, then starts the next countdown."}
+                    : "Both — the Live Activity counts down on the Lock Screen and in the Dynamic Island, and the notification buzzes when it is due. Log on the card or the widget and it shows Logged, then closes until the next check is near."}
               </Text>
+
+              {settings.reminder_style !== "banner" && (
+                <>
+                  <Text style={[styles.reminderSub, { color: colors.onSurfaceTertiary, marginTop: spacing.md }]}>
+                    Show the card
+                  </Text>
+                  <View style={styles.intervalRow}>
+                    {LIVE_LEADS.map((l) => {
+                      const selected = devicePrefs.live_lead_minutes === l.value;
+                      return (
+                        <Pressable
+                          key={l.value}
+                          testID={`settings-live-lead-${l.value}`}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: selected }}
+                          onPress={() => setLiveLead(l.value)}
+                          style={[
+                            styles.intervalPill,
+                            {
+                              backgroundColor: selected ? colors.surfaceInverse : colors.surfaceTertiary,
+                              borderColor: selected ? colors.surfaceInverse : colors.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.intervalText,
+                              { color: selected ? colors.onSurfaceInverse : colors.onSurfaceTertiary },
+                            ]}
+                          >
+                            {l.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary }]}>
+                    After you log, the card closes. It comes back by itself this long before the next
+                    reminder and counts down to it. Needs iOS 26; on older iPhones the card stays up
+                    between reminders. If you log from a notification button, the next card is set
+                    when you next open AvirLog.
+                  </Text>
+                </>
+              )}
+
+              {Platform.OS !== "web" && (
+                <>
+                  <Text style={[styles.reminderSub, { color: colors.onSurfaceTertiary, marginTop: spacing.md }]}>
+                    Reminder check
+                  </Text>
+                  <View style={styles.intervalRow}>
+                    <Pressable
+                      testID="settings-reminder-check"
+                      accessibilityRole="button"
+                      onPress={runCheck}
+                      style={[styles.intervalPill, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
+                    >
+                      <Text style={[styles.intervalText, { color: colors.onSurface }]}>Check now</Text>
+                    </Pressable>
+                    <Pressable
+                      testID="settings-reminder-test"
+                      accessibilityRole="button"
+                      onPress={testReminder}
+                      style={[styles.intervalPill, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
+                    >
+                      <Text style={[styles.intervalText, { color: colors.onSurface }]}>Send a test</Text>
+                    </Pressable>
+                  </View>
+                  {check && (
+                    <Text
+                      testID="settings-reminder-check-result"
+                      selectable
+                      style={[styles.reminderHint, { color: colors.onSurfaceSecondary }]}
+                    >
+                      {checkLines(check).join("\n")}
+                    </Text>
+                  )}
+                </>
+              )}
 
               {/* Sleep time — no reminders inside this window */}
               <View style={styles.quietHeader}>

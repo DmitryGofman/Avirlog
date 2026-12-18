@@ -8,11 +8,11 @@
 import Constants from "expo-constants";
 
 // Bump this with each shipped batch, and note what it contains.
-export const CODE_REVISION = "r20";
+export const CODE_REVISION = "r24";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "Frost and ember, watch app, new Insights, sky readout; with r19's lasting Live Activity";
+  "Fix: the card no longer closes when the phone locks or the app wakes; no Logged banner after a card or widget log";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {

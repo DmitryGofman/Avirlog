@@ -1,6 +1,5 @@
 import { Feather } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { useReducedMotion } from "react-native-reanimated";
 import React from "react";
 import { ActivityIndicator, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,7 +15,6 @@ const tabs = [
   ["settings", "Settings", "settings"],
 ] as const;
 export default function TabsLayout() {
-  const reduced = useReducedMotion();
   const { width } = useWindowDimensions();
   const { loading } = useAuth();
   const { colors } = useTheme();
@@ -26,8 +24,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        animation: reduced ? "none" : "fade",
-        transitionSpec: { animation: "timing", config: { duration: 170 } },
+        animation: "none",
         tabBarLabelPosition: "below-icon",
         tabBarActiveTintColor: colors.onSurface,
         tabBarInactiveTintColor: colors.onSurfaceTertiary,

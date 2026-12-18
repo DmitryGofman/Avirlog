@@ -51,6 +51,13 @@ enum SharedStore {
   // the update) reads as false, which keeps the old close-after-a-log behaviour.
   static var keepCard: Bool { (defaults?.double(forKey: "keepCard") ?? 0) > 0.5 }
 
+  // How long before a reminder the countdown card appears, in seconds (Settings
+  // → Reminders → Show the card). Missing reads as five minutes.
+  static var liveLead: Double {
+    guard defaults?.object(forKey: "liveLead") != nil else { return 300 }
+    return max(0, defaults?.double(forKey: "liveLead") ?? 300)
+  }
+
   private static func appendPending(_ entry: [String: Any]) {
     guard let d = defaults else { return }
     var arr: [[String: Any]] = []
@@ -329,8 +336,9 @@ let TAP_FEEDBACK_ID = "avirlog.tap.confirm"
 func postTapConfirmation(_ label: String) async {
   guard SharedStore.tapFeedback else { return }
   let content = UNMutableNotificationContent()
-  content.title = "Logged · \(label)"
-  // The sound is what carries the haptic — a silent notification doesn't buzz.
+  // Sound only, no title or body: iOS plays the alert tone and its haptic but
+  // has nothing to show, so no "Logged" banner drops down. The card and the
+  // widget tile already say Logged.
   content.sound = .default
   let request = UNNotificationRequest(identifier: TAP_FEEDBACK_ID, content: content, trigger: nil)
   try? await UNUserNotificationCenter.current().add(request)
@@ -368,15 +376,20 @@ func endAllActivities() async {
   }
 }
 
-// Open a fresh countdown card that runs to the next booked reminder (or one
-// interval from now when none is booked), closing any card already up. A NEW
-// activity rather than an update, so each one gets iOS's full 8 hours.
+// Close the card and book the next one. The next card counts down to the next
+// reminder and appears `liveLead` seconds before it: iOS 26 can start a Live
+// Activity at a set time, by itself, even with the app closed. So a log closes
+// the card and it comes back when the next check is near, not straight away.
+//
+// `now: true` opens it immediately (the "Breath check" control).
+// Before iOS 26 there is no way to start a card later, so it opens at once and
+// counts down the whole interval, as it used to.
 //
 // Works from the app's process — the app itself, or a LiveActivityIntent even
 // while the app is in the background. In the widget extension iOS refuses the
 // request, which is logged and otherwise harmless.
 @available(iOS 16.2, *)
-func openBreathWindow() async {
+func openBreathWindow(now: Bool = false) async {
   guard ActivityAuthorizationInfo().areActivitiesEnabled else {
     NSLog("[AvirLog] breath check not opened — Live Activities are off for this app in iOS Settings")
     return
@@ -389,12 +402,28 @@ func openBreathWindow() async {
   // Same bounds as the app: at least 30 s, at most 8 h (ActivityKit's limit).
   let ends = Date().addingTimeInterval(min(LIVE_WINDOW_SECONDS, max(30, seconds)))
   let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
+  let attributes = BreathActivityAttributes(title: "Breath check")
+  let start = ends.addingTimeInterval(-SharedStore.liveLead)
+  // Never let the card expire at the moment it starts ("When due"): iOS then
+  // takes it from pending straight to stale and never shows it.
+  let content = ActivityContent(state: state, staleDate: max(ends, start.addingTimeInterval(20)))
   do {
-    _ = try Activity.request(
-      attributes: BreathActivityAttributes(title: "Breath check"),
-      content: ActivityContent(state: state, staleDate: ends),
-      pushType: nil
-    )
+    if !now, start.timeIntervalSinceNow > 15, #available(iOS 26.0, *) {
+      _ = try Activity.request(
+        attributes: attributes,
+        content: content,
+        pushType: nil,
+        style: .standard,
+        alertConfiguration: AlertConfiguration(
+          title: "Breath check",
+          body: "Which nostril is active?",
+          sound: .default
+        ),
+        start: start
+      )
+    } else {
+      _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
+    }
   } catch {
     NSLog("[AvirLog] breath check could not open: \(error.localizedDescription)")
   }
@@ -462,7 +491,7 @@ struct StartBreathWindowIntent: LiveActivityIntent {
   init() {}
 
   func perform() async throws -> some IntentResult {
-    await openBreathWindow()
+    await openBreathWindow(now: true)
     return .result()
   }
 }
