@@ -189,8 +189,8 @@ export default function Onboarding() {
         {/* 4 — reminders (writes settings) */}
         <Page eyebrow="Setup · 1 of 3" title="How often should we nudge you?" width={width}>
           <Body>
-            One reminder at a time. The next is armed once you answer the current one — or next time
-            you open the app — so missed alerts never pile up.
+            A gentle nudge on a steady rhythm. Skipping one is fine — the next still comes, and every
+            log restarts the countdown from that moment.
           </Body>
           <View style={styles.pills}>
             {INTERVALS.map((i) => {
@@ -227,7 +227,7 @@ export default function Onboarding() {
           <View
             style={[
               styles.quietRow,
-              { backgroundColor: colors.surfaceSecondary, borderColor: colors.border },
+              { backgroundColor: colors.surfaceTertiary, borderColor: colors.border },
             ]}
           >
             <View style={styles.quietText}>
@@ -241,7 +241,7 @@ export default function Onboarding() {
               value={quiet}
               onValueChange={setQuiet}
               trackColor={{ false: colors.border, true: colors.brand }}
-              thumbColor="#FFFFFF"
+              thumbColor={quiet ? colors.surface : colors.onSurfaceTertiary}
             />
           </View>
         </Page>
@@ -290,19 +290,19 @@ export default function Onboarding() {
         {/* 8 — research consent */}
         <Page eyebrow="One question before you start" title="Help map the human nasal cycle" width={width}>
           <Body>
-            AvirLog is also a research project. With your permission, your logs join an anonymized
-            dataset used to study real breath patterns across many people.
+            AvirLog is also a research project. If you have an account and you say yes, some fields
+            of your logs may join a research dataset under a pseudonymous ID.
           </Body>
           <InfoCard
             title="Shared"
-            text="Nostril side, blend, time of day and timezone offset, and any mood / energy / focus scores."
+            text="Nostril side, blend, how open each side was, mood / energy / focus scores, date, hour, timezone offset and time recorded."
           />
-          <InfoCard title="Never shared" text="Your name, email, notes, or anything identifying." />
+          <InfoCard title="Never shared" text="Your email, name, account ID, notes or tags." />
           <InfoCard
             title="Your call, always"
-            text="Opt out any time in Settings; deleting your account deletes your data."
+            text="Off by default and only used with an account. Turn it off any time in Settings; later exports leave you out, but copies already downloaded cannot be recalled."
           />
-          <Small>You will see what the dataset learns in the Everyone tab, coming to the app.</Small>
+          <Small>The Everyone summary appears once enough people have joined.</Small>
         </Page>
       </ScrollView>
 
@@ -364,23 +364,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   pager: { flex: 1 },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
-
-  mark: { flexDirection: "row", gap: spacing.sm, justifyContent: "center", marginBottom: spacing.xl },
-  landscape: { width: 100, height: 175, borderTopLeftRadius: 50, borderTopRightRadius: 50 },
-  markLeft: { width: 62, height: 100, borderRadius: 31, borderBottomRightRadius: 10 },
-  markRight: { width: 62, height: 100, borderRadius: 31, borderBottomLeftRadius: 10 },
-
-  demoRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
-  demoBtn: { flex: 1, borderRadius: radius.md, paddingVertical: spacing.xl, alignItems: "center" },
-  demoLabel: { fontFamily: fonts.semibold, fontSize: 20, color: "#FFFFFF" },
-  demoSub: { fontFamily: fonts.regular, fontSize: 11, color: "rgba(255,255,255,0.8)", marginTop: 2 },
-  demoBoth: {
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: "center",
-    marginTop: spacing.sm,
-  },
-  demoBothLabel: { fontFamily: fonts.semibold, fontSize: 14, color: "#FFFFFF" },
 
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   pill: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },

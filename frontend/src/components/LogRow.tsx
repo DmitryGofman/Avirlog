@@ -26,6 +26,12 @@ export function LogRow({ log, onEdit, onDelete }: LogRowProps) {
 
   const meta = STATE_META[log.nostril_state];
   const scores: string[] = [];
+  // Breath-pad logs carry per-side openness; blend logs carry the balance.
+  if (log.left_open != null && log.right_open != null) {
+    scores.push(`L ${log.left_open}% · R ${log.right_open}%`);
+  } else if (log.blend != null) {
+    scores.push(`Blend ${100 - log.blend} / ${log.blend}`);
+  }
   if (log.mood_score != null) scores.push(`Mood ${log.mood_score}`);
   if (log.energy_score != null) scores.push(`Energy ${log.energy_score}`);
   if (log.focus_score != null) scores.push(`Focus ${log.focus_score}`);
@@ -110,7 +116,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  stateLabel: { fontFamily: fonts.display, fontSize: 21, letterSpacing:-.8 },
+  stateLabel: { fontFamily: fonts.display, fontSize: 19, letterSpacing: -0.3 },
   time: { fontFamily: fonts.regular, fontSize: 13 },
   scores: { fontFamily: fonts.regular, fontSize: 13, marginTop: spacing.xs },
   tagsWrap: {

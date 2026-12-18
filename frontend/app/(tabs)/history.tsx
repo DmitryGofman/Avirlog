@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", paddingVertical: spacing.xxxl, gap: spacing.sm },
   muted: { fontFamily: fonts.regular, fontSize: 14, textAlign: "center" },
   retry: { fontFamily: fonts.medium, fontSize: 14 },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 17 },
+  emptyTitle: { fontFamily: fonts.bold, fontSize: 17 },
   dateCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   dateCardLeft: { flex: 1, marginRight: spacing.md },
-  dateLabel: { fontFamily: fonts.display, fontSize: 15 },
+  dateLabel: { fontFamily: fonts.semibold, fontSize: 15 },
   dateCount: { fontFamily: fonts.regular, fontSize: 13, marginTop: 2 },
   miniBar: {
     flexDirection: "row",

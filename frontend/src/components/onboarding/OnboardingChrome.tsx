@@ -29,7 +29,7 @@ export function Page({
         showsVerticalScrollIndicator={false}
       >
         <Text style={[styles.eyebrow, { color: colors.brand }]}>{eyebrow}</Text>
-        <Text style={[styles.title, { ...journalTitle, fontSize: 38, lineHeight: 40 }, { color: colors.onSurface }]}>{title}</Text>
+        <Text style={[styles.title, { ...journalTitle, fontSize: 32, lineHeight: 38 }, { color: colors.onSurface }]}>{title}</Text>
         {children}
       </ScrollView>
     </View>
@@ -59,7 +59,7 @@ export function InfoCard({
   const { colors } = useTheme();
   return (
     <View
-      style={[styles.card, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+      style={[styles.card, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
     >
       {pip ? <View style={[styles.pip, { backgroundColor: pip }]} /> : null}
       <View style={styles.cardText}>
@@ -140,7 +140,7 @@ export const styles = StyleSheet.create({
   page: { flex: 1 },
   pageScroll: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.lg },
   pageCentered: { flexGrow: 1, justifyContent: "center" },
-  eyebrow: { fontFamily: fonts.display, fontSize: 16, letterSpacing: -.6, textTransform: "uppercase" },
+  eyebrow: { fontFamily: fonts.medium, fontSize: 14 },
   title: {
     fontFamily: fonts.semibold,
     fontSize: 26,

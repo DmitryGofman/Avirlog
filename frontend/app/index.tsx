@@ -37,5 +37,5 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#1C1C1C" },
+  wrap: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

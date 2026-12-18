@@ -17,21 +17,37 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useToast } from "@/src/components/Toast";
 import { useAuth } from "@/src/context/AuthContext";
+import { GOOGLE_SIGNIN_ENABLED } from "@/src/lib/config";
 import { fonts, radius, spacing } from "@/src/theme/theme";
 
+type Stage = "form" | "forgot" | "reset" | "verify";
+
 const POINTS = [
-  "Back up your logs to the cloud",
+  "Back up your logs to your account",
   "Sync across your devices",
   "Pick up where you left off",
 ];
+
+const MIN_PASSWORD = 8;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen() {
   const {colors}=useTheme();
   const styles=loginStyles(colors);
-  const { user, signIn, signUp, signInWithGoogle } = useAuth();
+  const {
+    user,
+    signIn,
+    signUp,
+    signInWithGoogle,
+    forgotPassword,
+    resetPassword,
+    verifyEmail,
+    resendVerification,
+  } = useAuth();
+  const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -39,6 +55,13 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [stage, setStage] = useState<Stage>("form");
+  const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [info, setInfo] = useState<string | null>(null);
+  // Stays true while the "check your email" step is showing, so signing up
+  // (which sets `user`) does not bounce straight into the app.
+  const [holdRedirect, setHoldRedirect] = useState(false);
 
   // Staggered entrance: the brand settles first, the form follows.
   const heroIn = useRef(new Animated.Value(0)).current;
@@ -63,31 +86,124 @@ export default function LoginScreen() {
   }, [heroIn, formIn, useNative]);
 
   // Once signed in, drop straight into the app.
-  if (user) return <Redirect href="/(tabs)/log" />;
+  if (user && !holdRedirect) return <Redirect href="/(tabs)/log" />;
 
   const dismiss = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/(tabs)/log");
   };
 
+  const goStage = (next: Stage) => {
+    setError(null);
+    setInfo(null);
+    setCode("");
+    setNewPassword("");
+    setStage(next);
+  };
+
   const submit = async () => {
+    setError(null);
+    setInfo(null);
+    if (!EMAIL_RE.test(email.trim())) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (password.length < MIN_PASSWORD) {
+      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      if (mode === "signin") {
+        const report = await signIn(email, password);
+        if (report?.message) showToast(report.message);
+      } else {
+        setHoldRedirect(true);
+        const report = await signUp(email, password);
+        setInfo(report?.message ?? null);
+        setStage("verify");
+      }
+    } catch (e: any) {
+      setHoldRedirect(false);
+      setError(e.message ?? "Something went wrong.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const sendResetCode = async () => {
     setError(null);
     if (!EMAIL_RE.test(email.trim())) {
       setError("Enter a valid email address.");
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
-    }
     setSubmitting(true);
     try {
-      if (mode === "signin") await signIn(email, password);
-      else await signUp(email, password);
+      await forgotPassword(email);
+      setCode("");
+      setStage("reset");
+      setInfo("If that email has an account, a 6-digit code is on its way.");
     } catch (e: any) {
       setError(e.message ?? "Something went wrong.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const submitReset = async () => {
+    setError(null);
+    if (code.trim().length !== 6) {
+      setError("Enter the 6-digit code from your email.");
+      return;
+    }
+    if (newPassword.length < MIN_PASSWORD) {
+      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await resetPassword(email, code, newPassword);
+      setPassword("");
+      setMode("signin");
+      goStage("form");
+      setInfo("Password updated. Sign in with your new password.");
+    } catch (e: any) {
+      setError(e.message ?? "Something went wrong.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const finishVerify = () => {
+    setHoldRedirect(false);
+    dismiss();
+  };
+
+  const submitVerify = async () => {
+    setError(null);
+    if (code.trim().length !== 6) {
+      setError("Enter the 6-digit code from your email.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await verifyEmail(code);
+      showToast("Email verified");
+      finishVerify();
+    } catch (e: any) {
+      setError(e.message ?? "Something went wrong.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resend = async () => {
+    setError(null);
+    try {
+      await resendVerification();
+      setInfo("A new code is on its way.");
+    } catch (e: any) {
+      setError(e.message ?? "Something went wrong.");
     }
   };
 
@@ -104,6 +220,8 @@ export default function LoginScreen() {
     <View style={styles.root}>
       <Pressable
         testID="auth-close-button"
+        accessibilityRole="button"
+        accessibilityLabel="Close"
         onPress={dismiss}
         hitSlop={12}
         style={[styles.closeBtn, { top: insets.top + spacing.md }]}
@@ -154,58 +272,170 @@ export default function LoginScreen() {
             },
           ]}
         >
-          <View style={styles.modeRow}>
-            <Pressable
-              testID="auth-mode-signin"
-              onPress={() => setMode("signin")}
-              style={[styles.modeBtn, mode === "signin" && styles.modeBtnActive]}
-            >
-              <Text style={[styles.modeText, mode === "signin" && styles.modeTextActive]}>
-                Sign in
-              </Text>
-            </Pressable>
-            <Pressable
-              testID="auth-mode-signup"
-              onPress={() => setMode("signup")}
-              style={[styles.modeBtn, mode === "signup" && styles.modeBtnActive]}
-            >
-              <Text style={[styles.modeText, mode === "signup" && styles.modeTextActive]}>
-                Create account
-              </Text>
-            </Pressable>
-          </View>
+          {stage === "form" && (
+            <>
+              <View style={styles.modeRow}>
+                <Pressable
+                  testID="auth-mode-signin"
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign in"
+                  onPress={() => setMode("signin")}
+                  style={[styles.modeBtn, mode === "signin" && styles.modeBtnActive]}
+                >
+                  <Text style={[styles.modeText, mode === "signin" && styles.modeTextActive]}>
+                    Sign in
+                  </Text>
+                </Pressable>
+                <Pressable
+                  testID="auth-mode-signup"
+                  accessibilityRole="button"
+                  accessibilityLabel="Create account"
+                  onPress={() => setMode("signup")}
+                  style={[styles.modeBtn, mode === "signup" && styles.modeBtnActive]}
+                >
+                  <Text style={[styles.modeText, mode === "signup" && styles.modeTextActive]}>
+                    Create account
+                  </Text>
+                </Pressable>
+              </View>
 
-          <TextInput
-            testID="auth-email-input"
-            style={styles.input}
-            placeholder="Email"
-            placeholderTextColor={colors.onSurfaceTertiary}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-            value={email}
-            onChangeText={setEmail}
-          />
-          <TextInput
-            testID="auth-password-input"
-            style={styles.input}
-            placeholder="Password"
-            placeholderTextColor={colors.onSurfaceTertiary}
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-            onSubmitEditing={submit}
-          />
+              <TextInput
+                testID="auth-email-input"
+                accessibilityLabel="Email"
+                style={styles.input}
+                placeholder="Email"
+                placeholderTextColor={colors.onSurfaceTertiary}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                value={email}
+                onChangeText={setEmail}
+              />
+              <TextInput
+                testID="auth-password-input"
+                accessibilityLabel="Password"
+                style={styles.input}
+                placeholder="Password"
+                placeholderTextColor={colors.onSurfaceTertiary}
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                value={password}
+                onChangeText={setPassword}
+                onSubmitEditing={submit}
+              />
+              {mode === "signup" && (
+                <Text testID="auth-password-hint" style={styles.hint}>
+                  At least {MIN_PASSWORD} characters. Any logs already on this device are backed up to your
+                  account.
+                </Text>
+              )}
+            </>
+          )}
 
+          {stage === "forgot" && (
+            <>
+              <Text style={styles.stageTitle}>Reset your password</Text>
+              <Text style={styles.hint}>Enter your email and we will send a 6-digit code.</Text>
+              <TextInput
+                testID="auth-forgot-email-input"
+                accessibilityLabel="Email"
+                style={styles.input}
+                placeholder="Email"
+                placeholderTextColor={colors.onSurfaceTertiary}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                value={email}
+                onChangeText={setEmail}
+                onSubmitEditing={sendResetCode}
+              />
+            </>
+          )}
+
+          {stage === "reset" && (
+            <>
+              <Text style={styles.stageTitle}>Enter your code</Text>
+              <TextInput
+                testID="auth-reset-code-input"
+                accessibilityLabel="6-digit code"
+                style={styles.input}
+                placeholder="6-digit code"
+                placeholderTextColor={colors.onSurfaceTertiary}
+                keyboardType="number-pad"
+                maxLength={6}
+                autoComplete="one-time-code"
+                value={code}
+                onChangeText={setCode}
+              />
+              <TextInput
+                testID="auth-reset-password-input"
+                accessibilityLabel="New password"
+                style={styles.input}
+                placeholder="New password"
+                placeholderTextColor={colors.onSurfaceTertiary}
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete="new-password"
+                value={newPassword}
+                onChangeText={setNewPassword}
+                onSubmitEditing={submitReset}
+              />
+              <Text style={styles.hint}>At least {MIN_PASSWORD} characters.</Text>
+            </>
+          )}
+
+          {stage === "verify" && (
+            <>
+              <Text style={styles.stageTitle}>Check your email</Text>
+              <Text style={styles.hint}>
+                We sent a 6-digit code to {email.trim().toLowerCase()}. Verifying is optional — you can keep
+                using AvirLog and do it later in Settings.
+              </Text>
+              <TextInput
+                testID="auth-verify-code-input"
+                accessibilityLabel="6-digit code"
+                style={styles.input}
+                placeholder="6-digit code"
+                placeholderTextColor={colors.onSurfaceTertiary}
+                keyboardType="number-pad"
+                maxLength={6}
+                autoComplete="one-time-code"
+                value={code}
+                onChangeText={setCode}
+                onSubmitEditing={submitVerify}
+              />
+            </>
+          )}
+
+          {info && (
+            <Text testID="auth-info-text" style={styles.info}>
+              {info}
+            </Text>
+          )}
           {error && (
-            <Text testID="auth-error-text" style={styles.error}>
+            <Text testID="auth-error-text" accessibilityRole="alert" style={styles.error}>
               {error}
             </Text>
           )}
 
           <Pressable
             testID="auth-submit-button"
-            onPress={submit}
+            accessibilityRole="button"
+            accessibilityLabel={
+              stage === "form"
+                ? mode === "signin"
+                  ? "Sign in"
+                  : "Create account"
+                : stage === "forgot"
+                  ? "Send code"
+                  : stage === "reset"
+                    ? "Reset password"
+                    : "Verify email"
+            }
+            onPress={
+              stage === "form" ? submit : stage === "forgot" ? sendResetCode : stage === "reset" ? submitReset : submitVerify
+            }
             disabled={submitting}
             style={[styles.submitBtn, submitting && { opacity: 0.7 }]}
           >
@@ -213,25 +443,111 @@ export default function LoginScreen() {
               <ActivityIndicator color={colors.surface} />
             ) : (
               <Text style={styles.submitText}>
-                {mode === "signin" ? "Sign in" : "Create account"}
+                {stage === "form"
+                  ? mode === "signin"
+                    ? "Sign in"
+                    : "Create account"
+                  : stage === "forgot"
+                    ? "Send code"
+                    : stage === "reset"
+                      ? "Reset password"
+                      : "Verify email"}
               </Text>
             )}
           </Pressable>
 
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.dividerLine} />
-          </View>
+          {stage === "form" && mode === "signin" && (
+            <Pressable
+              testID="auth-forgot-button"
+              accessibilityRole="button"
+              accessibilityLabel="Forgot password"
+              onPress={() => goStage("forgot")}
+              style={styles.skipBtn}
+            >
+              <Text style={styles.skipText}>Forgot password?</Text>
+            </Pressable>
+          )}
 
-          <Pressable testID="auth-google-button" onPress={google} style={styles.googleBtn}>
-            <Ionicons name="logo-google" size={18} color={colors.onSurface} />
-            <Text style={styles.googleText}>Continue with Google</Text>
-          </Pressable>
+          {stage === "reset" && (
+            <Pressable
+              testID="auth-reset-resend-button"
+              accessibilityRole="button"
+              accessibilityLabel="Send a new code"
+              onPress={sendResetCode}
+              disabled={submitting}
+              style={styles.skipBtn}
+            >
+              <Text style={styles.skipText}>Send a new code</Text>
+            </Pressable>
+          )}
 
-          <Pressable testID="auth-skip-button" onPress={dismiss} style={styles.skipBtn}>
-            <Text style={styles.skipText}>Continue without an account</Text>
-          </Pressable>
+          {stage === "verify" && (
+            <>
+              <Pressable
+                testID="auth-verify-resend-button"
+                accessibilityRole="button"
+                accessibilityLabel="Resend code"
+                onPress={resend}
+                style={styles.skipBtn}
+              >
+                <Text style={styles.skipText}>Resend code</Text>
+              </Pressable>
+              <Pressable
+                testID="auth-verify-later-button"
+                accessibilityRole="button"
+                accessibilityLabel="Verify later"
+                onPress={finishVerify}
+                style={styles.skipBtn}
+              >
+                <Text style={styles.skipText}>Later</Text>
+              </Pressable>
+            </>
+          )}
+
+          {(stage === "forgot" || stage === "reset") && (
+            <Pressable
+              testID="auth-back-button"
+              accessibilityRole="button"
+              accessibilityLabel="Back to sign in"
+              onPress={() => goStage("form")}
+              style={styles.skipBtn}
+            >
+              <Text style={styles.skipText}>Back to sign in</Text>
+            </Pressable>
+          )}
+
+          {stage === "form" && GOOGLE_SIGNIN_ENABLED && (
+            <>
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>or</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <Pressable
+                testID="auth-google-button"
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Google"
+                onPress={google}
+                style={styles.googleBtn}
+              >
+                <Ionicons name="logo-google" size={18} color={colors.onSurface} />
+                <Text style={styles.googleText}>Continue with Google</Text>
+              </Pressable>
+            </>
+          )}
+
+          {stage === "form" && (
+            <Pressable
+              testID="auth-skip-button"
+              accessibilityRole="button"
+              accessibilityLabel="Continue without an account"
+              onPress={dismiss}
+              style={styles.skipBtn}
+            >
+              <Text style={styles.skipText}>Continue without an account</Text>
+            </Pressable>
+          )}
         </Animated.View>
       </KeyboardAwareScrollView>
     </View>
@@ -309,6 +625,9 @@ const loginStyles=(colors:Palette) => StyleSheet.create({
     color: colors.onSurface,
   },
   error: { fontFamily: fonts.medium, fontSize: 13, color: colors.error },
+  info: { fontFamily: fonts.medium, fontSize: 13, color: colors.onSurface },
+  hint: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.onSurfaceTertiary },
+  stageTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.onSurface },
   submitBtn: {
     height: 52,
     borderRadius: radius.md,

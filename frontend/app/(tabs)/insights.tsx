@@ -4,9 +4,17 @@ import React, { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ResearchCard } from "@/src/components/ResearchCard";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { useTheme } from "@/src/context/ThemeContext";
+import { DayStrips } from "@/src/components/insights/DayStrips";
+import { HourDial } from "@/src/components/insights/HourDial";
+import { LunarPanel } from "@/src/components/insights/LunarPanel";
+import { BalanceLine } from "@/src/components/insights/BalanceLine";
+import { SwitchCard } from "@/src/components/insights/SwitchCard";
+import { WeekdayBars } from "@/src/components/insights/WeekdayBars";
 import { api, daysAgoStr, todayStr } from "@/src/lib/api";
+import { useDevicePrefs } from "@/src/lib/devicePrefs";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
 
@@ -18,15 +26,9 @@ function avgOf(nums: number[]): number | null {
   return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10;
 }
 
-function timeBucket(hour: number): string {
-  if (hour >= 5 && hour < 12) return "Morning";
-  if (hour >= 12 && hour < 17) return "Afternoon";
-  if (hour >= 17 && hour < 21) return "Evening";
-  return "Night";
-}
-
 export default function InsightsScreen() {
   const { colors } = useTheme();
+  const prefs = useDevicePrefs();
 
   const insets = useSafeAreaInsets();
   const [logs, setLogs] = useState<BreathLog[] | null>(null);
@@ -75,11 +77,6 @@ export default function InsightsScreen() {
       const vals = (byDate[d] ?? []).map((l) => l[key]).filter((v): v is number => v != null);
       return { date: d, avg: avgOf(vals) };
     });
-
-  const buckets = ["Morning", "Afternoon", "Evening", "Night"];
-  const bucketCounts: Record<string, number> = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0 };
-  logs?.forEach((l) => (bucketCounts[timeBucket(l.local_hour)] += 1));
-  const maxBucket = Math.max(1, ...buckets.map((b) => bucketCounts[b]));
 
   // ----- correlation cards -----
   const totalLogs = logs?.length ?? 0;
@@ -174,7 +171,7 @@ export default function InsightsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <ScreenHeader index="03" title="Insights" subtitle="Last 7 days" topInset={insets.top} />
+      <ScreenHeader index="03" title="Insights" subtitle="Last 30 days" topInset={insets.top} />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -210,11 +207,13 @@ export default function InsightsScreen() {
 
         {logs !== null && !error && totalLogs > 0 && (
           <>
+            <SwitchCard logs={logs} periodLabel="last 30 days" />
+
             <View
               testID="insights-dominance-chart"
               style={[styles.card,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
             >
-              <Text style={[styles.cardTitle,  { color: colors.onSurface }]}>Nostril dominance</Text>
+              <Text style={[styles.cardTitle,  { color: colors.onSurface }]}>Nostril dominance, last 7 days</Text>
               <View style={styles.chartRow}>
                 {dayBars.map((b) => (
                   <View key={b.date} style={styles.chartCol}>
@@ -252,36 +251,18 @@ export default function InsightsScreen() {
               </View>
             </View>
 
-            {renderMetricChart("Mood over time", "mood_score")}
-            {renderMetricChart("Energy over time", "energy_score")}
-            {renderMetricChart("Focus over time", "focus_score")}
+            <BalanceLine logs={logs} />
+            <HourDial logs={logs} />
+            <WeekdayBars logs={logs} />
+            <DayStrips logs={logs} endDate={todayStr()} />
 
-            <View
-              testID="insights-timeofday-card"
-              style={[styles.card,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
-            >
-              <Text style={[styles.cardTitle,  { color: colors.onSurface }]}>Time of day</Text>
-              {buckets.map((b) => (
-                <View key={b} style={styles.bucketRow}>
-                  <Text style={[styles.bucketLabel, { color: colors.onSurfaceTertiary }]}>{b}</Text>
-                  <View style={[styles.bucketTrack,  { backgroundColor: colors.surfaceTertiary }]}>
-                    <View
-                      style={[
-                        styles.bucketFill,
-
-                        {
-                          width: `${(bucketCounts[b] / maxBucket) * 100}%`,
-                          backgroundColor: colors.brand,
-                        },
-                      ]}
-                    />
-                  </View>
-                  <Text style={[styles.bucketCount,  { color: colors.onSurfaceSecondary }]}>
-                    {bucketCounts[b]}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            {prefs.insights_show_scores && (
+              <>
+                {renderMetricChart("Mood over time", "mood_score")}
+                {renderMetricChart("Energy over time", "energy_score")}
+                {renderMetricChart("Focus over time", "focus_score")}
+              </>
+            )}
 
             <Text style={[styles.sectionTitle,  { color: colors.onSurfaceTertiary }]}>Patterns</Text>
             {enoughData && shownCorrelations.length > 0 ? (
@@ -307,6 +288,8 @@ export default function InsightsScreen() {
             )}
           </>
         )}
+        {prefs.lunar_panel && !error && <LunarPanel />}
+        <ResearchCard />
       </ScrollView>
     </View>
   );
@@ -328,16 +311,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.lg,
   },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 17, marginBottom: spacing.xs },
+  emptyTitle: { fontFamily: fonts.bold, fontSize: 17, marginBottom: spacing.xs },
   muted: { fontFamily: fonts.regular, fontSize: 14, textAlign: "center" },
   retry: { fontFamily: fonts.medium, fontSize: 14, marginTop: spacing.sm },
   card: {
-    borderRadius: radius.md,
-    borderTopWidth: 2,
+    borderRadius: radius.lg,
+    borderWidth: 1,
     padding: spacing.lg,
     marginBottom: spacing.md,
   },
-  cardTitle: { fontFamily: fonts.display, fontSize: 15, marginBottom: spacing.md },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: 15, marginBottom: spacing.md },
   chartRow: { flexDirection: "row", gap: spacing.sm },
   chartCol: { flex: 1, alignItems: "center" },
   chartColBarArea: { height: 76, justifyContent: "flex-end", width: "100%", alignItems: "center" },
@@ -353,16 +336,9 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: { fontFamily: fonts.medium, fontSize: 12 },
-  bucketRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.sm },
-  bucketLabel: { fontFamily: fonts.medium, fontSize: 13, width: 78 },
-  bucketTrack: { flex: 1, height: 8, borderRadius: radius.pill, overflow: "hidden" },
-  bucketFill: { height: 8, borderRadius: radius.pill },
-  bucketCount: { fontFamily: fonts.bold, fontSize: 13, width: 24, textAlign: "right" },
   sectionTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
+    fontFamily: fonts.medium,
+    fontSize: 13,
     marginTop: spacing.sm,
     marginBottom: spacing.md,
   },

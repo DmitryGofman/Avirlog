@@ -1,0 +1,4 @@
+# Test tooling. Install with: pip install -r requirements-dev.txt
+-r requirements-prod.txt
+pytest>=8.0.0
+mongomock-motor>=0.0.36

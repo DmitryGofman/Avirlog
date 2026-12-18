@@ -69,6 +69,36 @@ button height and type scale up, the wide families show full words
 Lock-Screen accessory widgets are rendered monochrome by iOS, so they skip the
 dark card and coloured fills and use outlined buttons instead.
 
+## Colours follow the app's paper
+
+The widget and the Live Activity use the paper chosen in Settings (Newsprint by
+default; also Prism, Grove, Blush, Midnight). While the iPhone is in dark mode
+they show Midnight, unless "Midnight in dark mode" is off (App Group `paperDark`).
+They draw the app's Prism — Left and Right as two overlapping ovals with Both where they meet — with the three tap targets in
+the Log screen's 3 : 2 : 3 proportions. `ThemeContext` writes the paper to the
+App Group as `paper` (`setWidgetPaper`), and `Palette` in
+`targets/widget/index.swift` holds each paper's colours, copied from `papers` in
+`src/theme/theme.ts`. Change a paper's colours in both places.
+
+## Controls (Control Center, Lock Screen corners, Action button)
+
+`targets/widget/controls.swift` adds four iOS 18 controls, listed in the
+`WidgetBundle`: **Log Left**, **Log Both**, **Log Right**, and **Breath check**.
+Add them from Control Center (edit, Add a Control, search "AvirLog"), from the
+Lock Screen (Customize, tap a bottom corner), or to the Action button in iOS
+Settings.
+
+- The log controls run `LogBreathLiveIntent`, so a log there also rolls the
+  Live Activity over to the next countdown (or closes it with the Notification
+  style), the same way the Live Activity's own buttons do. Since r19 the Home
+  and Lock Screen widget buttons run them too.
+- **Breath check** runs `StartBreathWindowIntent` (in `_shared`), which opens the
+  Live Activity logging card, counting down to the next booked reminder (or one
+  interval from now). It is a `LiveActivityIntent` because only the app's
+  process may start an activity; iOS runs it in the app without opening it.
+- A control is a single button, so there is no blend control: blends stay on the
+  Breath Blend widget, the Live Activity and the notification.
+
 ## Logging while the phone is locked
 
 Both intents set `authenticationPolicy = .alwaysAllowed`, so a tap on the

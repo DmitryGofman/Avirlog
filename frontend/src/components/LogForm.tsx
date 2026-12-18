@@ -231,9 +231,7 @@ const styles = StyleSheet.create({
   slider: { width: "100%", height: 36 },
   sectionLabel: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
+    fontSize: 13,
     marginTop: spacing.sm,
     marginBottom: spacing.sm,
   },

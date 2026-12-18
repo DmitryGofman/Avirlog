@@ -34,7 +34,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
           <View
             style={[
               styles.sheet,
-              {borderTopWidth:2,borderColor:colors.onSurface,maxWidth: 520, width: "100%", alignSelf: "center" },
+              {maxWidth: 520, width: "100%", alignSelf: "center" },
               {
                 backgroundColor: colors.surfaceSecondary,
                 paddingBottom: insets.bottom + spacing.lg,
@@ -44,7 +44,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
             <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             {title ? (
               <View style={styles.titleRow}>
-                <Text style={[styles.title, {flexShrink:1, ...journalTitle, fontSize: 24, lineHeight: 29 }, { color: colors.onSurface }]}>{title}</Text>
+                <Text style={[styles.title, {flexShrink:1, ...journalTitle, fontSize: 21, lineHeight: 27 }, { color: colors.onSurface }]}>{title}</Text>
                 <Pressable
                   testID="sheet-close-button"
                   onPress={onClose}

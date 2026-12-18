@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { useReducedMotion } from "react-native-reanimated";
 import React from "react";
-import { ActivityIndicator, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/src/context/AuthContext";
 import { useTheme } from "@/src/context/ThemeContext";
@@ -30,18 +30,18 @@ export default function TabsLayout() {
         transitionSpec: { animation: "timing", config: { duration: 170 } },
         tabBarLabelPosition: "below-icon",
         tabBarActiveTintColor: colors.onSurface,
-        tabBarInactiveTintColor: colors.onSurface,
+        tabBarInactiveTintColor: colors.onSurfaceTertiary,
         tabBarStyle: {
           backgroundColor: colors.surface,
-          borderTopColor: colors.onSurface,
-          borderTopWidth: 2,
+          borderTopColor: colors.divider,
+          borderTopWidth: 1,
           height: 68 + insets.bottom,
           paddingTop: 3,
           paddingBottom: Math.max(insets.bottom, 6),
           shadowOpacity: 0,
           elevation: 0,
         },
-        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: width < 365 ? 12 : 14, letterSpacing: -0.5 },
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: width < 365 ? 11 : 12 },
         sceneStyle: { backgroundColor: colors.surface },
       }}
     >
@@ -52,12 +52,7 @@ export default function TabsLayout() {
           options={{
             title,
             tabBarAccessibilityLabel: title,
-            tabBarIcon: ({ focused, color }) =>
-              focused ? (
-                <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: color }} />
-              ) : (
-                <Feather name={icon} size={25} color={color} />
-              ),
+            tabBarIcon: ({ color }) => <Feather name={icon} size={22} color={color} />,
           }}
         />
       ))}

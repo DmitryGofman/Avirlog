@@ -3,10 +3,13 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   withTiming,
+  withRepeat,
+  cancelAnimation,
+  Easing,
   useReducedMotion,
   FadeIn,
 } from "react-native-reanimated";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Ellipse, Path } from "react-native-svg";
 import { useTheme } from "@/src/context/ThemeContext";
@@ -25,8 +28,19 @@ export function Prism({
   const reduced = useReducedMotion();
   const pressure = useSharedValue(0);
   const direction = useSharedValue(0);
+  // A slow swell, about the pace of a resting breath, so the lenses feel alive
+  // rather than printed.
+  const breath = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) return;
+    breath.value = withRepeat(withTiming(1, { duration: 5200, easing: Easing.inOut(Easing.sin) }), -1, true);
+    return () => cancelAnimation(breath);
+  }, [breath, reduced]);
   const movement = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 + 0.035 * pressure.value }, { translateX: direction.value * pressure.value * 5 }],
+    transform: [
+      { scale: 1.02 + 0.03 * breath.value + 0.035 * pressure.value },
+      { translateX: direction.value * pressure.value * 5 },
+    ],
   }));
   const [{ width, height }, setSize] = useState({ width: 340, height: 320 });
 
@@ -42,7 +56,7 @@ export function Prism({
     if (left || right) onLog?.(left && right ? "both" : left ? "left" : "right");
   }
   return (
-    <View style={{ flex: 1, overflow: "hidden" }} onLayout={(e) => setSize(e.nativeEvent.layout)}>
+    <View style={{ flex: 1, overflow: "hidden", borderRadius: 32 }} onLayout={(e) => setSize(e.nativeEvent.layout)}>
       <Animated.View
         entering={reduced ? undefined : FadeIn.duration(280)}
         style={[StyleSheet.absoluteFill, movement]}
@@ -96,9 +110,9 @@ export function Prism({
                     adjustsFontSizeToFit
                     style={{
                       color: colors[meta.onColorKey],
-                      fontFamily: fonts.display,
-                      fontSize: width * 0.099,
-                      letterSpacing: -width * 0.005,
+                      fontFamily: fonts.semibold,
+                      fontSize: width * 0.075,
+                      letterSpacing: -0.4,
                       opacity: pressed ? 0.65 : 1,
                     }}
                   >

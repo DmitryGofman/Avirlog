@@ -21,3 +21,29 @@ services:
         value: "*"
       - key: EMERGENT_GOOGLE_ENABLED
         value: "false"
+      - key: RESEARCH_PEPPER
+        generateValue: true
+      - key: RESEARCH_API_KEYS
+        sync: false
+      - key: RESEARCH_MIN_COHORT
+        value: "5"
+      - key: MAIL_BACKEND
+        value: log
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "900"
+      - key: RATE_LIMIT_PER_EMAIL
+        value: "10"
+      - key: RATE_LIMIT_PER_IP
+        value: "60"

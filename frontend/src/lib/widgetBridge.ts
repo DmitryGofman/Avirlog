@@ -4,7 +4,11 @@
 // build without the widget), so callers never need to guard by platform.
 import { requireOptionalNativeModule } from "expo";
 
+import { api, daysAgoStr, onLogsChanged, todayStr } from "@/src/lib/api";
 import { createBreathLog } from "@/src/lib/breathLog";
+// Type-only: notifications.ts imports this module, so a value import would
+// close a require cycle.
+import type { ReminderConfig } from "@/src/lib/notifications";
 import { NostrilState } from "@/src/theme/theme";
 
 interface AppGroupNative {
@@ -29,6 +33,44 @@ export function setWidgetDue(nextDueEpochSeconds: number, intervalSeconds: numbe
   M.reloadWidget();
 }
 
+// Mirror the reminder settings into the App Group, so a widget / Live Activity
+// tap can re-book the reminder batch itself (the extension can't reach the
+// app's own storage, and the app isn't running when the tap lands). Pass null
+// when reminders are switched off. Read by SharedStore in
+// targets/widget/index.swift.
+export function setWidgetReminderConfig(cfg: ReminderConfig | null): void {
+  if (!M) return;
+  if (!cfg || !cfg.reminder_enabled) {
+    M.setNumber("remindersEnabled", 0);
+    return;
+  }
+  const style = cfg.reminder_style ?? "both";
+  M.setNumber("remindersEnabled", 1);
+  M.setNumber("intervalSeconds", cfg.reminder_interval_seconds);
+  M.setNumber("quietEnabled", cfg.quiet_hours_enabled ? 1 : 0);
+  M.setNumber("quietStart", cfg.quiet_start_minutes);
+  M.setNumber("quietEnd", cfg.quiet_end_minutes);
+  M.setNumber("reminderSound", cfg.reminder_sound === false ? 0 : 1);
+  // Live-Activity-only mode books no notifications.
+  M.setNumber("bookNotifications", style === "live" ? 0 : 1);
+  // "Both" and "Live Activity" keep the countdown card up between reminders:
+  // a log on the widget or the card rolls it over to the next one.
+  M.setNumber("keepCard", style === "banner" ? 0 : 1);
+  M.setNumber("advanced", cfg.advanced_logging ? 1 : 0);
+}
+
+// When the next reminder is due, in epoch ms, as the App Group has it — 0 when
+// unknown. The widget extension rewrites this itself after a widget / Live
+// Activity log, so it is fresher than anything the app's own storage holds.
+export function getWidgetDue(): number {
+  if (!M) return 0;
+  try {
+    return (M.getNumber("nextDueAt") || 0) * 1000;
+  } catch {
+    return 0;
+  }
+}
+
 // Reminders turned off — calm the widget.
 export function clearWidgetDue(): void {
   if (!M) return;
@@ -41,6 +83,18 @@ export function clearWidgetDue(): void {
 export function setWidgetAdvanced(advanced: boolean): void {
   if (!M) return;
   M.setNumber("advanced", advanced ? 1 : 0);
+  M.reloadWidget();
+}
+
+// The widget and Live Activity take the colours of the app's paper (Settings →
+// Color theme), and switch to Midnight in dark mode when the app does. Only a
+// change reloads the widget, so calling this on launch is cheap.
+export function setWidgetPaper(paper: string, midnightInDark: boolean): void {
+  if (!M) return;
+  const dark = midnightInDark ? 1 : 0;
+  if (M.getString("paper") === paper && M.getNumber("paperDark") === dark) return;
+  M.setString("paper", paper);
+  M.setNumber("paperDark", dark);
   M.reloadWidget();
 }
 
@@ -60,16 +114,66 @@ export async function importWidgetLogs(): Promise<number> {
   const raw = M.getString("pendingLogs");
   if (!raw) return 0;
   M.remove("pendingLogs");
-  let items: { state: NostrilState; at: number; blend?: number }[] = [];
+  let items: { state: NostrilState; at: number; blend?: number; id?: string }[] = [];
   try {
     items = JSON.parse(raw);
   } catch {
     return 0;
   }
   for (const it of items) {
-    // `blend` (right-nostril %) is present on advanced preset-blend taps.
-    if (it?.state) await createBreathLog(it.state, undefined, it.blend).catch(() => {});
+    // `blend` (right-nostril %) is present on advanced preset-blend taps. The
+    // log keeps the moment it was tapped (`at`), not the moment the app next
+    // opened, and a stable id so an import that is repeated cannot duplicate it.
+    if (!it?.state) continue;
+    const id = it.id ?? (it.at ? `ext_${Math.round(it.at * 1000)}_${it.state}` : undefined);
+    await createBreathLog(it.state, id, it.blend, it.at || undefined).catch(() => {});
   }
-  M.reloadWidget();
+  await refreshWidgetSummary();
   return items.length;
 }
+
+// Mirror the last 7 days of logs into the App Group as "recentLogs"
+// ([{state, at}], `at` in epoch seconds, oldest first), for the widget's
+// "Last · Left · 9:41" line, today's counts and the large size's beads. The
+// widget adds its own not-yet-imported taps (pendingLogs) on top.
+let refreshing: Promise<void> | null = null;
+let again = false;
+export function refreshWidgetSummary(): Promise<void> {
+  if (!M) return Promise.resolve();
+  // Coalesce bursts (a day delete, an import of several taps): a change made
+  // while a read is running gets one more read after it, never a lost update.
+  if (refreshing) {
+    again = true;
+    return refreshing;
+  }
+  refreshing = (async () => {
+    do {
+      again = false;
+      await writeSummary();
+    } while (again);
+    refreshing = null;
+  })();
+  return refreshing;
+}
+
+async function writeSummary(): Promise<void> {
+  if (!M) return;
+  try {
+    const logs = await api<{ nostril_state: NostrilState; created_at: string }[]>(
+      `/logs?start=${daysAgoStr(6)}&end=${todayStr()}`,
+    );
+    const recent = logs
+      .map((l) => ({ state: l.nostril_state, at: Date.parse(l.created_at) / 1000 }))
+      .filter((l) => Number.isFinite(l.at))
+      .sort((a, b) => a.at - b.at)
+      .slice(-300);
+    M.setString("recentLogs", JSON.stringify(recent));
+    M.reloadWidget();
+  } catch {
+    // Offline or signed out mid-request: the widget keeps its last summary.
+  }
+}
+
+onLogsChanged(() => {
+  refreshWidgetSummary().catch(() => {});
+});

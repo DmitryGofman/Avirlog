@@ -19,7 +19,7 @@
       "package": "com.avirlog.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/prism-adaptive-icon.png",
-        "backgroundColor": "#FFF8B9"
+        "backgroundColor": "#20232B"
       },
       "edgeToEdgeEnabled": true
     },
@@ -36,7 +36,7 @@
           "image": "./assets/images/prism-splash-icon.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#FFF8B9"
+          "backgroundColor": "#20232B"
         }
       ],
       "expo-font",
@@ -45,6 +45,11 @@
     "experiments": {
       "typedRoutes": true,
       "baseUrl": "/Avirlog"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "803528b5-dfed-4b1f-9464-e9b971dee36b"
+      }
     }
   }
 }

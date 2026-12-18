@@ -1,0 +1,71 @@
+name: iOS compile check
+
+# Compiles the whole iOS app on a macOS runner (app, widget extension, Live
+# Activity, controls, native modules) and bundles the JS, without signing or
+# uploading anything. Use it to catch Swift and build errors before spending an
+# EAS build. Runs on pushes to the release branch that touch the app, or by hand.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/app-store-release-prep-fv29nf
+    paths:
+      - "frontend/**"
+      - ".github/workflows/ios-compile-check.yml"
+
+concurrency:
+  group: ios-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Generate the native project
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Install pods
+        run: cd ios && pod install
+
+      # No -sdk flag: it forces ONE SDK on every target, so the embedded watch
+      # app was compiled against the iPhone simulator SDK and its watchOS app
+      # icon had "no applicable content". The destination alone lets each
+      # target pick its own simulator SDK, as an EAS build does with devices.
+      - name: Build for the simulator (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/AvirLog.xcworkspace \
+            -scheme AvirLog \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log | grep -E "error:|warning: .*(targets|modules)/|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
+
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: frontend/build.log
+          if-no-files-found: ignore

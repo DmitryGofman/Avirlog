@@ -16,9 +16,9 @@ export interface SkyPalette {
 
 // [hour, sky1, sky2, far, mid, near, ink, text, starOpacity]
 const KEYS: [number, string, string, string, string, string, string, string, number][] = [
-  [0, "#202B54", "#827092", "#444672", "#303860", "#1B284A", "#0D1531", "#D9DEEC", 1],
-  [3.5, "#202952", "#585780", "#353861", "#293458", "#182241", "#0F152E", "#D9DEEC", 1],
-  [5, "#243569", "#A07694", "#1E2643", "#161D36", "#0E1426", "#080C1C", "#E0E2F0", 0.8],
+  [0, "#04060F", "#02030A", "#10182B", "#0B1120", "#060B16", "#030710", "#D9DEEC", 1],
+  [3.5, "#05081A", "#030512", "#121A30", "#0C1324", "#070C18", "#040814", "#D9DEEC", 1],
+  [5, "#141B38", "#1E1A38", "#1E2643", "#161D36", "#0E1426", "#080C1C", "#E0E2F0", 0.8],
   [6, "#3A3E72", "#7E5678", "#3A4066", "#2C3252", "#1C2340", "#12162E", "#F0EAF0", 0.35],
   [6.8, "#5E6EA8", "#F2A268", "#5E5A80", "#4A4468", "#302E50", "#201E3A", "#FFF4E4", 0.05],
   [8, "#7FB0DC", "#C9E2EC", "#7FA0BC", "#5E86A6", "#3E6488", "#2A4662", "#FFFFFF", 0],
@@ -27,8 +27,8 @@ const KEYS: [number, string, string, string, string, string, string, string, num
   [17.5, "#6E86B8", "#F2C078", "#9E7E88", "#7A5E70", "#523E54", "#382640", "#FFF4E0", 0],
   [19, "#4E5490", "#E8825E", "#8A5460", "#6E3E50", "#48283E", "#2E182A", "#FFEEDE", 0.08],
   [20.2, "#2E3560", "#4A4278", "#3A3A62", "#2A2C50", "#1A1E3C", "#101428", "#E8E8F4", 0.4],
-  [21.8, "#1A2757", "#68608C", "#1A2238", "#121A2C", "#0A101E", "#050A16", "#DCE0EE", 0.85],
-  [24, "#202B54", "#827092", "#444672", "#303860", "#1B284A", "#0D1531", "#D9DEEC", 1],
+  [21.8, "#12182E", "#0C1024", "#1A2238", "#121A2C", "#0A101E", "#050A16", "#DCE0EE", 0.85],
+  [24, "#04060F", "#02030A", "#10182B", "#0B1120", "#060B16", "#030710", "#D9DEEC", 1],
 ];
 
 function hexToRgb(h: string): [number, number, number] {
@@ -121,4 +121,59 @@ export function moonLitPath(cx: number, cy: number, r: number, phase: number): s
 
 export function nowMinutes(d: Date = new Date()): number {
   return d.getHours() * 60 + d.getMinutes();
+}
+
+// ---- Colour-theme tint -----------------------------------------------------
+// The scene keeps its real-clock palette; the chosen colour theme only leans
+// it: each colour moves part-way toward the theme's hue AT ITS OWN BRIGHTNESS,
+// so dawn is still dawn and night is still night. `dim` darkens the whole
+// scene (Midnight). The flags' own artwork is never tinted.
+export interface SkyTint {
+  color: string;
+  amount: number; // 0 = untouched, 1 = fully the theme hue
+  dim: number; // 1 = untouched
+}
+
+export const SKY_TINTS: Record<string, SkyTint> = {
+  Prism: { color: "#000000", amount: 0, dim: 1 },
+  Newsprint: { color: "#8C8A84", amount: 0.7, dim: 1 },
+  Grove: { color: "#3E8F6E", amount: 0.42, dim: 1 },
+  Blush: { color: "#D0708F", amount: 0.38, dim: 1 },
+  Midnight: { color: "#4A50B0", amount: 0.45, dim: 0.62 },
+};
+
+const luma = ([r, g, b]: [number, number, number]) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+export function tintHex(hex: string, tint: SkyTint): string {
+  if (tint.amount === 0 && tint.dim === 1) return hex;
+  const src = hexToRgb(hex);
+  const hue = hexToRgb(tint.color);
+  // The theme hue, rescaled to the source colour's brightness.
+  const k = luma(src) / Math.max(1, luma(hue));
+  return (
+    "#" +
+    src
+      .map((v, i) => {
+        const target = clamp(hue[i] * k, 0, 255);
+        return Math.round(clamp((v + (target - v) * tint.amount) * tint.dim, 0, 255))
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("")
+  );
+}
+
+export function tintPalette(p: SkyPalette, tint: SkyTint): SkyPalette {
+  return {
+    sky1: tintHex(p.sky1, tint),
+    sky2: tintHex(p.sky2, tint),
+    far: tintHex(p.far, tint),
+    mid: tintHex(p.mid, tint),
+    near: tintHex(p.near, tint),
+    ink: tintHex(p.ink, tint),
+    // Text stays bright: lean it toward the hue but never dim it.
+    text: tintHex(p.text, { ...tint, amount: tint.amount * 0.4, dim: 1 }),
+    // A darker scene shows a few stars even by day.
+    starOpacity: Math.min(1, p.starOpacity + (1 - tint.dim) * 0.8),
+  };
 }

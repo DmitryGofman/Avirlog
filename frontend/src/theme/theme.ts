@@ -1,6 +1,8 @@
-export const journalTitle = { fontFamily: "Inter-Black", letterSpacing: -1.4 };
+// Headings are a calm semibold with near-natural tracking. The earlier
+// black-weight, tightly-tracked display face read as shouting.
+export const journalTitle = { fontFamily: "Geist-SemiBold", letterSpacing: -0.5 };
 
-function paper(
+export function paper(
   surface: string,
   ink: string,
   tint: string,
@@ -10,7 +12,12 @@ function paper(
   right: string,
   dark = false,
 ) {
-  const label = dark ? surface : "#FFFBD1";
+  // Text on a lens: dark ink on a pale lens, cream on a deep one — decided per
+  // lens, because one theme can have both (Frost and ember does).
+  const on = (c: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#1B1E26" : "#FFFDF4";
+  };
   return {
     surface,
     surfaceSecondary: surface,
@@ -30,12 +37,14 @@ function paper(
     stateLeft: left,
     stateBoth: both,
     stateRight: right,
-    onStateLeft: label,
-    onStateBoth: label,
-    onStateRight: label,
-    border: ink,
-    borderStrong: ink,
-    divider: ink + "55",
+    onStateLeft: on(left),
+    onStateBoth: on(both),
+    onStateRight: on(right),
+    // Rules and outlines are ink at low opacity, so they separate without
+    // boxing everything in.
+    border: ink + "26",
+    borderStrong: ink + "59",
+    divider: ink + "1F",
     success: ink,
     onSuccess: surface,
     warning: ink,
@@ -46,14 +55,32 @@ function paper(
 }
 
 export type Palette = ReturnType<typeof paper>;
+// Each paper pairs a soft, low-glare surface with charcoal (not black) ink and
+// state colours that share one lightness, so no side shouts over the others.
 export const papers = {
-  Prism: paper("#FFF8B9", "#080804", "#F2EBA6", "#49462F", "#1010F6", "#9100EB", "#ED1015"),
-  Newsprint: paper("#F7F5EF", "#141411", "#E7E4DC", "#53524F", "#213B61", "#595663", "#AB382A"),
-  Grove: paper("#E7F5D7", "#0E261E", "#D1E7BE", "#405744", "#00654D", "#295D7E", "#9B412A"),
-  Blush: paper("#FFE5E5", "#351427", "#F4CDCF", "#684051", "#582BB2", "#A31968", "#D0321C"),
-  Midnight: paper("#111329", "#FFF6DE", "#272A44", "#C2C7DC", "#7DAAFF", "#CA96FF", "#FF796B", true),
+  // Frost and ember: an ice-blue moon lens and a copper sun lens on charcoal.
+  Prism: paper("#20232B", "#EEF0F3", "#2C303A", "#A4ABB8", "#BFD6E6", "#B89C8C", "#B5652F", true),
+  Newsprint: paper("#F6F4EE", "#2A2A27", "#EAE7DF", "#6A6964", "#4A6185", "#77738A", "#B5594C"),
+  Grove: paper("#EAF3DF", "#1F3A30", "#D9E8CA", "#5A6F5E", "#3E8571", "#4F7C99", "#B8654E"),
+  Blush: paper("#FBEAE8", "#4A2A3A", "#F3D8D8", "#7C5867", "#7A5CC0", "#B0508A", "#D9654F"),
+  Midnight: paper("#171A2E", "#EFE9D8", "#262A45", "#A9AEC6", "#8DB0F5", "#C3A0F0", "#F58E82", true),
 };
 export type PaperName = keyof typeof papers;
+// The user's own paper: built by the same `paper()` so every Palette key exists.
+// The caller (src/lib/customTheme.ts) derives tint, muted and dark from the
+// background and text colours.
+export function customPalette(
+  surface: string,
+  ink: string,
+  tint: string,
+  muted: string,
+  left: string,
+  both: string,
+  right: string,
+  dark: boolean,
+): Palette {
+  return paper(surface, ink, tint, muted, left, both, right, dark);
+}
 export const paperNames = Object.keys(papers) as PaperName[];
 
 export const spacing = {
@@ -67,10 +94,10 @@ export const spacing = {
 };
 
 export const radius = {
-  sm: 2,
-  md: 2,
-  lg: 4,
-  pill: 4,
+  sm: 8,
+  md: 12,
+  lg: 20,
+  pill: 999,
 };
 
 export const fonts = {
@@ -78,7 +105,7 @@ export const fonts = {
   medium: "Geist-Medium",
   semibold: "Geist-SemiBold",
   bold: "Geist-Bold",
-  display: "Inter-Black",
+  display: "Geist-SemiBold",
 };
 
 export type NostrilState = "left" | "right" | "both";
@@ -106,6 +133,11 @@ export interface BreathLog {
   // Advanced logging: the RIGHT nostril's share, 0–100 (left = 100 − blend).
   // Absent/null for logs made with the simple Left / Right / Both buttons.
   blend?: number | null;
+  // Breath-pad logging: how open each nostril is, 0–100 per side, independent
+  // of each other — a congested nose can be 30 / 40, which `blend` alone
+  // cannot express. Absent/null for logs from every other control.
+  left_open?: number | null;
+  right_open?: number | null;
   mood_score: number | null;
   energy_score: number | null;
   focus_score: number | null;

@@ -9,20 +9,40 @@ import { fonts, spacing } from "@/src/theme/theme";
 
 const SECTIONS: { heading: string; body: string }[] = [
   {
-    heading: "What we collect",
-    body: "Nothing is sent to us. AvirLog has no account and no server in this version. Everything you log — your breath states, optional mood/energy/focus, notes, tags, and settings — is stored only on your device.",
+    heading: "The default: no account",
+    body: "AvirLog works fully without an account. Everything you log — your breath states, optional mood/energy/focus scores, notes, tags, and settings — is stored only on your phone. Nothing is sent to us. A build of AvirLog that has no server configured has no sign-in at all and sends nothing anywhere.",
   },
   {
-    heading: "What we do not collect",
-    body: "We do not collect personal information. We do not use analytics, tracking, advertising, or third-party SDKs that collect data. We do not share or sell any data.",
+    heading: "Optional account",
+    body: "In versions where sign-in is offered, you can create an account with an email address and a password. Signing in is optional. When you are signed in, your logs, notes, tags, scores and settings are stored on AvirLog's server, so they are backed up and available on your other devices. Logs already on your phone are uploaded the first time you sign in, and the copy on your phone is kept. Your password is stored only as a bcrypt hash. We use your email address for sign-in, a verification code, and password reset codes. In Settings you can sign out, sign out of all devices, change your password, export your data, and delete your account. Deleting your account deletes your server data: logs, settings, sessions and consent records.",
+  },
+  {
+    heading: "Optional research contribution",
+    body: "Off by default. It only applies if you have an account, and you can turn it off at any time in Settings. When it is on, these fields of your logs may be included in a research dataset: nostril side, blend, how open each side was, mood, energy and focus scores, local date, hour of day, timezone offset, and the time the entry was recorded. They are listed under a pseudonymous participant ID. Never included: your email, your name, your account ID, your free-text notes, or your tags. If you turn it off, your entries are left out of every later export. Copies that a researcher has already downloaded cannot be recalled. The in-app Everyone summary shows aggregate shares only once a minimum number of participants (5 by default) has joined. Your consent is recorded with a version and a time.",
+  },
+  {
+    heading: "What we do not do",
+    body: "We do not use advertising. We do not use third-party analytics or tracking SDKs. We do not sell your data.",
+  },
+  {
+    heading: "Mood logging",
+    body: "Mood, energy and focus scores are optional. Mood logging is off by default and can be switched on in Settings.",
   },
   {
     heading: "Notifications",
     body: "If you enable reminders, AvirLog schedules local notifications on your device. They are generated on-device and are not routed through any server.",
   },
   {
+    heading: "Apple Watch",
+    body: "The AvirLog watch app lets you log Left / Both / Right from your wrist. It stores nothing itself and passes the log to your phone.",
+  },
+  {
     heading: "Your data and control",
-    body: "Because your data lives only on your device, you can export it anytime from Settings → Export data, and deleting the app removes all of it.",
+    body: "You can export your data anytime from Settings → Export data. Without an account, deleting the app removes all of your data. With an account, delete your account in Settings to remove your server data; deleting the app alone does not delete it.",
+  },
+  {
+    heading: "Children",
+    body: "AvirLog is not directed to children under 13.",
   },
   {
     heading: "Health disclaimer",
@@ -30,7 +50,7 @@ const SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: "Changes",
-    body: "If a future version adds optional account sign-in or cloud sync, this policy will be updated to describe it, and such features will be opt-in.",
+    body: "If this policy changes, we will update this page and the date above.",
   },
 ];
 
@@ -54,9 +74,9 @@ export default function PrivacyScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.updated, { color: colors.onSurfaceTertiary }]}>Last updated: June 2026</Text>
+        <Text style={[styles.updated, { color: colors.onSurfaceTertiary }]}>Last updated: December 2026</Text>
         <Text style={[styles.lead, { color: colors.onSurfaceSecondary }]}>
-          AvirLog is a breath-awareness journal, designed to be private by default.
+          AvirLog is a breath-awareness journal, private by default.
         </Text>
 
         {SECTIONS.map((s) => (
@@ -84,7 +104,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -1.4 },
+  title: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.5 },
   scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
   updated: { fontFamily: fonts.medium, fontSize: 12, marginBottom: spacing.md },
   lead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, marginBottom: spacing.lg },
