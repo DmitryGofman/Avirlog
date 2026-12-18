@@ -71,9 +71,12 @@ public class LiveActivityModule: Module {
       }
       let ends = Date().addingTimeInterval(max(30, windowSeconds))
       let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
-      let content = ActivityContent(state: state, staleDate: ends)
       let attributes = BreathActivityAttributes(title: "Breath check")
       let start = ends.addingTimeInterval(-max(0, leadSeconds))
+      // The card must not expire at the moment it starts: with "When due" the
+      // start IS the due time, and iOS then takes a booked card straight from
+      // pending to stale without ever showing it. Keep the expiry after the start.
+      let content = ActivityContent(state: state, staleDate: max(ends, start.addingTimeInterval(20)))
       let old = Activity<BreathActivityAttributes>.activities
       var booked = false
       var freshId: String? = nil

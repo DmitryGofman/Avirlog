@@ -402,8 +402,10 @@ func openBreathWindow(now: Bool = false) async {
   let ends = Date().addingTimeInterval(min(LIVE_WINDOW_SECONDS, max(30, seconds)))
   let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
   let attributes = BreathActivityAttributes(title: "Breath check")
-  let content = ActivityContent(state: state, staleDate: ends)
   let start = ends.addingTimeInterval(-SharedStore.liveLead)
+  // Never let the card expire at the moment it starts ("When due"): iOS then
+  // takes it from pending straight to stale and never shows it.
+  let content = ActivityContent(state: state, staleDate: max(ends, start.addingTimeInterval(20)))
   do {
     if !now, start.timeIntervalSinceNow > 15, #available(iOS 26.0, *) {
       _ = try Activity.request(
