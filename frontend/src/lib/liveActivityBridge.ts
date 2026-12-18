@@ -10,6 +10,7 @@ interface LiveActivityModule {
   isRunning(): boolean;
   startWindow(windowSeconds: number, leadSeconds: number): boolean;
   endAll(): void;
+  status?(): string;
 }
 
 const LA = requireOptionalNativeModule<LiveActivityModule>("LiveActivity");
@@ -56,5 +57,16 @@ export function endBreathWindow(): void {
     LA.endAll();
   } catch {
     // ignore
+  }
+}
+
+// What the card is doing right now, for the in-app reminder check.
+export type CardStatus = "unsupported" | "off" | "none" | "waiting" | "counting" | "due";
+export function liveActivityStatus(): CardStatus {
+  if (Platform.OS !== "ios" || !LA?.status) return "unsupported";
+  try {
+    return LA.status() as CardStatus;
+  } catch {
+    return "unsupported";
   }
 }

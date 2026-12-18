@@ -104,6 +104,27 @@ public class LiveActivityModule: Module {
       return booked
     }
 
+    // For the in-app reminder check: what the card is doing right now.
+    // "off" (Live Activities disabled in iOS Settings), "none", "waiting"
+    // (booked to start later), "counting" or "due".
+    Function("status") { () -> String in
+      guard #available(iOS 16.2, *) else { return "unsupported" }
+      guard ActivityAuthorizationInfo().areActivitiesEnabled else { return "off" }
+      var best = "none"
+      for activity in Activity<BreathActivityAttributes>.activities {
+        switch activity.activityState {
+        case .active, .stale:
+          best = activity.content.state.endsAt > Date() ? "counting" : "due"
+        case .ended, .dismissed:
+          continue
+        default:
+          // .pending (iOS 26): booked, not yet started.
+          if best == "none" { best = "waiting" }
+        }
+      }
+      return best
+    }
+
     // Close any open window immediately (e.g. right after a log).
     Function("endAll") {
       if #available(iOS 16.2, *) {

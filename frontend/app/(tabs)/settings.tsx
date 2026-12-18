@@ -27,8 +27,11 @@ import {
   disableReminders,
   ensurePermission,
   REMINDER_STYLES,
+  ReminderCheck,
+  reminderCheck,
   ReminderStyle,
   scheduleNextReminder,
+  sendTestReminder,
 } from "@/src/lib/notifications";
 import { buildStamp, CODE_REVISION_NOTE } from "@/src/lib/buildInfo";
 import { hapticLogged, setHapticsEnabled } from "@/src/lib/haptics";
@@ -55,6 +58,31 @@ interface Settings {
   reminder_sound: boolean;
   haptics_enabled: boolean;
   research_consent: boolean;
+}
+
+function clock(ms: number): string {
+  return new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+// The reminder check, as plain lines a person can read out or screenshot.
+function checkLines(c: ReminderCheck): string[] {
+  const yesNo = (v: boolean | null) => (v === null ? "unknown" : v ? "on" : "off");
+  const card: Record<ReminderCheck["card"], string> = {
+    unsupported: "not available in this build",
+    off: "turned off for AvirLog in iOS Settings",
+    none: "none booked",
+    waiting: "booked, waiting to appear",
+    counting: "showing, counting down",
+    due: "showing, due now",
+  };
+  return [
+    `Notifications: ${c.permission} · banners ${yesNo(c.banners)} · sounds ${yesNo(c.sounds)}`,
+    c.booked
+      ? `Booked: ${c.booked} · next ${clock(c.nextAt)} · last ${clock(c.lastAt)}`
+      : "Booked: none",
+    `Live Activity card: ${card[c.card]}`,
+    `Checked at ${clock(Date.now())}`,
+  ];
 }
 
 const LIVE_LEADS: { label: string; value: DevicePrefs["live_lead_minutes"] }[] = [
@@ -375,6 +403,21 @@ export default function SettingsScreen() {
       await cancelReminders();
       await scheduleNextReminder(next).catch(() => {});
     }
+  };
+
+  // Reminder check: what iOS says is booked on this phone, read on demand.
+  const [check, setCheck] = useState<ReminderCheck | null>(null);
+  const runCheck = async () => {
+    try {
+      setCheck(await reminderCheck());
+    } catch {
+      showToast("Could not read the reminders", "error");
+    }
+  };
+  const testReminder = async () => {
+    if (!settings) return;
+    await sendTestReminder(settings).catch(() => {});
+    showToast("Test reminder in 5 seconds. Leave the app to see it as you normally would.");
   };
 
   // How long before a reminder the Live Activity card appears.
@@ -1083,6 +1126,41 @@ export default function SettingsScreen() {
                     between reminders. If you log from a notification button, the next card is set
                     when you next open AvirLog.
                   </Text>
+                </>
+              )}
+
+              {Platform.OS !== "web" && (
+                <>
+                  <Text style={[styles.reminderSub, { color: colors.onSurfaceTertiary, marginTop: spacing.md }]}>
+                    Reminder check
+                  </Text>
+                  <View style={styles.intervalRow}>
+                    <Pressable
+                      testID="settings-reminder-check"
+                      accessibilityRole="button"
+                      onPress={runCheck}
+                      style={[styles.intervalPill, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
+                    >
+                      <Text style={[styles.intervalText, { color: colors.onSurface }]}>Check now</Text>
+                    </Pressable>
+                    <Pressable
+                      testID="settings-reminder-test"
+                      accessibilityRole="button"
+                      onPress={testReminder}
+                      style={[styles.intervalPill, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
+                    >
+                      <Text style={[styles.intervalText, { color: colors.onSurface }]}>Send a test</Text>
+                    </Pressable>
+                  </View>
+                  {check && (
+                    <Text
+                      testID="settings-reminder-check-result"
+                      selectable
+                      style={[styles.reminderHint, { color: colors.onSurfaceSecondary }]}
+                    >
+                      {checkLines(check).join("\n")}
+                    </Text>
+                  )}
                 </>
               )}
 
