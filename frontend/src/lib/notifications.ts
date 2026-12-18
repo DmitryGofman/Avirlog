@@ -253,11 +253,11 @@ function oneAtATime(work: () => Promise<void>): Promise<void> {
   return turn;
 }
 
-async function bookFresh(cfg: ReminderConfig): Promise<void> {
+async function bookFresh(cfg: ReminderConfig, opts?: { keepCard?: boolean }): Promise<void> {
   if (Platform.OS === "web" || !cfg.reminder_enabled) return;
   await configureNotifications();
   const style = reminderStyle(cfg);
-  await cancelReminders();
+  await cancelReminders({ keepCard: opts?.keepCard });
   // Let the widget extension re-book the same way after a widget / Live
   // Activity log, when this JS isn't running.
   setWidgetReminderConfig(cfg);
@@ -292,7 +292,7 @@ async function bookFresh(cfg: ReminderConfig): Promise<void> {
   // "both" and "live": book the card for the next reminder. It appears the
   // chosen number of minutes before it is due.
   const lead = await liveLeadSeconds();
-  if (style !== "banner") startBreathWindow(Math.min(delay, LIVE_WINDOW_SECONDS), lead);
+  if (style !== "banner" && !opts?.keepCard) startBreathWindow(Math.min(delay, LIVE_WINDOW_SECONDS), lead);
 }
 
 // How long before a reminder the card appears (Settings → Show the card).
@@ -373,6 +373,9 @@ async function topUp(cfg: ReminderConfig): Promise<void> {
     // No notifications to count in this mode, so the stored due time is the
     // only record. Re-arm only once it has passed — re-arming every time the
     // app opened used to restart the countdown on each open.
+    // A card that is up (waiting, counting or "Due now") is the reminder in
+    // this mode; re-arming would close it. Leave it until it is answered.
+    if (liveActivityRunning()) return;
     const dueAt = await currentDueAt(cfg);
     if (!dueAt || dueAt <= Date.now()) await bookFresh(cfg);
     return;
@@ -380,7 +383,8 @@ async function topUp(cfg: ReminderConfig): Promise<void> {
 
   const pending = (await Notifications.getAllScheduledNotificationsAsync()).filter(isReminder);
   if (pending.length === 0) {
-    await bookFresh(cfg);
+    // The batch ran out. Book a new one but keep a card that is still asking.
+    await bookFresh(cfg, { keepCard: liveActivityRunning() });
     return;
   }
   if (pending.length < REFILL_BELOW) {

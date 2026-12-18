@@ -336,8 +336,9 @@ let TAP_FEEDBACK_ID = "avirlog.tap.confirm"
 func postTapConfirmation(_ label: String) async {
   guard SharedStore.tapFeedback else { return }
   let content = UNMutableNotificationContent()
-  content.title = "Logged · \(label)"
-  // The sound is what carries the haptic — a silent notification doesn't buzz.
+  // Sound only, no title or body: iOS plays the alert tone and its haptic but
+  // has nothing to show, so no "Logged" banner drops down. The card and the
+  // widget tile already say Logged.
   content.sound = .default
   let request = UNNotificationRequest(identifier: TAP_FEEDBACK_ID, content: content, trigger: nil)
   try? await UNUserNotificationCenter.current().add(request)

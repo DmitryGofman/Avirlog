@@ -30,27 +30,26 @@ public class LiveActivityModule: Module {
       return false
     }
 
-    // Whether a logging window is open right now. The app checks this on
-    // foreground so it can reopen one that failed to start in the background.
-    //
-    // A window whose countdown has run out does NOT count: it lingers on the
-    // Lock Screen (iOS keeps an un-ended activity for hours), and counting it
-    // as running stopped the app from ever opening a fresh one. It is ended
-    // here so the caller starts a new window in its place.
+    // Whether a card is up or booked. See the note inside.
     Function("isRunning") { () -> Bool in
+      // True while there is a card that still asks for a log: booked and
+      // waiting, counting down, or showing "Due now". Has NO side effects.
+      // This used to end every card whose time had passed, and it is called
+      // whenever the app becomes active, so a due card was closed the moment
+      // the app woke: unlocking, locking, returning from another app.
       if #available(iOS 16.2, *) {
-        var live = false
         for activity in Activity<BreathActivityAttributes>.activities {
-          if activity.content.state.endsAt > Date() && !activity.content.state.logged {
-            live = true
-          } else {
-            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+          switch activity.activityState {
+          case .ended, .dismissed:
+            continue
+          default:
+            if !activity.content.state.logged { return true }
           }
         }
-        return live
       }
       return false
     }
+
 
     // Book the next logging card. It counts down to a reminder `windowSeconds`
     // away and appears `leadSeconds` before it, replacing any card already up

@@ -19,7 +19,9 @@ const NATIVE = Platform.OS !== "web";
 // One full sine cycle as interpolation stops, shifted by `lag` (0..1 of a
 // cycle). The loop value runs 0 → 1 and the last stop equals the first, so the
 // loop restarts without a jump.
-const STOPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+// 33 stops keep each sine smooth (an 8-segment polyline shows slope kinks).
+const N = 32;
+export const STOPS = Array.from({ length: N + 1 }, (_, i) => i / N);
 function sineStops(lag: number, amplitude: number): number[] {
   return STOPS.map((t) => Math.sin(2 * Math.PI * (t - lag)) * amplitude);
 }
