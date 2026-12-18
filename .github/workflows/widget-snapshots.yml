@@ -1,0 +1,51 @@
+name: Widget snapshots
+
+# Compiles the widget's SwiftUI sources with tools/widget-snapshots and renders
+# every size, state and colour scheme to PNG in an iOS Simulator. The pictures
+# are kept as the "widget-snapshots" artifact, for design review.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/app-store-release-prep-fv29nf
+    paths:
+      - "frontend/targets/widget/**"
+      - "frontend/tools/widget-snapshots/**"
+      - ".github/workflows/widget-snapshots.yml"
+
+concurrency:
+  group: widget-snapshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile the snapshot tool with the widget sources
+        run: |
+          xcodebuild -version
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -D WIDGET_SNAPSHOT \
+            -target arm64-apple-ios18.0-simulator \
+            targets/widget/_shared/*.swift targets/widget/index.swift targets/widget/controls.swift \
+            tools/widget-snapshots/Snapshots.swift \
+            -o "$RUNNER_TEMP/snapshots"
+
+      - name: Render in a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID"
+          mkdir -p "$RUNNER_TEMP/shots"
+          xcrun simctl spawn "$UDID" "$RUNNER_TEMP/snapshots" "$RUNNER_TEMP/shots"
+          ls -la "$RUNNER_TEMP/shots"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget-snapshots
+          path: ${{ runner.temp }}/shots

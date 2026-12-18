@@ -52,8 +52,8 @@ public class LiveActivityModule: Module {
       return false
     }
 
-    // Open a logging window that counts down for `windowSeconds`. Ends any
-    // window already open first. Returns whether one is now running.
+    // Open a logging window that counts down for `windowSeconds`, replacing any
+    // window already open. Returns whether one is now running.
     //
     // The failure that matters: ActivityKit only allows Activity.request() while
     // the app is in the FOREGROUND, and throws .visibility otherwise. This used
@@ -66,22 +66,32 @@ public class LiveActivityModule: Module {
         NSLog("[LiveActivity] not started — Live Activities are off for this app in iOS Settings")
         return false
       }
-      for activity in Activity<BreathActivityAttributes>.activities {
-        Task { await activity.end(nil, dismissalPolicy: .immediate) }
-      }
       let ends = Date().addingTimeInterval(max(30, windowSeconds))
       let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
       let content = ActivityContent(state: state, staleDate: ends)
+      // Ask for the new card BEFORE closing the old one. In the background the
+      // request is refused, and closing first used to leave no card at all
+      // after a log from a notification button. Then the old card is moved to
+      // the new countdown instead — updating is allowed in the background.
+      let old = Activity<BreathActivityAttributes>.activities
       do {
-        _ = try Activity.request(
+        let fresh = try Activity.request(
           attributes: BreathActivityAttributes(title: "Breath check"),
           content: content,
           pushType: nil
         )
+        for activity in old where activity.id != fresh.id {
+          Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
         return true
       } catch {
         NSLog("[LiveActivity] start failed: \(error.localizedDescription)")
-        return false
+        guard let keep = old.first else { return false }
+        Task {
+          await keep.update(content)
+          for activity in old.dropFirst() { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
+        return true
       }
     }
 

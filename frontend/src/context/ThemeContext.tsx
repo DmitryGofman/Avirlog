@@ -3,6 +3,7 @@ import { buildCustomPalette, customDark } from "@/src/lib/customTheme";
 import { useCustomTheme } from "@/src/lib/customThemeStore";
 import { papers, paperNames, PaperName, Palette } from "@/src/theme/theme";
 import { setWatchTheme } from "@/src/lib/watchBridge";
+import { setWidgetPaper } from "@/src/lib/widgetBridge";
 import { storage } from "@/src/utils/storage";
 
 // A built-in paper, or the user's own "Custom" colours.
@@ -35,12 +36,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [themeName, select] = useState<ThemeName>("Prism");
   const custom = useCustomTheme();
   const [logStyle, selectStyle] = useState<LogStyle>("prism");
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    storage.getItem<string>(key, "").then((saved) => {
-      const match = paperNames.find((name) => name === saved);
-      if (match) select(match);
-      else if (saved === "Custom") select("Custom");
-    });
+    storage
+      .getItem<string>(key, "")
+      .then((saved) => {
+        const match = paperNames.find((name) => name === saved);
+        if (match) select(match);
+        else if (saved === "Custom") select("Custom");
+      })
+      .catch(() => {})
+      .finally(() => setLoaded(true));
     storage.getItem<string>(styleKey, "").then((saved) => {
       if (saved === "banners") selectStyle("banners");
     });
@@ -56,6 +62,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const isCustom = themeName === "Custom";
   const paperName: PaperName = isCustom ? "Prism" : themeName;
   const colors = useMemo(() => (isCustom ? buildCustomPalette(custom) : papers[paperName]), [isCustom, custom, paperName]);
+  // The home-screen widget and Live Activity take the same paper (Prism while
+  // Custom is chosen). Wait for the saved choice, so the widget is not
+  // repainted in the default first. The widget never swaps to Midnight by
+  // itself: the app has no such switch.
+  useEffect(() => {
+    if (loaded) setWidgetPaper(paperName, false);
+  }, [paperName, loaded]);
   // The watch shows the lenses in the same colours.
   useEffect(() => {
     setWatchTheme({ left: colors.stateLeft, both: colors.stateBoth, right: colors.stateRight });

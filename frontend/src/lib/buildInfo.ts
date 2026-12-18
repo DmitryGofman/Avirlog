@@ -8,11 +8,11 @@
 import Constants from "expo-constants";
 
 // Bump this with each shipped batch, and note what it contains.
-export const CODE_REVISION = "r14";
+export const CODE_REVISION = "r20";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "Control Center + Lock Screen buttons (Left / Both / Right, Breath check)";
+  "Frost and ember, watch app, new Insights, sky readout; with r19's lasting Live Activity";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {

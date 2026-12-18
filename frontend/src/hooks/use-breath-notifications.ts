@@ -17,6 +17,7 @@ import {
   actionToState,
   afterLog,
   clearBreathPrompts,
+  keepsCard,
   configureNotifications,
   ensureLiveWindow,
   ensureReminderArmed,
@@ -24,7 +25,7 @@ import {
   ReminderConfig,
   reminderStyle,
 } from "@/src/lib/notifications";
-import { importWidgetLogs } from "@/src/lib/widgetBridge";
+import { importWidgetLogs, refreshWidgetSummary } from "@/src/lib/widgetBridge";
 import { STATE_META } from "@/src/theme/theme";
 
 // Notification responses already acted on in this process (see handle()).
@@ -71,9 +72,10 @@ export function useBreathNotifications() {
         try {
           await createBreathLog(state, key, blend?.right);
           const cfg = await getReminderConfig();
-          // Close the Live Activity window, clear the delivered reminder and
-          // restart the cadence from this log; then post the confirmation on
-          // top (order matters — the clear would otherwise take it down too).
+          // Clear the delivered reminder and restart the cadence from this log
+          // (the card is rolled over, not closed, when the style keeps one);
+          // then post the confirmation on top (order matters — the clear would
+          // otherwise take it down too).
           await afterLog(cfg).catch(() => {});
           await presentLogConfirmation(state, reminderStyle(cfg));
           showToast(`Logged · ${STATE_META[state].label}`);
@@ -83,8 +85,7 @@ export function useBreathNotifications() {
       } else if (actionId === Notifications.DEFAULT_ACTION_IDENTIFIER) {
         // The notification itself was tapped — land on the Log screen. Clearing
         // it here means the reminder is gone by the time you log in the app.
-        // Opening the app is not a log, so the cadence is left as booked.
-        await clearBreathPrompts();
+        await clearBreathPrompts({ keepCard: keepsCard(await getReminderConfig()) });
         router.navigate("/(tabs)/log");
       }
     };
@@ -100,7 +101,12 @@ export function useBreathNotifications() {
       // finish BEFORE the window check below: run side by side, the clear could
       // land after a fresh Live Activity window opened and close it again.
       const imported = await importWidgetLogs().catch(() => 0);
-      if (imported > 0) await clearBreathPrompts().catch(() => {});
+      const armed = await getReminderConfig().catch(() => null);
+      // A widget log has already rolled the card over; leave it up.
+      if (imported > 0) await clearBreathPrompts({ keepCard: keepsCard(armed) }).catch(() => {});
+      // An import refreshes the widget's summary itself; otherwise do it here,
+      // so the widget catches up with logs synced or made elsewhere.
+      else refreshWidgetSummary().catch(() => {});
       await getReminderConfig().then(async (cfg) => {
         if (!cfg?.reminder_enabled) return;
         // In order: the batch must be booked before the Live Activity window

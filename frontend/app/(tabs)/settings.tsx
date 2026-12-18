@@ -757,7 +757,7 @@ export default function SettingsScreen() {
           )}
           <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
             {!settings || !settings.advanced_logging
-              ? "Off keeps the one-tap Left / Right / Both buttons. The two advanced forms record how open each nostril is instead of just which side leads."
+              ? "Off keeps the one-tap Left / Right / Both. The two advanced forms record how open each nostril is instead of just which side leads."
               : settings.advanced_style === "pad"
                 ? "The breath pad: one thumb on a two-axis field. Left–right sets the balance between nostrils, up–down how open your nose is overall — so a congested morning can be logged as, say, 30% left / 40% right. Reminders and widgets use preset percentages."
                 : "The blend control records the balance between the nostrils (e.g. 70% right / 30% left) — a slider, or on Living Banners the two flags unrolling down the pole. Reminders and widgets use preset percentages."}
@@ -1023,8 +1023,8 @@ export default function SettingsScreen() {
                 {settings.reminder_style === "banner"
                   ? "Only the notification — it buzzes, and holding it reveals the log buttons. No Live Activity or Dynamic Island."
                   : settings.reminder_style === "live"
-                    ? "Only the Live Activity — a silent countdown card on the Lock Screen and in the Dynamic Island, with the log buttons on it. It stays up between reminders as the standing prompt (nothing buzzes, so check it yourself), and returns after a log the next time you open the app."
-                    : "Both — the notification buzzes when the time comes, and the Live Activity countdown appears for the last 20 minutes before it. Logging closes the card until the next reminder nears."}
+                    ? "Only the Live Activity — a countdown card on the Lock Screen and in the Dynamic Island, with the log buttons on it. It is silent: iOS never buzzes for a Live Activity, so choose Both to feel each reminder."
+                    : "Both — the Live Activity counts down on the Lock Screen and in the Dynamic Island, and the notification buzzes when it is due. Log on the card or the widget and it shows Logged, then starts the next countdown."}
               </Text>
 
               {/* Sleep time — no reminders inside this window */}

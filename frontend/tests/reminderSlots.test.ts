@@ -7,9 +7,6 @@ import { test } from "node:test";
 
 import {
   inQuiet,
-  LIVE_LEAD_SECONDS,
-  LIVE_WINDOW_SECONDS,
-  liveWindowSeconds,
   nextUpcoming,
   reminderSlots,
   type SlotConfig,
@@ -119,17 +116,6 @@ test("no slot ever lands inside sleep hours, at every interval the app offers", 
       prev = s;
     }
   }
-});
-
-test("Live Activity window: banner never, live always, both only near the due time", () => {
-  assert.equal(liveWindowSeconds("banner", 600), 0);
-  assert.equal(liveWindowSeconds("live", 3600), 3600);
-  assert.equal(liveWindowSeconds("live", 12 * 3600), LIVE_WINDOW_SECONDS);
-  assert.equal(liveWindowSeconds("both", 3600), 0);
-  assert.equal(liveWindowSeconds("both", LIVE_LEAD_SECONDS), LIVE_LEAD_SECONDS);
-  assert.equal(liveWindowSeconds("both", 300), 300);
-  assert.equal(liveWindowSeconds("live", 0), 0);
-  assert.equal(liveWindowSeconds("both", -5), 0);
 });
 
 test("the next due time is the soonest booked slot still ahead", () => {

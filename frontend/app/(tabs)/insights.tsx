@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.lg,
   },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 17, marginBottom: spacing.xs },
+  emptyTitle: { fontFamily: fonts.bold, fontSize: 17, marginBottom: spacing.xs },
   muted: { fontFamily: fonts.regular, fontSize: 14, textAlign: "center" },
   retry: { fontFamily: fonts.medium, fontSize: 14, marginTop: spacing.sm },
   card: {
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     marginBottom: spacing.md,
   },
-  cardTitle: { fontFamily: fonts.display, fontSize: 15, marginBottom: spacing.md },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: 15, marginBottom: spacing.md },
   chartRow: { flexDirection: "row", gap: spacing.sm },
   chartCol: { flex: 1, alignItems: "center" },
   chartColBarArea: { height: 76, justifyContent: "flex-end", width: "100%", alignItems: "center" },

@@ -1,5 +1,7 @@
 // AvirLog breath widget: tap the side that is open now. Two nostril pads (Left / Right) and a slim Both bar, in the classic AvirLog palette.
 // The chart button turns medium and larger sizes to the history of the last 7 days.
+// The table button shows every saved log as a table: date, time and side, newest first.
+// 2 hours after the last log the header says "Time to check", as the AvirLog app's own widget does.
 const P = (light, dark) => ({ light, dark });
 const PAPER = P("#F7F7F5", "#1C1C1C"), INK = P("#1C1C1C", "#F7F7F5"), GRAY = P("#1C1C1CB3", "#F7F7F5B3"), MUTED = P("#1C1C1C9E", "#F7F7F58C");
 const PAD_INK = "#1C1C1C";
@@ -8,7 +10,8 @@ const SIDES = {
   B: { name: "Both", nadi: "Sushumna", fill: "#A3A3A3" },
   R: { name: "Right", nadi: "Pingala", fill: "#C49382" },
 };
-const KEEP_DAYS = 40, PER_DAY = 60;
+const KEEP_DAYS = 40, PER_DAY = 60, TABLE_MAX = 40;
+const CHECK_AFTER = 2 * 3600000;
 
 // from start.js, as they are
 const DAY = 86400000;
@@ -46,9 +49,12 @@ function lastLog(ctx) {
   const list = ctx.state.log[keys[keys.length - 1]];
   return list[list.length - 1];
 }
+// Every saved log, newest first.
+const allLogs = ctx => Object.keys(ctx.state.log).sort().flatMap(k => ctx.state.log[k]).sort((a, b) => b[1] - a[1]);
 const clock = (ctx, ms) => formatOf(ctx.locale, ctx.units.hours === 12
   ? { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ctx.timeZone }
   : { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ctx.timeZone }).format(new Date(ms));
+const dateOf = (ctx, ms) => formatOf(ctx.locale, { weekday: "short", day: "numeric", month: "short", timeZone: ctx.timeZone }).format(new Date(ms));
 function when(ctx, ms) {
   const d = dayOf(ms, ctx.timeZone) - dayOf(ctx.now, ctx.timeZone);
   if (d === 0) return clock(ctx, ms);
@@ -98,7 +104,10 @@ const bar = (side, n, h, o = {}) => logButton(side, HStack({ spacing: 8, maxWidt
   Text(String(n), { font: 15, weight: "bold", color: PAD_INK, contentTransition: "numericText" })));
 const iconButton = (icon, label, action, args, hidden = false) => Button({ action, args, hidden },
   Icon(icon, { label, font: 17, color: GRAY, width: 32, height: 32 }));
-const tools = list => HStack({ spacing: 8 }, iconButton("chart-bar", "Breath history", "view", { to: "stats" }), iconButton("arrow-bend-up-left", "Undo last log", "undo", undefined, !list.length));
+const tools = list => HStack({ spacing: 8 },
+  iconButton("table", "Log table", "view", { to: "table" }),
+  iconButton("chart-bar", "Breath history", "view", { to: "stats" }),
+  iconButton("arrow-bend-up-left", "Undo last log", "undo", undefined, !list.length));
 function beads(ctx, list, w) {
   const size = 20, max = Math.max(1, Math.floor((w + 6) / (size + 6))), shown = list.slice(-max);
   return HStack({ spacing: 6, ...LEFT }, Array.from({ length: max }, (_, i) => {
@@ -116,6 +125,31 @@ const rows = (items, w, labelW) => VStack({ spacing: 6, ...LEFT }, items.map(it 
   t(it.label, 13, it.strong ? "semibold" : "regular", { width: labelW, frameAlign: "leading", color: it.strong ? INK : GRAY }),
   splitBar(tally(it.list), w - labelW - 44, 10, it.label),
   t(String(it.list.length), 13, "regular", { width: 20, frameAlign: "trailing", color: GRAY, monospacedDigit: true }))));
+
+// The log table: 1 row per log, newest first. The host turns the pages.
+function table(ctx, base) {
+  const logs = allLogs(ctx), shown = logs.slice(0, TABLE_MAX);
+  const close = iconButton("x", "Back to logging", "view", { to: "log" });
+  if (!logs.length) return VStack({ ...base, align: "leading", spacing: 8 },
+    HStack({ spacing: 8, height: 32 }, t("Log table", 17, "semibold", LEFT), close),
+    VStack({ spacing: 8, ...FULL }, Icon("table", { font: 28, style: "duotone", color: INK, fill: "#95A599" }), second("Each tap is saved here with its time", 15, { lineLimit: 2, textAlign: "center" })));
+  const avail = ctx.height - 72, n = Math.min(12, Math.max(2, Math.floor(avail / 36))), h = avail / n, twoLines = h >= 44;
+  const dot = s => Circle({ fill: SIDES[s].fill, width: 12, height: 12 });
+  const row = ([s, ms]) => twoLines
+    ? VStack({ align: "leading", spacing: 2, height: h, ...LEFT },
+        HStack({ spacing: 8 }, dot(s), t(SIDES[s].name, 15, "semibold", LEFT)),
+        second(dateOf(ctx, ms) + " · " + clock(ctx, ms), 13, LEFT))
+    : HStack({ spacing: 8, height: h, ...LEFT },
+        second(dateOf(ctx, ms), 15, { width: 112, frameAlign: "leading" }),
+        t(clock(ctx, ms), 15, "regular", { width: 72, frameAlign: "leading", monospacedDigit: true }),
+        dot(s), t(SIDES[s].name, 15, "semibold", LEFT));
+  return ZStack({ ...base, align: "topTrailing" },
+    List({ id: "logtable", spacing: 0 },
+      Header({ height: 32, padding: { trailing: 32 } },
+        Text(count(logs.length, "log"), { font: 17, weight: "semibold", color: INK, lineLimit: 1, minScale: 0.8, maxWidth: "infinity", frameAlign: "leading" })),
+      shown.map(row)),
+    HStack({ height: 32 }, close));
+}
 
 function stats(ctx, base) {
   const f = ctx.family, w = ctx.width - 40, colW = f === "extraWide" ? (w - 32) / 2 : w;
@@ -147,7 +181,10 @@ widget = {
   layout: 2,
   initialState: { log: {} },
   refreshMinutes: 720,
-  timeline(ctx) { return midnights(ctx.now); },
+  timeline(ctx) {
+    const last = lastLog(ctx), check = last ? last[1] + CHECK_AFTER : 0;
+    return midnights(ctx.now).concat(check > ctx.now ? [{ at: check + 1000, state: {} }] : []).sort((a, b) => a.at - b.at);
+  },
   actions: {
     log(ctx, args) {
       const side = SIDES[args?.side] ? args.side : "B", key = dayKey(ctx.now, ctx.timeZone);
@@ -160,23 +197,27 @@ widget = {
       const key = dayKey(ctx.now, ctx.timeZone), list = ctx.state.log[key];
       if (list && list.length) ctx.state.log[key] = list.slice(0, -1);
     },
-    view(ctx, args) { ctx.state.view = { ...(ctx.state.view ?? {}), [ctx.family]: args?.to === "stats" ? "stats" : "log" }; },
+    view(ctx, args) { const to = args?.to === "stats" || args?.to === "table" ? args.to : "log"; ctx.state.view = { ...(ctx.state.view ?? {}), [ctx.family]: to }; },
   },
   leftOut: { small: ["undo", "view"] },
   render(ctx) {
     const f = ctx.family, list = todays(ctx), n = tally(list), last = lastLog(ctx), w = ctx.width - 40;
     const base = { ...root, design: "rounded", tint: "#95A599" };
     if (f !== "small" && viewOf(ctx) === "stats") return stats(ctx, base);
+    if (f !== "small" && viewOf(ctx) === "table") return table(ctx, base);
     const side = last ? SIDES[last[0]].name : "First log";
     const meta = last ? when(ctx, last[1]) : "Which side is open?";
+    // 2 hours with no log: the header line asks for a new check, in ink and semibold.
+    const due = !!last && ctx.now - last[1] >= CHECK_AFTER;
+    const cue = (s, font, o = {}) => due ? t(s, font, "semibold", o) : second(s, font, o);
 
     if (f === "small") {
       const d = last ? dayOf(last[1], ctx.timeZone) - dayOf(ctx.now, ctx.timeZone) : 0;
       const label = !last ? "Breath" : "Breath · " + (d === 0 ? clock(ctx, last[1]) : d === -1 ? "yesterday" : formatOf(ctx.locale, { weekday: "short", timeZone: ctx.timeZone }).format(new Date(last[1])));
       const key = s => logButton(s, Text(SIDES[s].name, { font: 15, weight: "semibold", color: PAD_INK, lineLimit: 1, maxWidth: "infinity", height: s === "B" ? 32 : 40, background: SIDES[s].fill, cornerRadius: 12 }));
       return VStack({ ...base, align: "leading", spacing: 0 },
-        second(label, 15, { minScale: 0.7, ...LEFT }),
-        t(side, 17, "semibold", { accentable: true, ...LEFT }),
+        cue(due ? "Time to check" : label, 15, { minScale: 0.7, ...LEFT }),
+        t(side, 17, "bold", { accentable: true, ...LEFT }),
         Spacer({ minLength: 8 }),
         VStack({ spacing: 8, margin: { horizontal: -4, bottom: -4 } },
           HStack({ spacing: 8 }, key("L"), key("R")),
@@ -186,7 +227,7 @@ widget = {
     if (f === "medium") return VStack({ ...base, align: "leading", spacing: 8 },
       HStack({ align: "top", spacing: 8, height: 44 },
         VStack({ align: "leading", spacing: 0, ...LEFT },
-          second(last ? "Last breath · " + meta : "Breath", 15, { minScale: 0.8, ...LEFT }),
+          cue(!last ? "Breath" : due ? "Time to check" : "Last · " + meta, 15, { minScale: 0.8, ...LEFT }),
           t(side, 20, "bold", { accentable: true, ...LEFT })),
         tools(list)),
       HStack({ spacing: 8, maxHeight: "infinity", margin: { horizontal: -4, bottom: -4 } },
@@ -194,7 +235,7 @@ widget = {
 
     const head = HStack({ align: "top", spacing: 8 },
       VStack({ align: "leading", spacing: 2, ...LEFT },
-        second(last ? "Last breath" : "Breath", 15),
+        cue(!last ? "Breath" : due ? "Time to check" : "Last breath", 15),
         t(side, 34, "bold", { contentTransition: "numericText", accentable: true, ...LEFT }),
         last && dayOf(last[1], ctx.timeZone) === dayOf(ctx.now, ctx.timeZone)
           ? HStack({ spacing: 4, ...LEFT }, second(meta + " ·", 15, { fixedSize: true }), Text({ date: last[1], style: "relative", font: 15, color: GRAY, lineLimit: 1 }))
