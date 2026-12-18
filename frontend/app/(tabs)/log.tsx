@@ -32,6 +32,7 @@ export default function QuickLogScreen() {
   const sky = useSkyPalette();
   const prefs = useDevicePrefs();
   const fx = useRef<IceFireEffectHandle>(null);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const [tip, setTip] = useState<{ state: NostrilState; text: string } | null>(null);
   const tipFade = useRef(new RNAnimated.Value(0)).current;
   const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -116,10 +117,23 @@ export default function QuickLogScreen() {
     // Breath-pad logs carry how open each nostril is, on top of the balance.
     sides?: { left_open: number; right_open: number },
   ) => {
-    if (creating) return;
-    setCreating(state);
-
+    // The effect answers the tap at once, and switches at once on the next
+    // tap: it does not wait for the save.
+    fx.current?.trigger(state);
     hapticPress();
+    // Quick taps are each a log. They are saved one after another, in order,
+    // not dropped while an earlier one is still being written.
+    const turn = saveQueue.current.then(() => saveLog(state, blend, sides));
+    saveQueue.current = turn.catch(() => {});
+    return turn;
+  };
+
+  const saveLog = async (
+    state: NostrilState,
+    blend?: number,
+    sides?: { left_open: number; right_open: number },
+  ) => {
+    setCreating(state);
     try {
       const log = await api<BreathLog>("/logs", {
         method: "POST",
@@ -135,8 +149,6 @@ export default function QuickLogScreen() {
       });
       // The confirming beat — the log is on disk, not just requested.
       hapticLogged();
-      // Frost for left, embers for right, a soft white for both.
-      fx.current?.trigger(state);
       // Take down the reminder you just answered — the Live Activity window AND
       // the notification still sitting in Notification Centre — and restart the
       // reminder cadence from this log, so the next one is a full interval away
@@ -240,7 +252,7 @@ export default function QuickLogScreen() {
           ) : advanced ? (
             <BannerBlend disabled={!!creating} onLog={(r) => logState(blendToState(r), r)} />
           ) : (
-            <BannerButtons disabled={!!creating} onLog={logState} />
+            <BannerButtons disabled={false} onLog={logState} />
           )}
         </View>
         <View style={{ minHeight: 50, justifyContent: "center" }} pointerEvents="none">
@@ -323,7 +335,7 @@ export default function QuickLogScreen() {
             <View
               style={{ flexGrow: 1, flexBasis: advanced ? 200 : 204, maxHeight: 540, marginHorizontal: 20 }}
             >
-              <Prism labels disabled={!!creating} onLog={logState} />
+              <Prism labels disabled={false} onLog={logState} />
             </View>
             {advanced && (
               <SliderBlend disabled={!!creating} onLog={(right) => logState(blendToState(right), right)} />
