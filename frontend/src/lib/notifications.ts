@@ -22,8 +22,10 @@ import {
   clearWidgetDue,
   getWidgetDue,
   setWidgetDue,
+  setWidgetLiveLead,
   setWidgetReminderConfig,
 } from "@/src/lib/widgetBridge";
+import { getDevicePrefs } from "@/src/lib/devicePrefs";
 import { nextUpcoming, reminderSlots } from "@/src/lib/reminderSlots";
 import { NostrilState, STATE_META } from "@/src/theme/theme";
 
@@ -34,11 +36,10 @@ import { NostrilState, STATE_META } from "@/src/theme/theme";
 // reminder time.
 const LIVE_WINDOW_SECONDS = 8 * 3600;
 
-// "both" and "live" keep the card up for the whole interval. "both" used to
-// open it only for the last 20 minutes, but iOS refuses to start a Live
-// Activity from the background, so it appeared only if you happened to open
-// the app inside that stretch. Now a log shows "Logged ✓" on the card and rolls
-// it over to the next countdown (openBreathWindow in SharedLogging.swift).
+// With "both" and "live", a log closes the card and the next one is BOOKED: on
+// iOS 26 the system starts it by itself a few minutes before the next reminder
+// (Settings → Show the card), app open or not. Before iOS 26 a card cannot be
+// started later, so there it opens at once and counts down the whole interval.
 
 // When the armed reminder is due, in epoch ms. Kept because a Live Activity can
 // only be started with the app in the foreground: when the background attempt
@@ -239,8 +240,7 @@ export async function scheduleNextReminder(cfg: ReminderConfig): Promise<void> {
   if (Platform.OS === "web" || !cfg.reminder_enabled) return;
   await configureNotifications();
   const style = reminderStyle(cfg);
-  // The card is replaced, not closed, below — see clearBreathPrompts.
-  await cancelReminders({ keepCard: style !== "banner" });
+  await cancelReminders();
   // Let the widget extension re-book the same way after a widget / Live
   // Activity log, when this JS isn't running.
   setWidgetReminderConfig(cfg);
@@ -265,8 +265,19 @@ export async function scheduleNextReminder(cfg: ReminderConfig): Promise<void> {
   // re-arm path is a notification quick-log, which never foregrounds the app.
   // ensureLiveWindow() below is the recovery.
   //
-  // "both" and "live" keep the card up for the whole interval.
-  if (style !== "banner") startBreathWindow(Math.min(delay, LIVE_WINDOW_SECONDS));
+  // "both" and "live": book the card for the next reminder. It appears the
+  // chosen number of minutes before it is due.
+  const lead = await liveLeadSeconds();
+  if (style !== "banner") startBreathWindow(Math.min(delay, LIVE_WINDOW_SECONDS), lead);
+}
+
+// How long before a reminder the card appears (Settings → Show the card).
+// Mirrored to the App Group, so a log on the widget or the card books the next
+// one the same way.
+async function liveLeadSeconds(): Promise<number> {
+  const lead = (await getDevicePrefs()).live_lead_minutes * 60;
+  setWidgetLiveLead(lead);
+  return lead;
 }
 
 // When the next reminder is actually due, in epoch ms (0 = unknown).
@@ -308,15 +319,15 @@ export async function ensureLiveWindow(cfg: ReminderConfig): Promise<void> {
   // Under half a minute left: the reminder is about to fire anyway, so a window
   // now would be stale almost as soon as it appeared.
   if (secondsLeft < 30) return;
-  startBreathWindow(Math.min(secondsLeft, LIVE_WINDOW_SECONDS));
+  startBreathWindow(Math.min(secondsLeft, LIVE_WINDOW_SECONDS), await liveLeadSeconds());
 }
 
 // Everything that follows a log, wherever it was made: take down the prompt
-// that asked, then restart the cadence from now. The card is kept when the
-// style wants one: re-booking rolls it over to the next countdown.
+// that asked, card included, then restart the cadence from now. Re-booking
+// books the next card to appear shortly before the next reminder.
 export async function afterLog(cfg: ReminderConfig | null): Promise<void> {
   if (Platform.OS === "web") return;
-  await clearBreathPrompts({ keepCard: keepsCard(cfg) });
+  await clearBreathPrompts();
   if (cfg?.reminder_enabled) await scheduleNextReminder(cfg);
 }
 
@@ -374,9 +385,9 @@ export async function presentLogConfirmation(
 // after EVERY log, wherever it came from — before this, logging inside the app
 // left the reminder you tapped still sitting on the Lock Screen.
 //
-// With `keepCard` (the "Both" and "Live only" styles) the Live Activity is left
-// up: scheduleNextReminder rolls it over to the next countdown, which from the
-// background is only possible while a card still exists to move.
+// With `keepCard` the Live Activity is left alone: used when the app is only
+// being opened, or a widget log has already booked the next card natively, so
+// that clearing does not take a waiting card down with it.
 export async function clearBreathPrompts(opts?: { keepCard?: boolean }): Promise<void> {
   if (Platform.OS === "web") return;
   if (!opts?.keepCard) endBreathWindow();

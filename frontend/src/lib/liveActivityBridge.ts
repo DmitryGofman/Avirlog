@@ -8,7 +8,7 @@ import { Platform } from "react-native";
 interface LiveActivityModule {
   isSupported(): boolean;
   isRunning(): boolean;
-  startWindow(windowSeconds: number): boolean;
+  startWindow(windowSeconds: number, leadSeconds: number): boolean;
   endAll(): void;
 }
 
@@ -34,13 +34,15 @@ export function liveActivityRunning(): boolean {
   }
 }
 
-// Open a timed logging window (the countdown Live Activity + Dynamic Island).
-// Returns whether one is now running — false when ActivityKit refused, which it
-// does for any attempt made while the app is in the background.
-export function startBreathWindow(windowSeconds: number): boolean {
+// Book the next logging card (the countdown Live Activity + Dynamic Island).
+// It counts down to a reminder `windowSeconds` away and appears `leadSeconds`
+// before it; any card already up is closed. Returns whether one is now up or
+// booked — false when ActivityKit refused, which it does for any attempt made
+// while the app is in the background.
+export function startBreathWindow(windowSeconds: number, leadSeconds: number): boolean {
   if (Platform.OS !== "ios" || !LA) return false;
   try {
-    return LA.startWindow(windowSeconds);
+    return LA.startWindow(windowSeconds, leadSeconds);
   } catch {
     // a missing/denied Live Activity should never break logging
     return false;

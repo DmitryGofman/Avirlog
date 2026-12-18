@@ -27,6 +27,8 @@ export interface DevicePrefs {
   // Log screen: a small moon with its phase name, and sunrise / sunset times.
   home_moon: boolean;
   home_sun: boolean;
+  // How many minutes before a reminder the Live Activity card appears.
+  live_lead_minutes: 0 | 2 | 5 | 10;
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -40,6 +42,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   lunar_panel: false,
   home_moon: true,
   home_sun: true,
+  live_lead_minutes: 5,
 };
 
 const KEY = "avirlog_device_prefs";

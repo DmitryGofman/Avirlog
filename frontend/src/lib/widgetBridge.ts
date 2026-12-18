@@ -98,6 +98,13 @@ export function setWidgetPaper(paper: string, midnightInDark: boolean): void {
   M.reloadWidget();
 }
 
+// How long before a reminder the countdown card appears, for logs made on the
+// widget or the card itself, which book the next card natively.
+export function setWidgetLiveLead(seconds: number): void {
+  if (!M) return;
+  M.setNumber("liveLead", seconds);
+}
+
 // Widget and Live Activity buttons can't fire a haptic directly — their App
 // Intent runs in the extension process, where UIFeedbackGenerator is inert. The
 // intent posts a brief local notification instead, whose alert sound carries

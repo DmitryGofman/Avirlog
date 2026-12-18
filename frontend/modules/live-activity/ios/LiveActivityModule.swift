@@ -52,15 +52,18 @@ public class LiveActivityModule: Module {
       return false
     }
 
-    // Open a logging window that counts down for `windowSeconds`, replacing any
-    // window already open. Returns whether one is now running.
+    // Book the next logging card. It counts down to a reminder `windowSeconds`
+    // away and appears `leadSeconds` before it, replacing any card already up
+    // or booked. iOS 26 starts it at that time by itself, even with the app
+    // closed; before iOS 26 it can only open at once. Returns whether a card
+    // is now up or booked.
     //
-    // The failure that matters: ActivityKit only allows Activity.request() while
-    // the app is in the FOREGROUND, and throws .visibility otherwise. This used
-    // to be `try?`, which discarded the error — so a window that never opened
-    // was indistinguishable from one that did. Now the reason is logged and the
-    // result is returned, and the caller retries on next foreground.
-    Function("startWindow") { (windowSeconds: Double) -> Bool in
+    // ActivityKit only allows Activity.request() while the app is in the
+    // FOREGROUND (or from a LiveActivityIntent), and throws otherwise. Then
+    // nothing is booked, the reason is logged, and the app books the card the
+    // next time it is opened. The old card is closed either way: a log should
+    // take the card down, not leave it counting.
+    Function("startWindow") { (windowSeconds: Double, leadSeconds: Double) -> Bool in
       guard #available(iOS 16.2, *) else { return false }
       guard ActivityAuthorizationInfo().areActivitiesEnabled else {
         NSLog("[LiveActivity] not started — Live Activities are off for this app in iOS Settings")
@@ -69,30 +72,36 @@ public class LiveActivityModule: Module {
       let ends = Date().addingTimeInterval(max(30, windowSeconds))
       let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
       let content = ActivityContent(state: state, staleDate: ends)
-      // Ask for the new card BEFORE closing the old one. In the background the
-      // request is refused, and closing first used to leave no card at all
-      // after a log from a notification button. Then the old card is moved to
-      // the new countdown instead — updating is allowed in the background.
+      let attributes = BreathActivityAttributes(title: "Breath check")
+      let start = ends.addingTimeInterval(-max(0, leadSeconds))
       let old = Activity<BreathActivityAttributes>.activities
+      var booked = false
+      var freshId: String? = nil
       do {
-        let fresh = try Activity.request(
-          attributes: BreathActivityAttributes(title: "Breath check"),
-          content: content,
-          pushType: nil
-        )
-        for activity in old where activity.id != fresh.id {
-          Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        if start.timeIntervalSinceNow > 15, #available(iOS 26.0, *) {
+          freshId = try Activity.request(
+            attributes: attributes,
+            content: content,
+            pushType: nil,
+            style: .standard,
+            alertConfiguration: AlertConfiguration(
+              title: "Breath check",
+              body: "Which nostril is active?",
+              sound: .default
+            ),
+            start: start
+          ).id
+        } else {
+          freshId = try Activity.request(attributes: attributes, content: content, pushType: nil).id
         }
-        return true
+        booked = true
       } catch {
         NSLog("[LiveActivity] start failed: \(error.localizedDescription)")
-        guard let keep = old.first else { return false }
-        Task {
-          await keep.update(content)
-          for activity in old.dropFirst() { await activity.end(nil, dismissalPolicy: .immediate) }
-        }
-        return true
       }
+      for activity in old where activity.id != freshId {
+        Task { await activity.end(nil, dismissalPolicy: .immediate) }
+      }
+      return booked
     }
 
     // Close any open window immediately (e.g. right after a log).
