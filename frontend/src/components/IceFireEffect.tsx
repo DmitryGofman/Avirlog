@@ -1,11 +1,11 @@
 // "Ice & Fire" press feedback for the Log screen. Left washes the screen cold
 // (blue grade, frost creeping in from the edges, falling snow). Right warms it
-// (heat glow from below, rising embers). Both simply turns the screen a soft
-// white for a moment: balanced, nothing moving. Runs ~2s, then melts back. Purely decorative: the overlay
+// (heat glow from below, rising embers). Both glows white from the left and
+// right edges, evenly, leaving the middle clear. Runs ~2s, then melts back. Purely decorative: the overlay
 // never intercepts touches.
 import { LinearGradient } from "expo-linear-gradient";
 import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Platform, StyleSheet, useWindowDimensions } from "react-native";
 
 import { NostrilState } from "@/src/theme/theme";
 
@@ -58,7 +58,7 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
       running.current?.stop();
 
       if (state === "both") {
-        // Balance: a mild, even white glow over the whole screen. No ring.
+        // Balance: white light from both sides at once. No ring.
         setMode("balance");
         master.setValue(0);
         running.current = Animated.sequence([
@@ -199,11 +199,18 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
 
       {mode === "balance" && (
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: layerOpacity }]}>
-          {/* soft even white base + a brighter band through the center */}
-          <View style={[StyleSheet.absoluteFill, styles.balanceBase]} />
+          {/* white light from the left and right edges only; the middle stays clear */}
           <LinearGradient
-            colors={["rgba(255,255,255,0.10)", "rgba(255,255,255,0.34)", "rgba(255,255,255,0.10)"]}
-            style={StyleSheet.absoluteFill}
+            colors={["rgba(255,255,255,0.85)", "rgba(255,255,255,0.28)", "transparent"]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={[styles.glowSide, styles.frostLeft]}
+          />
+          <LinearGradient
+            colors={["transparent", "rgba(255,255,255,0.28)", "rgba(255,255,255,0.85)"]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={[styles.glowSide, styles.frostRight]}
           />
         </Animated.View>
       )}
@@ -214,7 +221,7 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
 
 const styles = StyleSheet.create({
   particle: { position: "absolute", top: 0 },
-  balanceBase: { backgroundColor: "rgba(250,250,252,0.30)" },
+  glowSide: { position: "absolute", top: 0, bottom: 0, width: "30%" },
   frost: { position: "absolute", left: 0, right: 0, height: "18%" },
   frostTop: { top: 0 },
   frostBottom: { bottom: 0 },
