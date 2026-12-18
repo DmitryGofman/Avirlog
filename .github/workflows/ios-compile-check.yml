@@ -46,6 +46,10 @@ jobs:
       - name: Install pods
         run: cd ios && pod install
 
+      # No -sdk flag: it forces ONE SDK on every target, so the embedded watch
+      # app was compiled against the iPhone simulator SDK and its watchOS app
+      # icon had "no applicable content". The destination alone lets each
+      # target pick its own simulator SDK, as an EAS build does with devices.
       - name: Build for the simulator (Release, unsigned)
         run: |
           set -o pipefail
@@ -53,7 +57,6 @@ jobs:
             -workspace ios/AvirLog.xcworkspace \
             -scheme AvirLog \
             -configuration Release \
-            -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee build.log | grep -E "error:|warning: .*(targets|modules)/|\*\* BUILD" || true
