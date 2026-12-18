@@ -1,7 +1,7 @@
 // "Ice & Fire" press feedback for the Log screen. Left washes the screen cold
 // (blue grade, frost creeping in from the edges, falling snow). Right warms it
-// (heat glow from below, rising embers). Both sends one calm expanding pulse
-// from the center. Runs ~3s, then melts back. Purely decorative: the overlay
+// (heat glow from below, rising embers). Both simply turns the screen a soft
+// white for a moment: balanced, nothing moving. Runs ~2s, then melts back. Purely decorative: the overlay
 // never intercepts touches.
 import { LinearGradient } from "expo-linear-gradient";
 import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
@@ -16,7 +16,6 @@ const EMBER_COUNT = 12;
 const EFFECT_MS = 1800;
 const FADE_IN_MS = 400;
 const FADE_OUT_MS = 900;
-const PULSE_MS = 2400;
 // Overall strength of the burst layer. Kept well under 1 so logging reads as a
 // soft tint rather than a full-screen flash.
 const INTENSITY = 0.42;
@@ -50,7 +49,6 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
   const [mode, setMode] = useState<"cold" | "warm" | "balance" | null>(null);
 
   const master = useRef(new Animated.Value(0)).current; // gates the whole layer
-  const pulse = useRef(new Animated.Value(0)).current;
   const snow = useRef(makeParticles(SNOW_COUNT)).current;
   const embers = useRef(makeParticles(EMBER_COUNT)).current;
   const running = useRef<Animated.CompositeAnimation | null>(null);
@@ -60,17 +58,9 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
       running.current?.stop();
 
       if (state === "both") {
-        // Balance: a mild, even white glow washes the background while a calm
-        // ring expands from the center.
+        // Balance: a mild, even white glow over the whole screen. No ring.
         setMode("balance");
         master.setValue(0);
-        pulse.setValue(0);
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: PULSE_MS,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: USE_NATIVE,
-        }).start();
         running.current = Animated.sequence([
           Animated.timing(master, {
             toValue: 1,
@@ -94,7 +84,6 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
 
       const particles = state === "left" ? snow : embers;
       setMode(state === "left" ? "cold" : "warm");
-      pulse.setValue(0);
       master.setValue(0);
 
       for (const p of particles) {
@@ -156,7 +145,7 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
             width: p.size,
             height: p.size,
             borderRadius: p.size / 2,
-            backgroundColor: falls ? "#DCEEFF" : i % 2 ? "#FFA24A" : "#FF7A28",
+            backgroundColor: falls ? "#E4F0F8" : i % 2 ? "#E39A5C" : "#C9712F",
             opacity,
             transform: [{ translateY }, { translateX }],
           },
@@ -166,28 +155,26 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
   };
 
   const layerOpacity = master.interpolate({ inputRange: [0, 1], outputRange: [0, INTENSITY] });
-  const pulseScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 32] });
-  const pulseOpacity = pulse.interpolate({ inputRange: [0, 0.85, 1], outputRange: [0.3, 0.05, 0] });
 
   return (
     <Animated.View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {mode === "cold" && (
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: layerOpacity }]}>
           <LinearGradient
-            colors={["rgba(140,190,235,0.30)", "rgba(90,140,200,0.08)", "rgba(70,110,160,0.22)"]}
+            colors={["rgba(191,214,230,0.34)", "rgba(140,175,205,0.10)", "rgba(110,150,185,0.24)"]}
             style={StyleSheet.absoluteFill}
           />
           {/* frost creeping in from every edge */}
-          <LinearGradient colors={["rgba(190,225,255,0.35)", "transparent"]} style={[styles.frost, styles.frostTop]} />
-          <LinearGradient colors={["transparent", "rgba(190,225,255,0.35)"]} style={[styles.frost, styles.frostBottom]} />
+          <LinearGradient colors={["rgba(205,226,240,0.38)", "transparent"]} style={[styles.frost, styles.frostTop]} />
+          <LinearGradient colors={["transparent", "rgba(205,226,240,0.38)"]} style={[styles.frost, styles.frostBottom]} />
           <LinearGradient
-            colors={["rgba(190,225,255,0.28)", "transparent"]}
+            colors={["rgba(205,226,240,0.30)", "transparent"]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={[styles.frostSide, styles.frostLeft]}
           />
           <LinearGradient
-            colors={["transparent", "rgba(190,225,255,0.28)"]}
+            colors={["transparent", "rgba(205,226,240,0.30)"]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={[styles.frostSide, styles.frostRight]}
@@ -199,11 +186,11 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
       {mode === "warm" && (
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: layerOpacity }]}>
           <LinearGradient
-            colors={["rgba(255,170,80,0.12)", "rgba(255,130,60,0.06)", "rgba(255,110,30,0.32)"]}
+            colors={["rgba(214,140,80,0.12)", "rgba(200,115,55,0.07)", "rgba(181,101,47,0.36)"]}
             style={StyleSheet.absoluteFill}
           />
           <LinearGradient
-            colors={["transparent", "rgba(255,110,30,0.38)"]}
+            colors={["transparent", "rgba(196,106,44,0.42)"]}
             style={[styles.frost, styles.frostBottom, { height: "32%" }]}
           />
           {embers.map((p, i) => renderParticle(p, i, "ember"))}
@@ -215,51 +202,23 @@ export const IceFireEffect = forwardRef<IceFireEffectHandle>(function IceFireEff
           {/* soft even white base + a brighter band through the center */}
           <View style={[StyleSheet.absoluteFill, styles.balanceBase]} />
           <LinearGradient
-            colors={["transparent", "rgba(255,255,255,0.26)", "rgba(240,242,248,0.10)", "transparent"]}
+            colors={["rgba(255,255,255,0.10)", "rgba(255,255,255,0.34)", "rgba(255,255,255,0.10)"]}
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>
       )}
 
-      {/* The pulse must be gated by `master` like every other layer: at rest the
-          pulse value is 0, which the interpolation below maps to a *visible*
-          opacity, so ungated it left a small ring permanently drawn in the middle
-          of the screen. Nesting multiplies the two opacities, so it now only
-          appears while a burst is actually playing. */}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: layerOpacity }]}>
-        <Animated.View
-          style={[
-            styles.pulseRing,
-            {
-              left: width / 2 - PULSE_BASE / 2,
-              top: height / 2 - PULSE_BASE / 2,
-              opacity: pulseOpacity,
-              transform: [{ scale: pulseScale }],
-            },
-          ]}
-        />
-      </Animated.View>
     </Animated.View>
   );
 });
 
-const PULSE_BASE = 14;
-
 const styles = StyleSheet.create({
   particle: { position: "absolute", top: 0 },
-  balanceBase: { backgroundColor: "rgba(248,249,252,0.12)" },
+  balanceBase: { backgroundColor: "rgba(250,250,252,0.30)" },
   frost: { position: "absolute", left: 0, right: 0, height: "18%" },
   frostTop: { top: 0 },
   frostBottom: { bottom: 0 },
   frostSide: { position: "absolute", top: 0, bottom: 0, width: "14%" },
   frostLeft: { left: 0 },
   frostRight: { right: 0 },
-  pulseRing: {
-    position: "absolute",
-    width: PULSE_BASE,
-    height: PULSE_BASE,
-    borderRadius: PULSE_BASE / 2,
-    borderWidth: 1.5,
-    borderColor: "rgba(220,215,235,0.9)",
-  },
 });

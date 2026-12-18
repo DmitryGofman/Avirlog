@@ -8,6 +8,7 @@ import { BannerBlend } from "@/src/components/BannerBlend";
 import { BannerButtons } from "@/src/components/BannerButtons";
 import { BreathPad, BreathPadLog } from "@/src/components/BreathPad";
 import { LivingSky, useSkyPalette } from "@/src/components/LivingSky";
+import { IceFireEffect, IceFireEffectHandle } from "@/src/components/IceFireEffect";
 import { SkyBadge } from "@/src/components/SkyLine";
 import { useDevicePrefs } from "@/src/lib/devicePrefs";
 import { Prism } from "@/src/components/Prism";
@@ -30,6 +31,7 @@ export default function QuickLogScreen() {
   const { colors, logStyle } = useTheme();
   const sky = useSkyPalette();
   const prefs = useDevicePrefs();
+  const fx = useRef<IceFireEffectHandle>(null);
   const [tip, setTip] = useState<{ state: NostrilState; text: string } | null>(null);
   const tipFade = useRef(new RNAnimated.Value(0)).current;
   const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -133,6 +135,8 @@ export default function QuickLogScreen() {
       });
       // The confirming beat — the log is on disk, not just requested.
       hapticLogged();
+      // Frost for left, embers for right, a soft white for both.
+      fx.current?.trigger(state);
       // Take down the reminder you just answered — the Live Activity window AND
       // the notification still sitting in Notification Centre — and restart the
       // reminder cadence from this log, so the next one is a full interval away
@@ -147,7 +151,9 @@ export default function QuickLogScreen() {
       if (moodJournaling) {
         setGuidance(pickMessage(state));
         setActiveLog(log);
-        setSheetOpen(true);
+        // The sheet is a native Modal and would cover the burst: let the
+        // effect read first, then slide the sheet up.
+        setTimeout(() => setSheetOpen(true), 1200);
       } else if (prefs.suggest_activity) {
         // A quiet one-line tip at the bottom; it fades on its own.
         showTip(state);
@@ -270,6 +276,7 @@ export default function QuickLogScreen() {
           <Text style={[scene.text, scene.count, lit, { opacity: 0.78 }]}>{count}</Text>
           <Feather name="chevron-right" size={15} color={sky.text} style={{ opacity: 0.78 }} />
         </Pressable>
+        <IceFireEffect ref={fx} />
         {sheet}
       </View>
     );
@@ -375,6 +382,7 @@ export default function QuickLogScreen() {
           </View>
         </Pressable>
       </ScrollView>
+      <IceFireEffect ref={fx} />
       {sheet}
     </View>
   );
