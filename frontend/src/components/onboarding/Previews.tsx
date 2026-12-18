@@ -19,7 +19,7 @@ export function NotificationPreview() {
   const { colors } = useTheme();
   return (
     <View
-      style={[styles.notif, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+      style={[styles.notif, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
     >
       <View style={styles.notifHead}>
         <View style={styles.notifIcon}>
@@ -34,9 +34,9 @@ export function NotificationPreview() {
         Which nostril is active? Hold to log · Left / Both / Right
       </Text>
       <View style={styles.actions}>
-        <Action label="Left" color={colors.stateLeft} />
-        <Action label="Both" color={colors.stateBoth} />
-        <Action label="Right" color={colors.stateRight} />
+        <Action label="Left" color={colors.stateLeft} ink={colors.onStateLeft} />
+        <Action label="Both" color={colors.stateBoth} ink={colors.onStateBoth} />
+        <Action label="Right" color={colors.stateRight} ink={colors.onStateRight} />
       </View>
     </View>
   );
@@ -45,15 +45,15 @@ export function NotificationPreview() {
 export function LiveActivityPreview() {
   const { colors } = useTheme();
   return (
-    <View style={styles.la}>
+    <View style={[styles.la, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}>
       <View style={styles.laHead}>
-        <Text style={styles.laTitle}>LOG YOUR BREATH</Text>
-        <Text style={styles.laTimer}>12:04</Text>
+        <Text style={[styles.laTitle, { color: colors.onSurfaceTertiary }]}>LOG YOUR BREATH</Text>
+        <Text style={[styles.laTimer, { color: colors.onSurface }]}>12:04</Text>
       </View>
       <View style={styles.actions}>
-        <Action label="Left" color={colors.stateLeft} />
-        <Action label="Both" color={colors.stateBoth} />
-        <Action label="Right" color={colors.stateRight} />
+        <Action label="Left" color={colors.stateLeft} ink={colors.onStateLeft} />
+        <Action label="Both" color={colors.stateBoth} ink={colors.onStateBoth} />
+        <Action label="Right" color={colors.stateRight} ink={colors.onStateRight} />
       </View>
     </View>
   );
@@ -65,44 +65,44 @@ export function WidgetPreview() {
   const { colors } = useTheme();
   return (
     <View style={styles.tiles}>
-      <View style={styles.tile}>
-        <Text style={styles.tileTitle}>BREATH</Text>
+      <View style={[styles.tile, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}>
+        <Text style={[styles.tileTitle, { color: colors.onSurfaceTertiary }]}>BREATH</Text>
         <View style={styles.tilePair}>
           <View style={[styles.tileBtn, { backgroundColor: colors.stateLeft }]}>
-            <Text style={styles.tileBtnText}>Left</Text>
+            <Text style={[styles.tileBtnText, { color: colors.onStateLeft }]}>Left</Text>
           </View>
           <View style={[styles.tileBtn, { backgroundColor: colors.stateRight }]}>
-            <Text style={styles.tileBtnText}>Right</Text>
+            <Text style={[styles.tileBtnText, { color: colors.onStateRight }]}>Right</Text>
           </View>
         </View>
         <View style={[styles.tileBoth, { backgroundColor: colors.stateBoth }]}>
-          <Text style={styles.tileBothText}>Both</Text>
+          <Text style={[styles.tileBothText, { color: colors.onStateBoth }]}>Both</Text>
         </View>
       </View>
 
-      <View style={styles.lock}>
-        <Text style={styles.tileTitle}>BREATH</Text>
+      <View style={[styles.lock, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}>
+        <Text style={[styles.tileTitle, { color: colors.onSurfaceTertiary }]}>BREATH</Text>
         <View style={styles.lockRow}>
-          <View style={styles.lockBtn}>
-            <Text style={styles.lockBtnText}>L</Text>
+          <View style={[styles.lockBtn, { backgroundColor: colors.border }]}>
+            <Text style={[styles.lockBtnText, { color: colors.onSurface }]}>L</Text>
           </View>
-          <View style={[styles.lockBtn, styles.lockBoth]}>
-            <Text style={styles.lockBtnText}>B</Text>
+          <View style={[styles.lockBtn, styles.lockBoth, { backgroundColor: colors.border }]}>
+            <Text style={[styles.lockBtnText, { color: colors.onSurface }]}>B</Text>
           </View>
-          <View style={styles.lockBtn}>
-            <Text style={styles.lockBtnText}>R</Text>
+          <View style={[styles.lockBtn, { backgroundColor: colors.border }]}>
+            <Text style={[styles.lockBtnText, { color: colors.onSurface }]}>R</Text>
           </View>
         </View>
-        <Text style={styles.lockCaption}>LOCK SCREEN</Text>
+        <Text style={[styles.lockCaption, { color: colors.onSurfaceTertiary }]}>LOCK SCREEN</Text>
       </View>
     </View>
   );
 }
 
-function Action({ label, color }: { label: string; color: string }) {
+function Action({ label, color, ink }: { label: string; color: string; ink: string }) {
   return (
     <View style={[styles.action, { backgroundColor: color }]}>
-      <Text style={styles.actionText}>{label}</Text>
+      <Text style={[styles.actionText, { color: ink }]}>{label}</Text>
     </View>
   );
 }
@@ -117,51 +117,47 @@ const styles = StyleSheet.create({
   notifTitle: { fontFamily: fonts.semibold, fontSize: 14, marginTop: spacing.xs },
   notifBody: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, marginTop: 1 },
 
-  la: { backgroundColor: "#17171A", borderRadius: radius.lg, padding: spacing.md },
+  la: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md },
   laHead: { flexDirection: "row", alignItems: "center" },
   laTitle: {
     fontFamily: fonts.bold,
     fontSize: 10,
     letterSpacing: 1.6,
-    color: "rgba(255,255,255,0.85)",
   },
-  laTimer: { fontFamily: fonts.semibold, fontSize: 14, color: "#FFFFFF", marginLeft: "auto" },
+  laTimer: { fontFamily: fonts.semibold, fontSize: 14, marginLeft: "auto" },
 
   actions: { flexDirection: "row", gap: 5, marginTop: spacing.sm },
   action: { flex: 1, borderRadius: 9, paddingVertical: 9, alignItems: "center" },
-  actionText: { fontFamily: fonts.semibold, fontSize: 12, color: "#FFFFFF" },
+  actionText: { fontFamily: fonts.semibold, fontSize: 12 },
 
   tiles: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
-  tile: { width: 116, backgroundColor: "#111111", borderRadius: 18, padding: 9, gap: 4 },
+  tile: { width: 116, borderWidth: 1, borderRadius: 18, padding: 9, gap: 4 },
   tileTitle: {
     fontFamily: fonts.bold,
     fontSize: 7,
     letterSpacing: 1.6,
-    color: "rgba(255,255,255,0.55)",
     textAlign: "center",
   },
   tilePair: { flexDirection: "row", gap: 4 },
   tileBtn: { flex: 1, borderRadius: 8, paddingVertical: 22, alignItems: "center" },
-  tileBtnText: { fontFamily: fonts.bold, fontSize: 10, color: "#FFFFFF" },
+  tileBtnText: { fontFamily: fonts.bold, fontSize: 10 },
   tileBoth: { borderRadius: 8, paddingVertical: 8, alignItems: "center" },
-  tileBothText: { fontFamily: fonts.bold, fontSize: 9, color: "#FFFFFF" },
+  tileBothText: { fontFamily: fonts.bold, fontSize: 9 },
 
-  lock: { flex: 1, backgroundColor: "#1A1A1C", borderRadius: radius.md, padding: 10 },
+  lock: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: 10 },
   lockRow: { flexDirection: "row", gap: 4, marginTop: 6 },
   lockBtn: {
     flex: 1,
     borderRadius: 6,
     paddingVertical: 10,
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.20)",
   },
   lockBoth: { flex: 0, width: 26 },
-  lockBtnText: { fontFamily: fonts.bold, fontSize: 11, color: "#FFFFFF" },
+  lockBtnText: { fontFamily: fonts.bold, fontSize: 11 },
   lockCaption: {
     fontFamily: fonts.medium,
     fontSize: 7,
     letterSpacing: 0.6,
-    color: "rgba(255,255,255,0.4)",
     marginTop: 6,
   },
 });

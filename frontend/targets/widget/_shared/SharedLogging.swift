@@ -16,6 +16,12 @@ let APP_GROUP = "group.com.avirlog.app"
 // REMINDER_BATCH in src/lib/notifications.ts.
 let REMINDER_BATCH = 48
 
+// ActivityKit ends a Live Activity after 8 hours at most; in "both" style the
+// card opens only inside the last 20 minutes before a reminder. Keep in sync
+// with LIVE_WINDOW_SECONDS / LIVE_LEAD_SECONDS in src/lib/reminderSlots.ts.
+let LIVE_WINDOW_SECONDS: Double = 8 * 3600
+let LIVE_LEAD_SECONDS: Double = 20 * 60
+
 // MARK: - Shared store
 
 enum SharedStore {
@@ -57,6 +63,15 @@ enum SharedStore {
     appendPending(["state": state, "at": Date().timeIntervalSince1970])
   }
 
+  // A log pressed on the watch: it carries its own time and id, because it may
+  // reach the phone long after it was made. Returns false for a repeat of one
+  // already queued (Watch Connectivity may deliver a transfer more than once).
+  static func appendPendingWatchLog(_ state: String, at: Double, id: String) -> Bool {
+    if let raw = defaults?.string(forKey: "pendingLogs"), raw.contains("\"\(id)\"") { return false }
+    appendPending(["state": state, "at": at, "id": id])
+    return true
+  }
+
   // A preset-blend tap: `right` is the right-nostril %, `state` its dominant side.
   static func appendPendingBlend(_ state: String, _ right: Int) {
     appendPending(["state": state, "blend": right, "at": Date().timeIntervalSince1970])
@@ -85,6 +100,36 @@ enum SharedStore {
   static var quietEnabled: Bool { (defaults?.double(forKey: "quietEnabled") ?? 0) > 0.5 }
   static var quietStart: Int { Int(defaults?.double(forKey: "quietStart") ?? 0) }
   static var quietEnd: Int { Int(defaults?.double(forKey: "quietEnd") ?? 0) }
+  // Which Live Activity behaviour the reminder style asks for: 0 none
+  // ("banner"), 1 only near the due time ("both"), 2 the whole interval
+  // ("live"). Builds that never wrote it behave as "both".
+  static var liveStyle: Int {
+    guard defaults?.object(forKey: "liveStyle") != nil else { return 1 }
+    return Int(defaults?.double(forKey: "liveStyle") ?? 1)
+  }
+
+  // How long a window opened now should count down for, or 0 for none.
+  // Keep in sync with liveWindowSeconds() in src/lib/reminderSlots.ts.
+  static func liveWindowSeconds(secondsLeft: Double) -> Double {
+    if liveStyle == 0 || secondsLeft <= 0 { return 0 }
+    if liveStyle == 1 && secondsLeft > LIVE_LEAD_SECONDS { return 0 }
+    return min(secondsLeft, LIVE_WINDOW_SECONDS)
+  }
+
+  // When the next reminder will really fire. `nextDueAt` is only the FIRST slot
+  // of the batch: once that passes unanswered the later slots still fire, so
+  // read the soonest one still booked (its time is in the request id).
+  static func nextReminderDate() async -> Date? {
+    if let due = nextDueAt, due > Date() { return due }
+    let pending = await UNUserNotificationCenter.current().pendingNotificationRequests()
+    let now = Date().timeIntervalSince1970
+    let times = pending.compactMap { r -> Double? in
+      guard r.identifier.hasPrefix("breath-"),
+            let t = Double(r.identifier.dropFirst("breath-".count)), t > now else { return nil }
+      return t
+    }
+    return times.min().map { Date(timeIntervalSince1970: $0) }
+  }
 
   // A log was made on the widget or the Live Activity: restart the reminder
   // cadence from now, exactly as the app does after a log.
@@ -92,7 +137,7 @@ enum SharedStore {
   // This used to remove every pending reminder and book nothing in its place,
   // so each widget / Live Activity log silently switched reminders off until
   // the app was next opened.
-  static func rebookReminders() async {
+  static func rebookReminders(from start: Date = Date()) async {
     let center = UNUserNotificationCenter.current()
     // The app mirrors its reminder settings here on every launch. Until it has
     // done so once (an update installed but the app not yet opened), we do not
@@ -101,7 +146,10 @@ enum SharedStore {
     guard defaults?.object(forKey: "remindersEnabled") != nil else { return }
     center.removeAllPendingNotificationRequests()
     guard remindersEnabled else { return }
-    let slots = reminderSlots(from: Date(), count: bookNotifications ? REMINDER_BATCH : 1)
+    // `start` is when the log was made. A watch log can arrive late, so drop
+    // any slot that has already passed rather than firing it at once.
+    let slots = reminderSlots(from: start, count: bookNotifications ? REMINDER_BATCH : 1)
+      .filter { $0.timeIntervalSinceNow > 1 }
     if let first = slots.first {
       defaults?.set(first.timeIntervalSince1970, forKey: "nextDueAt")
     }
@@ -183,11 +231,11 @@ enum SharedStore {
 // to sit ahead of the repaint, so the tile changed — and the phone buzzed —
 // only after every reminder was re-booked.
 @available(iOS 16.2, *)
-func completeLog(label: String) async {
+func completeLog(label: String, at: Date = Date()) async {
   // The reminder that asked is answered; take it down.
   UNUserNotificationCenter.current().removeAllDeliveredNotifications()
   // Restart the cadence from now, concurrently with the feedback below.
-  async let rebooked: Void = SharedStore.rebookReminders()
+  async let rebooked: Void = SharedStore.rebookReminders(from: at)
   // Repaint to LOGGED ✓ first, then buzz — so the tile has already changed by
   // the time you feel the tap land.
   WidgetCenter.shared.reloadAllTimelines()
@@ -199,6 +247,27 @@ func completeLog(label: String) async {
   WidgetCenter.shared.reloadAllTimelines()
   try? await Task.sleep(nanoseconds: 900_000_000)
   clearTapConfirmation()
+}
+
+// MARK: - Watch
+
+// Entry point for modules/watch-bridge, which cannot import this file (it is a
+// pod; this is app-target code) and so looks the class up by name. Keep the
+// Objective-C name and the `logged:` selector in step with WatchBridgeModule.swift.
+@objc(AvirLogWatchHook)
+final class AvirLogWatchHook: NSObject {
+  @objc static func logged(_ info: NSDictionary) {
+    guard let state = info["state"] as? String, ["left", "right", "both"].contains(state) else { return }
+    let at = info["at"] as? Double ?? Date().timeIntervalSince1970
+    let id = info["id"] as? String ?? "watch_\(Int(at * 1000))"
+    guard SharedStore.appendPendingWatchLog(state, at: at, id: id) else { return }
+    SharedStore.markLogged()
+    if #available(iOS 16.2, *) {
+      // The watch restarts its own cadence from `at`; using the same moment
+      // here gives both devices the same reminder ids.
+      Task { await completeLog(label: logLabel(state: state), at: Date(timeIntervalSince1970: at)) }
+    }
+  }
 }
 
 // MARK: - Tap feedback
@@ -269,6 +338,30 @@ struct BreathActivityAttributes: ActivityAttributes {
 }
 
 
+// After a log made ON the card: open the next cycle's window when the reminder
+// style calls for one. Without this, Live-Activity-only reminders stopped at
+// the first log made on the card — it closed, and nothing could open the next
+// one until the app itself was opened. Only a LiveActivityIntent may do this
+// (it runs in the app's process and may start an activity from the background).
+@available(iOS 16.2, *)
+func reopenBreathWindowIfWanted() {
+  guard SharedStore.remindersEnabled, let due = SharedStore.nextDueAt else { return }
+  guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+  let window = SharedStore.liveWindowSeconds(secondsLeft: due.timeIntervalSinceNow)
+  guard window >= 30 else { return }
+  let ends = Date().addingTimeInterval(window)
+  let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
+  do {
+    _ = try Activity.request(
+      attributes: BreathActivityAttributes(title: "Breath check"),
+      content: ActivityContent(state: state, staleDate: ends),
+      pushType: nil
+    )
+  } catch {
+    NSLog("[AvirLog] next breath window could not open: \(error.localizedDescription)")
+  }
+}
+
 // MARK: - Live Activity buttons
 
 // The buttons on the Live Activity run these, NOT the intents the home-screen
@@ -296,6 +389,7 @@ struct LogBreathLiveIntent: LiveActivityIntent {
     SharedStore.appendPendingLog(state)
     SharedStore.markLogged()
     await completeLog(label: logLabel(state: state))
+    reopenBreathWindowIfWanted()
     return .result()
   }
 }
@@ -324,11 +418,11 @@ struct StartBreathWindowIntent: LiveActivityIntent {
       await activity.end(nil, dismissalPolicy: .immediate)
     }
     var seconds = SharedStore.intervalSeconds
-    if let due = SharedStore.nextDueAt, due.timeIntervalSinceNow >= 60 {
+    if let due = await SharedStore.nextReminderDate(), due.timeIntervalSinceNow >= 30 {
       seconds = due.timeIntervalSinceNow
     }
     // Same bounds as the app: at least 30 s, at most 8 h (ActivityKit's limit).
-    let ends = Date().addingTimeInterval(min(8 * 3600, max(30, seconds)))
+    let ends = Date().addingTimeInterval(min(LIVE_WINDOW_SECONDS, max(30, seconds)))
     let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
     do {
       _ = try Activity.request(
@@ -360,6 +454,7 @@ struct LogBlendLiveIntent: LiveActivityIntent {
     SharedStore.appendPendingBlend(state, right)
     SharedStore.markLogged()
     await completeLog(label: logLabel(state: state, right: right))
+    reopenBreathWindowIfWanted()
     return .result()
   }
 }

@@ -3,7 +3,6 @@
 // is signed in everything still works against AsyncStorage / localStorage.
 // Routed from src/lib/api.ts whenever there is no auth token.
 
-import { DEFAULT_SKIN, SkinId } from "@/src/lib/config";
 // Type-only: notifications.ts reaches back here through api.ts, so a value
 // import would close a require cycle.
 import type { ReminderStyle } from "@/src/lib/notifications";
@@ -26,7 +25,6 @@ export interface LocalSettings {
   quiet_end_minutes: number;
   theme: "light" | "dark";
   mood_journaling: boolean;
-  skin: SkinId;
   // When on, the Log screen swaps the Left/Right/Both buttons for a blend
   // slider that records how open each nostril is.
   advanced_logging: boolean;
@@ -63,8 +61,9 @@ const DEFAULT_SETTINGS: LocalSettings = {
   quiet_start_minutes: 22 * 60, // 22:00
   quiet_end_minutes: 7 * 60, // 07:00
   theme: "light",
-  mood_journaling: true,
-  skin: DEFAULT_SKIN,
+  // Off by default: one tap logs the nostril and nothing else is asked.
+  // Settings → Journaling turns the mood / energy / focus sheet on.
+  mood_journaling: false,
   advanced_logging: false,
   advanced_style: "blend",
   reminder_style: "both",
@@ -144,6 +143,14 @@ async function readSettings(): Promise<LocalSettings> {
 
 async function writeSettings(next: LocalSettings): Promise<void> {
   await storage.setItem(SETTINGS_KEY, JSON.stringify(next));
+}
+
+// Wipe every on-device log and setting (used after the account is deleted).
+export function clearLocalData(): Promise<void> {
+  return withLogLock(async () => {
+    await storage.removeItem(LOGS_KEY);
+    await storage.removeItem(SETTINGS_KEY);
+  });
 }
 
 export async function localApi<T = any>(path: string, options: LocalApiOptions = {}): Promise<T> {
@@ -227,6 +234,9 @@ export async function localApi<T = any>(path: string, options: LocalApiOptions =
           if (existing) return existing as T;
         }
         const now = new Date().toISOString();
+        // A log made on the widget, the Live Activity or the watch reaches the
+        // app later; it carries the moment it was actually made.
+        const madeAt = typeof body.created_at === "string" ? body.created_at : now;
         const log: BreathLog = {
           id: body.id ?? genId(),
           user_id: "local",
@@ -242,7 +252,7 @@ export async function localApi<T = any>(path: string, options: LocalApiOptions =
           local_date: body.local_date,
           local_hour: body.local_hour ?? new Date().getHours(),
           tz_offset_minutes: body.tz_offset_minutes ?? null,
-          created_at: now,
+          created_at: madeAt,
           updated_at: now,
         };
         logs.push(log);

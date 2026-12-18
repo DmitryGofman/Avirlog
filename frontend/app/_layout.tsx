@@ -2,6 +2,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { Platform, View } from "react-native";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -31,12 +32,16 @@ function ThemedApp() {
     <ToastProvider>
       <NotificationBridge />
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.surface },
-        }}
-      />
+      <View style={{ flex: 1, backgroundColor: colors.surface }}>
+        <View style={{ flex: 1, width: "100%", alignSelf: "center", maxWidth: Platform.OS === "web" ? 520 : undefined }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.surface },
+            }}
+          />
+        </View>
+      </View>
     </ToastProvider>
   );
 }

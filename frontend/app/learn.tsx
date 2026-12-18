@@ -4,10 +4,10 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { journalTitle , fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 import { useTheme } from "@/src/context/ThemeContext";
 import { PAPER_COUNT } from "@/src/lib/research";
 import { SWARA } from "@/src/lib/swara";
-import { fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
 const ORDER: NostrilState[] = ["left", "right", "both"];
 
@@ -33,7 +33,7 @@ export default function LearnScreen() {
         >
           <Ionicons name="chevron-back" size={24} color={colors.onSurface} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.onSurface }]}>Swara Yoga</Text>
+        <Text style={[styles.title, { ...journalTitle, fontSize: 28, lineHeight: 33 }, { color: colors.onSurface }]}>Swara Yoga</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>

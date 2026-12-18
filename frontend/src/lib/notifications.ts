@@ -3,10 +3,12 @@
 // Model: a rolling batch. The next REMINDER_BATCH reminders are booked up
 // front, so a reminder you ignore never stops the ones after it. Every log —
 // from the app, a notification button, the widget or the Live Activity —
-// re-books the batch from that moment, and opening the app tops it up.
+// re-books the batch from that moment (afterLog here, rebookReminders in the
+// extension), and opening the app tops it up without restarting the cadence.
 // Reminders never fire inside the sleep window. Native only; every call is a
 // no-op on web.
 import * as Notifications from "expo-notifications";
+import { syncWatch } from "@/src/lib/watchBridge";
 import { Platform } from "react-native";
 
 import {
@@ -16,30 +18,20 @@ import {
 } from "@/src/lib/liveActivityBridge";
 import { storage } from "@/src/utils/storage";
 import { pickMessage, SWARA } from "@/src/lib/swara";
-import { clearWidgetDue, setWidgetDue, setWidgetReminderConfig } from "@/src/lib/widgetBridge";
-import { reminderSlots } from "@/src/lib/reminderSlots";
+import {
+  clearWidgetDue,
+  getWidgetDue,
+  setWidgetDue,
+  setWidgetReminderConfig,
+} from "@/src/lib/widgetBridge";
+import { liveWindowSeconds, nextUpcoming, reminderSlots } from "@/src/lib/reminderSlots";
 import { NostrilState, STATE_META } from "@/src/theme/theme";
-
-// iOS lets a Live Activity stay active for up to 8 hours, which covers every
-// reminder interval the app offers. This used to be 10 minutes, so on an
-// hour-long interval the card counted down to a moment that meant nothing and
-// then vanished for the remaining fifty — the window now runs to the actual
-// reminder time.
-const LIVE_WINDOW_SECONDS = 8 * 3600;
-
-// In "both" style the Live Activity opens only inside this final stretch
-// before the reminder is due. Running it for the whole interval meant that the
-// moment you logged — on the card itself, on the widget, in the app — the next
-// cycle's card came straight back on the next foreground, so a tap never
-// seemed to close anything. Now logging closes the card and it stays closed;
-// the countdown reappears near the due time, and the notification remains the
-// guaranteed prompt either way. "live" style is exempt: there the card IS the
-// reminder, so it runs the full interval by design.
-const LIVE_LEAD_SECONDS = 20 * 60;
 
 // When the armed reminder is due, in epoch ms. Kept because a Live Activity can
 // only be started with the app in the foreground: when the background attempt
 // fails, the next app open needs to know how much of the window is left.
+// When the reminder cadence last restarted (epoch ms) — sent to the watch.
+const CADENCE_FROM_KEY = "avirlog_cadence_from";
 const DUE_AT_KEY = "avirlog_next_due_at";
 
 export const BREATH_CATEGORY = "breath-log";
@@ -239,7 +231,11 @@ export async function scheduleNextReminder(cfg: ReminderConfig): Promise<void> {
   const style = reminderStyle(cfg);
 
   // Live-Activity-only mode books no notifications — only the next due time.
-  const slots = reminderSlots(cfg, Date.now(), style === "live" ? 1 : REMINDER_BATCH);
+  const from = Date.now();
+  const slots = reminderSlots(cfg, from, style === "live" ? 1 : REMINDER_BATCH);
+  // The watch books the same slots itself, from the same starting moment.
+  void syncWatch(cfg, from);
+  void storage.setItem(CADENCE_FROM_KEY, from);
   if (style !== "live") await bookSlots(cfg, slots);
   const dueAt = slots[0];
   const delay = Math.max(5, Math.round((dueAt - Date.now()) / 1000));
@@ -257,11 +253,26 @@ export async function scheduleNextReminder(cfg: ReminderConfig): Promise<void> {
   // "live" opens for the whole interval (the card is the only reminder);
   // "both" opens only when the due time is already inside the lead window, so
   // logging doesn't immediately resurrect a card for the next cycle.
-  if (style === "live") {
-    startBreathWindow(Math.min(delay, LIVE_WINDOW_SECONDS));
-  } else if (style === "both" && delay <= LIVE_LEAD_SECONDS) {
-    startBreathWindow(delay);
+  const window = liveWindowSeconds(style, delay);
+  if (window > 0) startBreathWindow(window);
+}
+
+// When the next reminder is actually due, in epoch ms (0 = unknown).
+//
+// The stored due time is only what THIS code last booked. A log made on the
+// widget or the Live Activity re-books the batch in the extension, where the
+// app's storage is out of reach — so trusting the stored value made the card
+// count down to a reminder that had already been replaced. The booked
+// notifications are the truth; in Live-Activity-only mode, which books none,
+// the App Group's due time is (the extension rewrites it on every log).
+async function currentDueAt(cfg: ReminderConfig): Promise<number> {
+  const now = Date.now();
+  if (reminderStyle(cfg) === "live") {
+    const stored = await storage.getItem<number>(DUE_AT_KEY, 0);
+    return Math.max(stored || 0, getWidgetDue());
   }
+  const pending = (await Notifications.getAllScheduledNotificationsAsync()).filter(isReminder);
+  return nextUpcoming(pending.map(slotOf), now);
 }
 
 // Re-open the Live Activity window if reminders are on, the style wants one,
@@ -273,28 +284,29 @@ export async function ensureLiveWindow(cfg: ReminderConfig): Promise<void> {
   const style = reminderStyle(cfg);
   if (style === "banner") return;
   if (liveActivityRunning()) return;
-  let dueAt = await storage.getItem<number>(DUE_AT_KEY, 0);
+  const dueAt = await currentDueAt(cfg);
   if (!dueAt) return;
-  if (dueAt <= Date.now() && reminderStyle(cfg) !== "live") {
-    // That reminder came and went unanswered; the batch carries on, so count
-    // down to the next booked one.
-    const upcoming = (await Notifications.getAllScheduledNotificationsAsync())
-      .filter(isReminder)
-      .map(slotOf)
-      .filter((t) => t > Date.now());
-    if (upcoming.length === 0) return;
-    dueAt = Math.min(...upcoming);
+  if (dueAt !== (await storage.getItem<number>(DUE_AT_KEY, 0))) {
+    // The reminder this app armed came and went, or the extension re-booked:
+    // bring the stored time and the widget back in line with what is booked.
     await storage.setItem(DUE_AT_KEY, dueAt);
-    setWidgetDue(dueAt / 1000, cfg.reminder_interval_seconds);
+    if (style !== "live") setWidgetDue(dueAt / 1000, cfg.reminder_interval_seconds);
   }
   const secondsLeft = Math.round((dueAt - Date.now()) / 1000);
-  // Under half a minute left: the reminder is about to fire and re-arm the
-  // chain anyway, so a window now would be replaced immediately.
+  // Under half a minute left: the reminder is about to fire anyway, so a window
+  // now would be stale almost as soon as it appeared.
   if (secondsLeft < 30) return;
-  // "both": the card belongs only to the final stretch before the due time.
-  // Reopening it earlier is what made a just-logged card come straight back.
-  if (style === "both" && secondsLeft > LIVE_LEAD_SECONDS) return;
-  startBreathWindow(Math.min(secondsLeft, LIVE_WINDOW_SECONDS));
+  const window = liveWindowSeconds(style, secondsLeft);
+  if (window > 0) startBreathWindow(window);
+}
+
+// Everything that follows a log, wherever it was made: take down the prompt
+// that asked, then restart the cadence from now. Order matters — re-booking may
+// open the next Live Activity window, which clearing afterwards would close.
+export async function afterLog(cfg: ReminderConfig | null): Promise<void> {
+  if (Platform.OS === "web") return;
+  await clearBreathPrompts();
+  if (cfg?.reminder_enabled) await scheduleNextReminder(cfg);
 }
 
 // On app open: make sure reminders are still booked, WITHOUT restarting the
@@ -303,12 +315,15 @@ export async function ensureLiveWindow(cfg: ReminderConfig): Promise<void> {
 export async function ensureReminderArmed(cfg: ReminderConfig): Promise<void> {
   if (Platform.OS === "web" || !cfg.reminder_enabled) return;
   setWidgetReminderConfig(cfg);
+  // The watch keeps the last cadence it was sent; repeat it on app open in
+  // case the watch app was installed since.
+  void storage.getItem<number>(CADENCE_FROM_KEY, 0).then((from) => syncWatch(cfg, from || Date.now()));
 
   if (reminderStyle(cfg) === "live") {
     // No notifications to count in this mode, so the stored due time is the
     // only record. Re-arm only once it has passed — re-arming every time the
     // app opened used to restart the countdown on each open.
-    const dueAt = await storage.getItem<number>(DUE_AT_KEY, 0);
+    const dueAt = await currentDueAt(cfg);
     if (!dueAt || dueAt <= Date.now()) await scheduleNextReminder(cfg);
     return;
   }
@@ -373,5 +388,6 @@ export async function cancelReminders(): Promise<void> {
 export async function disableReminders(): Promise<void> {
   if (Platform.OS === "web") return;
   setWidgetReminderConfig(null);
+  void syncWatch(null);
   await cancelReminders();
 }

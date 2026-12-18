@@ -4,6 +4,50 @@ import AppIntents
 import UserNotifications
 import ActivityKit
 
+// MARK: - Frost and ember palette
+
+extension Color {
+  init(hex: UInt32) {
+    self.init(red: Double((hex >> 16) & 0xFF) / 255,
+              green: Double((hex >> 8) & 0xFF) / 255,
+              blue: Double(hex & 0xFF) / 255)
+  }
+}
+
+let BG_COLOR = Color(hex: 0x20232B)
+let SURFACE_COLOR = Color(hex: 0x2C303A)
+let TEXT_COLOR = Color(hex: 0xEEF0F3)
+let MUTED_COLOR = Color(hex: 0xA4ABB8)
+let LEFT_COLOR = Color(hex: 0xBFD6E6)   // moon, ice blue
+let BOTH_COLOR = Color(hex: 0xB89C8C)   // taupe
+let RIGHT_COLOR = Color(hex: 0xB5652F)  // sun, copper
+let INK = Color(hex: 0x1B1E26)          // label ink on ice blue and taupe
+let CREAM = Color(hex: 0xFFFDF4)        // label on copper
+
+// Label colour for a side: -1 left, 0 both, 1 right.
+func onColor(side: Int) -> Color { side > 0 ? CREAM : INK }
+func sideColor(side: Int) -> Color { side < 0 ? LEFT_COLOR : (side == 0 ? BOTH_COLOR : RIGHT_COLOR) }
+
+// MARK: - Logo lens geometry (copied from the watch app's PrismShape)
+
+enum LensRegion { case left, both, right }
+
+// Two overlapping ellipses, each centred on a side edge and 1.25x the width,
+// so the overlap is the pointed-oval "both" region in the middle.
+struct LensRegionShape: Shape {
+  let region: LensRegion
+  func path(in rect: CGRect) -> Path {
+    let rx = rect.width * 0.625
+    let l = Path(ellipseIn: CGRect(x: rect.minX - rx, y: rect.minY, width: rx * 2, height: rect.height))
+    let r = Path(ellipseIn: CGRect(x: rect.maxX - rx, y: rect.minY, width: rx * 2, height: rect.height))
+    switch region {
+    case .left: return l.subtracting(r)
+    case .right: return r.subtracting(l)
+    case .both: return l.intersection(r)
+    }
+  }
+}
+
 // MARK: - App Intent (log from a widget button)
 
 struct LogBreathIntent: AppIntent {
@@ -71,6 +115,7 @@ let BLEND_PRESETS: [(label: String, right: Int)] = [
 let BLEND_MID = 3
 
 // Colour a preset by which side it leans.
+func blendSide(_ i: Int) -> Int { i < BLEND_MID ? -1 : (i == BLEND_MID ? 0 : 1) }
 func blendPresetColor(_ i: Int, _ left: Color, _ both: Color, _ right: Color) -> Color {
   return i < BLEND_MID ? left : (i == BLEND_MID ? both : right)
 }
@@ -79,9 +124,9 @@ func blendPresetColor(_ i: Int, _ left: Color, _ both: Color, _ right: Color) ->
 
 @available(iOS 16.1, *)
 struct BreathLiveActivity: Widget {
-  private let leftColor = Color(red: 0.33, green: 0.40, blue: 0.35)
-  private let rightColor = Color(red: 0.54, green: 0.30, blue: 0.24)
-  private let bothColor = Color(red: 0.42, green: 0.42, blue: 0.40)
+  private let leftColor = LEFT_COLOR
+  private let rightColor = RIGHT_COLOR
+  private let bothColor = BOTH_COLOR
 
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: BreathActivityAttributes.self) { context in
@@ -106,12 +151,12 @@ struct BreathLiveActivity: Widget {
             }
           }
         }
-        .foregroundColor(.white.opacity(0.85))
+        .foregroundColor(TEXT_COLOR.opacity(0.85))
         if !context.state.logged {
           HStack(spacing: 7) {
             if SharedStore.advanced {
               ForEach(0..<BLEND_PRESETS.count, id: \.self) { i in
-                laBlendButton(BLEND_PRESETS[i], blendPresetColor(i, leftColor, bothColor, rightColor))
+                laBlendButton(BLEND_PRESETS[i], blendPresetColor(i, leftColor, bothColor, rightColor), onColor(side: blendSide(i)))
               }
             } else {
               laButton("Left", "left", leftColor)
@@ -122,15 +167,15 @@ struct BreathLiveActivity: Widget {
         }
       }
       .padding(14)
-      .activityBackgroundTint(Color.black.opacity(0.55))
-      .activitySystemActionForegroundColor(.white)
+      .activityBackgroundTint(BG_COLOR.opacity(0.92))
+      .activitySystemActionForegroundColor(TEXT_COLOR)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.center) {
           HStack(spacing: 7) {
             if SharedStore.advanced {
               ForEach(0..<BLEND_PRESETS.count, id: \.self) { i in
-                laBlendButton(BLEND_PRESETS[i], blendPresetColor(i, leftColor, bothColor, rightColor))
+                laBlendButton(BLEND_PRESETS[i], blendPresetColor(i, leftColor, bothColor, rightColor), onColor(side: blendSide(i)))
               }
             } else {
               laButton("L", "left", leftColor)
@@ -156,11 +201,13 @@ struct BreathLiveActivity: Widget {
     }
   }
 
+  @ViewBuilder
   func laButton(_ label: String, _ state: String, _ color: Color) -> some View {
+    let ink = state == "right" ? CREAM : INK
     Button(intent: LogBreathLiveIntent(state: state)) {
       Text(label)
         .font(.system(size: 15, weight: .heavy))
-        .foregroundColor(.white)
+        .foregroundColor(ink)
         .frame(maxWidth: .infinity, minHeight: 34)
         .background(color)
         .clipShape(RoundedRectangle(cornerRadius: 9))
@@ -170,13 +217,13 @@ struct BreathLiveActivity: Widget {
 
   // Seven presets fit one row here — the banner and the expanded island are
   // both wide and short, so a grid would waste the shape.
-  func laBlendButton(_ preset: (label: String, right: Int), _ color: Color) -> some View {
+  func laBlendButton(_ preset: (label: String, right: Int), _ color: Color, _ ink: Color) -> some View {
     Button(intent: LogBlendLiveIntent(right: preset.right)) {
       Text(preset.right == 50 ? "50" : preset.label)
         .font(.system(size: 11, weight: .heavy))
         .minimumScaleFactor(0.55)
         .lineLimit(1)
-        .foregroundColor(.white)
+        .foregroundColor(ink)
         .frame(maxWidth: .infinity, minHeight: 36)
         .background(color)
         .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -230,9 +277,9 @@ struct AvirLogWidgetView: View {
   var advanced: Bool
   @Environment(\.widgetFamily) private var family
 
-  private let leftColor = Color(red: 0.33, green: 0.40, blue: 0.35)
-  private let rightColor = Color(red: 0.54, green: 0.30, blue: 0.24)
-  private let bothColor = Color(red: 0.42, green: 0.42, blue: 0.40)
+  private let leftColor = LEFT_COLOR
+  private let rightColor = RIGHT_COLOR
+  private let bothColor = BOTH_COLOR
 
   // Lock-Screen accessory widgets are rendered monochrome/vibrant by iOS, so
   // they get no dark card and no coloured fills — just outlined buttons.
@@ -259,12 +306,20 @@ struct AvirLogWidgetView: View {
   private var showsTitle: Bool { !(isAccessory && advanced) }
 
   var body: some View {
+    if family == .systemSmall && !advanced {
+      LogoSmallView(entry: entry)
+    } else {
+      standardBody
+    }
+  }
+
+  private var standardBody: some View {
     VStack(spacing: isAccessory ? 3 : 6) {
       if showsTitle {
         Text(entry.justLogged ? "LOGGED ✓" : (entry.due ? "LOG NOW" : "BREATH"))
           .font(.system(size: titleSize, weight: .heavy))
           .tracking(2)
-          .foregroundColor(isAccessory ? .primary : (entry.due ? .white : .white.opacity(0.55)))
+          .foregroundColor(isAccessory ? .primary : (entry.due ? TEXT_COLOR : MUTED_COLOR))
       }
 
       if advanced { blendGrid } else { stateBlock }
@@ -275,7 +330,7 @@ struct AvirLogWidgetView: View {
              ? "Tap a blend — how open each nostril is"
              : "Tap the nostril that is open now")
           .font(.system(size: 11))
-          .foregroundColor(.white.opacity(0.45))
+          .foregroundColor(MUTED_COLOR)
           .multilineTextAlignment(.center)
       }
     }
@@ -299,18 +354,18 @@ struct AvirLogWidgetView: View {
   private var stateBlock: some View {
     if isMedium || isAccessory {
       HStack(spacing: gap) {
-        button(isAccessory ? "L" : "Left", "left", leftColor, stateSize)
-        button(isAccessory ? "B" : "Both", "both", bothColor, bothSize)
+        button(isAccessory ? "L" : "Left", "left", leftColor, INK, stateSize)
+        button(isAccessory ? "B" : "Both", "both", bothColor, INK, bothSize)
           .frame(width: bothWidth)
-        button(isAccessory ? "R" : "Right", "right", rightColor, stateSize)
+        button(isAccessory ? "R" : "Right", "right", rightColor, CREAM, stateSize)
       }
     } else {
       VStack(spacing: gap) {
         HStack(spacing: gap) {
-          button("Left", "left", leftColor, stateSize)
-          button("Right", "right", rightColor, stateSize)
+          button("Left", "left", leftColor, INK, stateSize)
+          button("Right", "right", rightColor, CREAM, stateSize)
         }
-        button("Both", "both", bothColor, bothSize)
+        button("Both", "both", bothColor, INK, bothSize)
           .frame(height: bothHeight)
       }
     }
@@ -324,25 +379,25 @@ struct AvirLogWidgetView: View {
     VStack(spacing: gap) {
       HStack(spacing: gap) {
         ForEach(Array(0..<BLEND_MID), id: \.self) { i in
-          blendButton(BLEND_PRESETS[i], leftColor)
+          blendButton(BLEND_PRESETS[i], leftColor, INK)
         }
       }
-      blendButton(BLEND_PRESETS[BLEND_MID], bothColor)
+      blendButton(BLEND_PRESETS[BLEND_MID], bothColor, INK)
       HStack(spacing: gap) {
         ForEach(Array((BLEND_MID + 1)..<BLEND_PRESETS.count), id: \.self) { i in
-          blendButton(BLEND_PRESETS[i], rightColor)
+          blendButton(BLEND_PRESETS[i], rightColor, CREAM)
         }
       }
     }
   }
 
-  func button(_ label: String, _ state: String, _ color: Color, _ size: CGFloat) -> some View {
+  func button(_ label: String, _ state: String, _ color: Color, _ ink: Color, _ size: CGFloat) -> some View {
     Button(intent: LogBreathIntent(state: state)) {
       Text(label)
         .font(.system(size: size, weight: .heavy))
         .minimumScaleFactor(0.5)
         .lineLimit(1)
-        .foregroundColor(isAccessory ? .primary : .white)
+        .foregroundColor(isAccessory ? .primary : ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(buttonFill(color))
         .clipShape(RoundedRectangle(cornerRadius: corner))
@@ -350,13 +405,13 @@ struct AvirLogWidgetView: View {
     .buttonStyle(.plain)
   }
 
-  func blendButton(_ preset: (label: String, right: Int), _ color: Color) -> some View {
+  func blendButton(_ preset: (label: String, right: Int), _ color: Color, _ ink: Color) -> some View {
     Button(intent: LogBlendIntent(right: preset.right)) {
       Text(preset.label)
         .font(.system(size: blendSize, weight: .heavy))
         .minimumScaleFactor(0.5)
         .lineLimit(1)
-        .foregroundColor(isAccessory ? .primary : .white)
+        .foregroundColor(isAccessory ? .primary : ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(buttonFill(color))
         .clipShape(RoundedRectangle(cornerRadius: corner))
@@ -382,16 +437,100 @@ private extension View {
   func widgetBackground(dark: Bool, due: Bool) -> some View {
     if dark {
       self
-        .containerBackground(for: .widget) { Color.black.opacity(due ? 0.92 : 0.82) }
+        .containerBackground(for: .widget) { BG_COLOR }
         // ContainerRelativeShape follows the tile's own corner radius, so the
         // LOG-NOW border traces the widget edge instead of a guessed rectangle.
         .overlay(
           ContainerRelativeShape()
-            .stroke(due ? Color.white : Color.white.opacity(0.12), lineWidth: due ? 3 : 1)
+            .stroke(due ? TEXT_COLOR : TEXT_COLOR.opacity(0.12), lineWidth: due ? 3 : 1)
         )
     } else {
       self.containerBackground(for: .widget) { Color.clear }
     }
+  }
+}
+
+// MARK: - Small widget = the app logo
+
+// The lens mark fills the widget; each of its three regions is a Button wired to
+// the existing log intent and is hit-tested by its own shape.
+struct LogoSmallView: View {
+  var entry: BreathEntry
+  @Environment(\.widgetRenderingMode) private var mode
+
+  private var fullColor: Bool { mode == .fullColor }
+
+  var body: some View {
+    GeometryReader { geo in
+      let w = geo.size.width, h = geo.size.height
+      ZStack {
+        regionButton(.left, "left", "Left", centerX: w * 0.1875, w: w, h: h)
+        regionButton(.right, "right", "Right", centerX: w * 0.8125, w: w, h: h)
+        regionButton(.both, "both", "Both", centerX: w * 0.5, w: w, h: h)
+        if entry.justLogged {
+          Image(systemName: "checkmark.circle.fill")
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(fullColor ? INK : Color.primary)
+            .position(x: w / 2, y: h * 0.16)
+            .allowsHitTesting(false)
+        }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: 22, style: .continuous)
+          .stroke(TEXT_COLOR, lineWidth: entry.due ? 2 : 0)
+          .allowsHitTesting(false)
+      )
+    }
+    .padding(8)
+    // Grow into the content margins so the mark fills the tile.
+    .ignoresSafeArea()
+    .containerBackground(for: .widget) { BG_COLOR }
+  }
+
+  // Fill + label for a region. In tinted/accented mode colour is stripped, so
+  // the three lenses are told apart by opacity instead (left bright, both
+  // mid, right dim), with left and right accentable and both kept neutral.
+  private func fill(_ region: LensRegion) -> Color {
+    if fullColor {
+      switch region {
+      case .left: return LEFT_COLOR
+      case .both: return BOTH_COLOR
+      case .right: return RIGHT_COLOR
+      }
+    }
+    switch region {
+    case .left: return Color.white
+    case .both: return Color.white.opacity(0.6)
+    case .right: return Color.white.opacity(0.3)
+    }
+  }
+
+  private func labelColor(_ region: LensRegion) -> Color {
+    if fullColor { return region == .right ? CREAM : INK }
+    return region == .right ? Color.white : INK
+  }
+
+  private func regionButton(_ region: LensRegion, _ state: String, _ label: String,
+                            centerX: CGFloat, w: CGFloat, h: CGFloat) -> some View {
+    Button(intent: LogBreathIntent(state: state)) {
+      ZStack {
+        LensRegionShape(region: region)
+          .fill(fill(region))
+          .widgetAccentable(region != .both)
+        Text(label)
+          .font(.system(size: region == .both ? 12 : 15, weight: .heavy, design: .rounded))
+          .minimumScaleFactor(0.6)
+          .lineLimit(1)
+          .foregroundStyle(labelColor(region))
+          .frame(width: w * (region == .both ? 0.22 : 0.34))
+          .position(x: centerX, y: h / 2)
+      }
+      .frame(width: w, height: h)
+      .contentShape(LensRegionShape(region: region))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Log \(label)")
   }
 }
 

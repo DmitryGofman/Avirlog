@@ -1,10 +1,11 @@
+import {useReducedMotion} from "react-native-reanimated";
 import React, { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
+import { journalTitle , fonts, radius, spacing } from "@/src/theme/theme";
 import { useTheme } from "@/src/context/ThemeContext";
-import { fonts, radius, spacing } from "@/src/theme/theme";
 
 interface SheetProps {
   visible: boolean;
@@ -14,11 +15,12 @@ interface SheetProps {
 }
 
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
+  const reduced = useReducedMotion();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reduced?"none":"slide"} onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -32,6 +34,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
           <View
             style={[
               styles.sheet,
+              {maxWidth: 520, width: "100%", alignSelf: "center" },
               {
                 backgroundColor: colors.surfaceSecondary,
                 paddingBottom: insets.bottom + spacing.lg,
@@ -41,7 +44,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
             <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             {title ? (
               <View style={styles.titleRow}>
-                <Text style={[styles.title, { color: colors.onSurface }]}>{title}</Text>
+                <Text style={[styles.title, {flexShrink:1, ...journalTitle, fontSize: 21, lineHeight: 27 }, { color: colors.onSurface }]}>{title}</Text>
                 <Pressable
                   testID="sheet-close-button"
                   onPress={onClose}

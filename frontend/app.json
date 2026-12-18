@@ -4,7 +4,7 @@
     "slug": "avirlog",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/prism-icon.png",
     "scheme": "avirlog",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -18,25 +18,25 @@
     "android": {
       "package": "com.avirlog.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#1C1C1C"
+        "foregroundImage": "./assets/images/prism-adaptive-icon.png",
+        "backgroundColor": "#20232B"
       },
       "edgeToEdgeEnabled": true
     },
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/prism-favicon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/prism-splash-icon.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#1C1C1C"
+          "backgroundColor": "#20232B"
         }
       ],
       "expo-font",

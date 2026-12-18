@@ -1,3 +1,4 @@
+import {useReducedMotion} from "react-native-reanimated";
 import React, {
   createContext,
   ReactNode,
@@ -24,6 +25,7 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null);
   const [type, setType] = useState<ToastType>("success");
+  const reduced=useReducedMotion();
   const opacity = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
@@ -34,14 +36,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       if (timer.current) clearTimeout(timer.current);
       setMessage(msg);
       setType(t);
-      Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+      Animated.timing(opacity, { toValue: 1, duration: reduced?0:180, useNativeDriver: true }).start();
       timer.current = setTimeout(() => {
-        Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() =>
+        Animated.timing(opacity, { toValue: 0, duration: reduced?0:220, useNativeDriver: true }).start(() =>
           setMessage(null),
         );
       }, 2200);
     },
-    [opacity],
+    [opacity,reduced],
   );
 
   // The provider re-renders on every toast (it owns the message state), so an

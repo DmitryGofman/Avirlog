@@ -2,10 +2,10 @@
 // the left nostril, sun-and-flame for the right, and a thin eclipse banner
 // between them for Both. The names are embroidered into the cloth itself
 // (Left / Ida · Calming, Right / Pingala · Active, Both / Sushumna ·
-// Balanced). Cloth physics = a slow sway from the rod plus a faster ripple;
-// pressing kicks a wave through the fabric and glows blue / red / white.
+// Balanced). The cloth hangs from the rod and a wave runs down it (see
+// Cloth.tsx); pressing kicks a stronger wave through the fabric.
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
@@ -17,12 +17,15 @@ import Svg, {
   Text as SvgText,
 } from "react-native-svg";
 
+import { Cloth } from "@/src/components/Cloth";
+import { useSkyTint } from "@/src/components/LivingSky";
+import { useTheme } from "@/src/context/ThemeContext";
+import { darken, lighten } from "@/src/lib/customTheme";
+import { tintHex } from "@/src/lib/sky";
 import { NostrilState } from "@/src/theme/theme";
 
-// JS driver on every platform: these transforms animate skewX, whose native
-// animated-driver support is inconsistent across RN versions/architectures,
-// and all values in one transform array must share a driver. The three loops
-// are tiny — the JS driver costs nothing perceptible here.
+// JS driver for the lean: it shares a transform array with layout-derived
+// translations, and one small loop costs nothing perceptible.
 const USE_NATIVE = false;
 
 interface BannerProps {
@@ -36,57 +39,35 @@ interface BannerProps {
 
 function Banner({ state, disabled, onPress, swayDelay, children, thin }: BannerProps) {
   const sway = useRef(new Animated.Value(0)).current;
-  const ripple = useRef(new Animated.Value(0)).current;
   const wave = useRef(new Animated.Value(0)).current;
-  const [clothHeight, setClothHeight] = useState(0);
+  const [size, setSize] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
-    // Real cloth doesn't oscillate symmetrically: the gust pushes it out
-    // faster than gravity settles it back, so each loop rises quicker than
-    // it falls.
-    const mk = (v: Animated.Value, up: number, down: number, delay: number) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(delay),
-          Animated.timing(v, { toValue: 1, duration: up, easing: Easing.out(Easing.sin), useNativeDriver: USE_NATIVE }),
-          Animated.timing(v, { toValue: 0, duration: down, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
-        ]),
-      );
-    const a = mk(sway, 2600, 3700, swayDelay);
-    const b = mk(ripple, 950, 1550, swayDelay / 2);
+    // A slow lean of the whole banner from the rod; the cloth's own movement
+    // (the wave that runs down it) is in <Cloth>.
+    const a = Animated.loop(
+      Animated.sequence([
+        Animated.delay(swayDelay),
+        Animated.timing(sway, { toValue: 1, duration: 3400, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
+        Animated.timing(sway, { toValue: 0, duration: 4300, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
+      ]),
+    );
     a.start();
-    b.start();
-    return () => {
-      a.stop();
-      b.stop();
-    };
-  }, [sway, ripple, swayDelay]);
+    return () => a.stop();
+  }, [sway, swayDelay]);
 
   const press = () => {
     wave.setValue(0);
-    Animated.timing(wave, { toValue: 1, duration: 950, easing: Easing.out(Easing.quad), useNativeDriver: USE_NATIVE }).start();
+    Animated.timing(wave, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== "web" }).start();
     onPress(state);
   };
 
-  const rotate = sway.interpolate({ inputRange: [0, 1], outputRange: ["-0.45deg", "0.5deg"] });
-  const rippleSkew = ripple.interpolate({ inputRange: [0, 1], outputRange: ["-0.8deg", "1.1deg"] });
-  const waveSkew = wave.interpolate({
-    inputRange: [0, 0.14, 0.38, 0.62, 0.82, 1],
-    outputRange: ["0deg", "5deg", "-4deg", "2.4deg", "-1.1deg", "0deg"],
-  });
+  const rotate = sway.interpolate({ inputRange: [0, 1], outputRange: ["-0.3deg", "0.3deg"] });
   // RN transforms pivot around the center, which would swing the banner's
-  // top edge off the rod — sandwich the rotation/skew between translations
-  // so the cloth hangs and moves from its hanging edge instead.
+  // top edge off the rod — sandwich the rotation between translations so the
+  // cloth hangs from its hanging edge instead.
   const hangTransform =
-    clothHeight > 0
-      ? [
-          { translateY: -clothHeight / 2 },
-          { rotate },
-          { skewX: rippleSkew },
-          { skewX: waveSkew },
-          { translateY: clothHeight / 2 },
-        ]
-      : [{ rotate }, { skewX: rippleSkew }, { skewX: waveSkew }];
+    size.h > 0 ? [{ translateY: -size.h / 2 }, { rotate }, { translateY: size.h / 2 }] : [{ rotate }];
 
   return (
     <Pressable
@@ -100,27 +81,31 @@ function Banner({ state, disabled, onPress, swayDelay, children, thin }: BannerP
       style={thin ? styles.thinSlot : styles.slot}
     >
       <Animated.View
-        onLayout={(e) => setClothHeight(e.nativeEvent.layout.height)}
+        onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={{ flex: 1, transform: hangTransform }}
       >
-        {children}
+        <Cloth width={size.w} height={size.h} amplitude={thin ? 3 : 4.5} delay={swayDelay} kick={wave}>
+          {children}
+        </Cloth>
       </Animated.View>
     </Pressable>
   );
 }
 
-export function LeftBannerArt() {
+export function LeftBannerArt({ cloth }: { cloth?: string } = {}) {
+  const themed = useTheme().bannerColors;
+  const c = cloth ?? themed?.left;
   return (
     <Svg width="100%" height="100%" viewBox="0 0 146 404" preserveAspectRatio="xMidYMin meet">
       <Defs>
         <LinearGradient id="clothL" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#3A3E6E" stopOpacity="0.9" />
-          <Stop offset="1" stopColor="#282250" stopOpacity="0.94" />
+          <Stop offset="0" stopColor={c ?? "#3A3E6E"} stopOpacity="0.9" />
+          <Stop offset="1" stopColor={c ? darken(c, 0.25) : "#282250"} stopOpacity="0.94" />
         </LinearGradient>
       </Defs>
-      <Path d="M4 12 H142 V360 L73 396 L4 360 Z" fill="url(#clothL)" stroke="#8E93C4" strokeWidth="1.5" strokeOpacity="0.55" />
+      <Path d="M4 12 H142 V360 L73 396 L4 360 Z" fill="url(#clothL)" stroke={c ? lighten(c, 0.45) : "#8E93C4"} strokeWidth="1.5" strokeOpacity="0.55" />
       <Path d="M26 14 v-14 M73 14 v-14 M120 14 v-14" stroke="#4A3018" strokeWidth="6" />
-      <Path d="M14 22 H132 V354 L73 385 L14 354 Z" fill="none" stroke="#AEB2DC" strokeWidth="1" strokeDasharray="4 4" opacity="0.45" />
+      <Path d="M14 22 H132 V354 L73 385 L14 354 Z" fill="none" stroke={c ? lighten(c, 0.55) : "#AEB2DC"} strokeWidth="1" strokeDasharray="4 4" opacity="0.45" />
       <Path d="M90 60 a27 27 0 1 0 12 48 a21 21 0 1 1 -12 -48 Z" fill="#EDE8F5" opacity="0.92" />
       <Circle cx="48" cy="56" r="2" fill="#C9CFF0" opacity="0.8" />
       <Circle cx="42" cy="84" r="1.6" fill="#C9CFF0" opacity="0.6" />
@@ -142,18 +127,20 @@ export function LeftBannerArt() {
   );
 }
 
-export function RightBannerArt() {
+export function RightBannerArt({ cloth }: { cloth?: string } = {}) {
+  const themed = useTheme().bannerColors;
+  const c = cloth ?? themed?.right;
   return (
     <Svg width="100%" height="100%" viewBox="0 0 146 404" preserveAspectRatio="xMidYMin meet">
       <Defs>
         <LinearGradient id="clothR" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#7E4234" stopOpacity="0.9" />
-          <Stop offset="1" stopColor="#5A2824" stopOpacity="0.94" />
+          <Stop offset="0" stopColor={c ?? "#7E4234"} stopOpacity="0.9" />
+          <Stop offset="1" stopColor={c ? darken(c, 0.25) : "#5A2824"} stopOpacity="0.94" />
         </LinearGradient>
       </Defs>
-      <Path d="M4 12 H142 V360 L73 396 L4 360 Z" fill="url(#clothR)" stroke="#D9A088" strokeWidth="1.5" strokeOpacity="0.55" />
+      <Path d="M4 12 H142 V360 L73 396 L4 360 Z" fill="url(#clothR)" stroke={c ? lighten(c, 0.45) : "#D9A088"} strokeWidth="1.5" strokeOpacity="0.55" />
       <Path d="M26 14 v-14 M73 14 v-14 M120 14 v-14" stroke="#4A3018" strokeWidth="6" />
-      <Path d="M14 22 H132 V354 L73 385 L14 354 Z" fill="none" stroke="#E8B89E" strokeWidth="1" strokeDasharray="4 4" opacity="0.45" />
+      <Path d="M14 22 H132 V354 L73 385 L14 354 Z" fill="none" stroke={c ? lighten(c, 0.55) : "#E8B89E"} strokeWidth="1" strokeDasharray="4 4" opacity="0.45" />
       <Circle cx="73" cy="82" r="23" fill="#F2E2BC" opacity="0.95" />
       <G fill="#F2E2BC" opacity="0.85">
         <Path d="M73 46 L77 57 L69 57 Z" />
@@ -182,18 +169,20 @@ export function RightBannerArt() {
   );
 }
 
-function BothBannerArt() {
+export function BothBannerArt({ cloth }: { cloth?: string } = {}) {
+  const themed = useTheme().bannerColors;
+  const c = cloth ?? themed?.both;
   return (
     <Svg width="100%" height="100%" viewBox="0 0 42 390" preserveAspectRatio="xMidYMin meet">
       <Defs>
         <LinearGradient id="clothB" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#524E5E" stopOpacity="0.9" />
-          <Stop offset="1" stopColor="#363240" stopOpacity="0.94" />
+          <Stop offset="0" stopColor={c ?? "#524E5E"} stopOpacity="0.9" />
+          <Stop offset="1" stopColor={c ? darken(c, 0.25) : "#363240"} stopOpacity="0.94" />
         </LinearGradient>
       </Defs>
-      <Path d="M2 12 H40 V350 L21 386 L2 350 Z" fill="url(#clothB)" stroke="#C9C4D4" strokeWidth="1.2" strokeOpacity="0.5" />
+      <Path d="M2 12 H40 V350 L21 386 L2 350 Z" fill="url(#clothB)" stroke={c ? lighten(c, 0.45) : "#C9C4D4"} strokeWidth="1.2" strokeOpacity="0.5" />
       <Path d="M12 14 v-14 M30 14 v-14" stroke="#4A3018" strokeWidth="5" />
-      <Path d="M8 20 H34 V344 L21 376 L8 344 Z" fill="none" stroke="#D4CFE0" strokeWidth="0.8" strokeDasharray="3 4" opacity="0.4" />
+      <Path d="M8 20 H34 V344 L21 376 L8 344 Z" fill="none" stroke={c ? lighten(c, 0.55) : "#D4CFE0"} strokeWidth="0.8" strokeDasharray="3 4" opacity="0.4" />
       <Circle cx="21" cy="58" r="13" fill="#EDE8DC" opacity="0.95" />
       <Path d="M21 45 a13 13 0 0 1 0 26 Z" fill="#2E2A3E" />
       {/* embroidered name */}
@@ -226,11 +215,12 @@ interface BannerButtonsProps {
 }
 
 export function BannerButtons({ disabled, onLog }: BannerButtonsProps) {
+  const tint = useSkyTint();
   return (
     <View style={styles.rig}>
-      <View style={styles.rod} />
-      <View style={styles.rodCapL} />
-      <View style={styles.rodCapR} />
+      <View style={[styles.rod, { backgroundColor: tintHex("#5C3D21", tint) }]} />
+      <View style={[styles.rodCapL, { backgroundColor: tintHex("#6E4A2A", tint) }]} />
+      <View style={[styles.rodCapR, { backgroundColor: tintHex("#6E4A2A", tint) }]} />
       <View style={styles.row}>
         <Banner state="left" disabled={disabled} onPress={onLog} swayDelay={0}>
           <LeftBannerArt />

@@ -1,8 +1,8 @@
 // Bridges reminder notifications to the app. A tapped Left/Right/Both button
 // logs the entry (and shows a confirmation in the notification bar); tapping
-// the notification body opens the app on the Log screen. Either interaction
-// arms the next reminder (the chained model). Also re-arms when the app comes
-// to the foreground, so an ignored/swiped reminder doesn't end the chain.
+// the notification body opens the app on the Log screen. A log restarts the
+// reminder cadence from that moment; opening the app only tops the booked
+// batch up and reopens the Live Activity window if one is due.
 // Native only.
 import { router } from "expo-router";
 import * as Notifications from "expo-notifications";
@@ -15,6 +15,7 @@ import { createBreathLog } from "@/src/lib/breathLog";
 import {
   actionToBlend,
   actionToState,
+  afterLog,
   clearBreathPrompts,
   configureNotifications,
   ensureLiveWindow,
@@ -22,7 +23,6 @@ import {
   presentLogConfirmation,
   ReminderConfig,
   reminderStyle,
-  scheduleNextReminder,
 } from "@/src/lib/notifications";
 import { importWidgetLogs } from "@/src/lib/widgetBridge";
 import { STATE_META } from "@/src/theme/theme";
@@ -70,11 +70,12 @@ export function useBreathNotifications() {
         const key = `notif_${response.notification.request.identifier}_${actionId}`;
         try {
           await createBreathLog(state, key, blend?.right);
-          // Close the Live Activity window and clear the delivered reminder,
-          // then post the confirmation on top (order matters — the clear would
-          // otherwise take the confirmation down with it).
-          await clearBreathPrompts();
-          await presentLogConfirmation(state, reminderStyle(await getReminderConfig()));
+          const cfg = await getReminderConfig();
+          // Close the Live Activity window, clear the delivered reminder and
+          // restart the cadence from this log; then post the confirmation on
+          // top (order matters — the clear would otherwise take it down too).
+          await afterLog(cfg).catch(() => {});
+          await presentLogConfirmation(state, reminderStyle(cfg));
           showToast(`Logged · ${STATE_META[state].label}`);
         } catch {
           showToast("Could not log from reminder", "error");
@@ -82,13 +83,10 @@ export function useBreathNotifications() {
       } else if (actionId === Notifications.DEFAULT_ACTION_IDENTIFIER) {
         // The notification itself was tapped — land on the Log screen. Clearing
         // it here means the reminder is gone by the time you log in the app.
+        // Opening the app is not a log, so the cadence is left as booked.
         await clearBreathPrompts();
         router.navigate("/(tabs)/log");
       }
-
-      // Any interaction arms the next reminder in the chain.
-      const cfg = await getReminderConfig();
-      if (cfg?.reminder_enabled) await scheduleNextReminder(cfg).catch(() => {});
     };
 
     Notifications.getLastNotificationResponseAsync().then(handle).catch(() => {});
@@ -96,15 +94,14 @@ export function useBreathNotifications() {
 
     // On foreground: import any logs made on the widget, then re-arm the chain
     // (covers ignored/swiped reminders and app restarts).
-    const onActive = () => {
+    const onActive = async () => {
       // A widget tap already answered the reminder — clear it rather than
-      // leaving it on the Lock Screen for a log that has been made.
-      importWidgetLogs()
-        .then((n) => {
-          if (n > 0) clearBreathPrompts().catch(() => {});
-        })
-        .catch(() => {});
-      getReminderConfig().then(async (cfg) => {
+      // leaving it on the Lock Screen for a log that has been made. This must
+      // finish BEFORE the window check below: run side by side, the clear could
+      // land after a fresh Live Activity window opened and close it again.
+      const imported = await importWidgetLogs().catch(() => 0);
+      if (imported > 0) await clearBreathPrompts().catch(() => {});
+      await getReminderConfig().then(async (cfg) => {
         if (!cfg?.reminder_enabled) return;
         // In order: the batch must be booked before the Live Activity window
         // looks up when the next reminder is due.
@@ -116,9 +113,9 @@ export function useBreathNotifications() {
         await ensureLiveWindow(cfg).catch(() => {});
       });
     };
-    onActive();
+    void onActive();
     const appSub = AppState.addEventListener("change", (s) => {
-      if (s === "active") onActive();
+      if (s === "active") void onActive();
     });
 
     return () => {

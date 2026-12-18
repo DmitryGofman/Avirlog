@@ -60,7 +60,7 @@ function ScoreRow({
         value={value ?? 5}
         onValueChange={onChange}
         minimumTrackTintColor={colors.brand}
-        maximumTrackTintColor={colors.border}
+        maximumTrackTintColor={colors.divider}
         thumbTintColor={colors.brand}
       />
     </View>
@@ -99,7 +99,7 @@ export function LogForm({ initial, showStatePicker, saving, onSave, onSkip, save
     >
       {showStatePicker && (
         <View style={styles.statePickerRow}>
-          {(Object.keys(STATE_META) as NostrilState[]).map((s) => {
+          {(["left","both","right"] as NostrilState[]).map((s) => {
             const meta = STATE_META[s];
             const selected = state === s;
             return (
@@ -128,6 +128,25 @@ export function LogForm({ initial, showStatePicker, saving, onSave, onSkip, save
           })}
         </View>
       )}
+
+      <Text style={[styles.sectionLabel, { color: colors.onSurfaceTertiary }]}>Journal note</Text>
+      <TextInput
+        testID="log-form-note-input"
+        style={[
+          styles.noteInput,
+          {
+            backgroundColor: colors.surfaceTertiary,
+            color: colors.onSurface,
+            borderColor: colors.border,
+          },
+        ]}
+        placeholder="What did you notice?"
+        placeholderTextColor={colors.onSurfaceTertiary}
+        value={note}
+        onChangeText={setNote}
+        multiline
+        maxLength={1000}
+      />
 
       <ScoreRow label="Mood" value={mood} onChange={setMood} testID="log-form-mood-slider" />
       <ScoreRow label="Energy" value={energy} onChange={setEnergy} testID="log-form-energy-slider" />
@@ -162,25 +181,6 @@ export function LogForm({ initial, showStatePicker, saving, onSave, onSkip, save
           );
         })}
       </View>
-
-      <Text style={[styles.sectionLabel, { color: colors.onSurfaceTertiary }]}>Note</Text>
-      <TextInput
-        testID="log-form-note-input"
-        style={[
-          styles.noteInput,
-          {
-            backgroundColor: colors.surfaceTertiary,
-            color: colors.onSurface,
-            borderColor: colors.border,
-          },
-        ]}
-        placeholder="Anything worth remembering?"
-        placeholderTextColor={colors.onSurfaceTertiary}
-        value={note}
-        onChangeText={setNote}
-        multiline
-        maxLength={1000}
-      />
 
       <Pressable
         testID="log-form-save-button"
@@ -231,9 +231,7 @@ const styles = StyleSheet.create({
   slider: { width: "100%", height: 36 },
   sectionLabel: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
+    fontSize: 13,
     marginTop: spacing.sm,
     marginBottom: spacing.sm,
   },
@@ -256,10 +254,11 @@ const styles = StyleSheet.create({
   noteInput: {
     borderRadius: radius.md,
     borderWidth: 1,
-    minHeight: 72,
+    minHeight: 90,
     padding: spacing.md,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 23,
     textAlignVertical: "top",
     marginBottom: spacing.lg,
   },

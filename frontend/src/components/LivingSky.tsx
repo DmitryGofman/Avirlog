@@ -13,8 +13,23 @@ import {
   moonPhaseFraction,
   nowMinutes,
   paletteAt,
+  SKY_TINTS,
   SkyPalette,
+  SkyTint,
+  tintPalette,
 } from "@/src/lib/sky";
+import { useTheme } from "@/src/context/ThemeContext";
+import { useDevicePrefs } from "@/src/lib/devicePrefs";
+import { localMoon, localSun, solarMinutes } from "@/src/lib/place";
+
+// How the chosen colour theme leans the scene (see SKY_TINTS in sky.ts).
+export function useSkyTint(): SkyTint {
+  const { paperName } = useTheme();
+  const { banner_theme_tint } = useDevicePrefs();
+  // Off = the scene's original colours, whatever the theme.
+  if (!banner_theme_tint) return SKY_TINTS.Prism;
+  return SKY_TINTS[paperName] ?? SKY_TINTS.Prism;
+}
 
 export function useSkyPalette(): SkyPalette {
   const [minutes, setMinutes] = useState(nowMinutes);
@@ -22,7 +37,8 @@ export function useSkyPalette(): SkyPalette {
     const id = setInterval(() => setMinutes(nowMinutes()), 60000);
     return () => clearInterval(id);
   }, []);
-  return useMemo(() => paletteAt(minutes), [minutes]);
+  const tint = useSkyTint();
+  return useMemo(() => tintPalette(paletteAt(solarMinutes(minutes, localSun())), tint), [minutes, tint]);
 }
 
 // Star field is generated once and kept stable across re-renders.
@@ -38,7 +54,12 @@ function useStars(width: number, height: number) {
   return ref.current;
 }
 
-export function LivingSky() {
+// Radius of the moon in the scene: close to the sun's disc.
+const MOON_R = 30;
+
+// `moonY`: the screen keeps a clear strip of sky at this height for the moon
+// to cross (see the Log screen). Without it the moon arcs over the heading.
+export function LivingSky({ moonY }: { moonY?: number } = {}) {
   const { width, height } = useWindowDimensions();
   const [minutes, setMinutes] = useState(nowMinutes);
   useEffect(() => {
@@ -46,10 +67,16 @@ export function LivingSky() {
     return () => clearInterval(id);
   }, []);
 
-  const palette = useMemo(() => paletteAt(minutes), [minutes]);
-  const cel = useMemo(() => celestialAt(minutes), [minutes]);
+  const tint = useSkyTint();
+  // The scene runs on the real sun: its dawn is today's sunrise, its dusk
+  // today's sunset (approximate — see src/lib/place.ts).
+  const solar = useMemo(() => solarMinutes(minutes, localSun()), [minutes]);
+  const palette = useMemo(() => tintPalette(paletteAt(solar), tint), [solar, tint]);
+  const cel = useMemo(() => celestialAt(solar), [solar]);
   const stars = useStars(width, height);
-  const moonD = useMemo(() => moonLitPath(0, 0, 26, moonPhaseFraction()), []);
+  // The real moon: where it is between today's moonrise and moonset.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const crossing = useMemo(() => localMoon()?.crossing, [minutes]);
 
   const H = height;
   const W = width;
@@ -59,7 +86,26 @@ export function LivingSky() {
   const nearPts = `0,${0.74 * H} ${0.2 * W},${0.79 * H} ${0.42 * W},${0.72 * H} ${0.6 * W},${0.78 * H} ${0.78 * W},${0.74 * H} ${W},${0.78 * H} ${W},${H} 0,${H}`;
 
   const sunCy = (cel.sunTopPct / 100) * H + 60;
-  const moonCy = (cel.moonTopPct / 100) * H + 40;
+  // With a known place the moon follows its real crossing: up from the left
+  // ridge, over the top, down to the right — by day too, when it is paler.
+  // Without one it keeps the old fixed night arc.
+  const real = crossing !== undefined;
+  const up = real ? crossing !== null : cel.moonOpacity > 0;
+  const p = real ? crossing ?? 0 : 0.62;
+  const moonCx = real ? W * (0.13 + 0.74 * p) : W * 0.62;
+  // The only open sky in this scene is above the rod, so that is where the
+  // moon crosses: from the left end of the rod, up over the heading, down to
+  // the right end. Its lit face is kept soft so the heading stays readable.
+  const moonCy = real
+    ? moonY !== undefined
+      ? moonY + 5 - 9 * Math.sin(Math.PI * p)
+      : H * (0.2 - 0.075 * Math.sin(Math.PI * p)) : (cel.moonTopPct / 100) * H + 40;
+  const daylight = 1 - Math.min(1, palette.starOpacity * 1.6);
+  const moonOpacity = !up
+    ? 0
+    : real
+      ? Math.min(1, Math.min(p, 1 - p) * 10) * (1 - 0.55 * daylight)
+      : cel.moonOpacity;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -98,22 +144,13 @@ export function LivingSky() {
         )}
 
         {/* moon in its true phase */}
-        {cel.moonOpacity > 0 && (
+        {moonOpacity > 0 && (
           <>
-            <Circle
-              cx={W * 0.62}
-              cy={moonCy}
-              r={26}
-              fill="#39405C"
-              opacity={cel.moonOpacity}
-            />
-            <Path
-              d={moonD}
-              x={W * 0.62}
-              y={moonCy}
-              fill="#F2EEDC"
-              opacity={cel.moonOpacity}
-            />
+            {/* glow, so it reads as a moon in the sky and not a badge */}
+            <Circle cx={moonCx} cy={moonCy} r={MOON_R * 2.1} fill="#DCE4FF" opacity={0.05 * moonOpacity} />
+            <Circle cx={moonCx} cy={moonCy} r={MOON_R * 1.5} fill="#DCE4FF" opacity={0.08 * moonOpacity} />
+            <Circle cx={moonCx} cy={moonCy} r={MOON_R} fill="#39405C" opacity={0.9 * moonOpacity} />
+            <Path d={moonLitPath(moonCx, moonCy, MOON_R, moonPhaseFraction())} fill="#F2EEDC" opacity={moonOpacity} />
           </>
         )}
 

@@ -83,9 +83,13 @@ eas build --platform ios --profile production
   (say yes to all "Would you like EAS to handle this?" prompts).
 - The build runs on Expo's servers. You'll get a URL to watch it.
 
-✅ Check: build finishes green; you get a `.ipa`. **Do not set
-`EXPO_PUBLIC_BACKEND_URL`** — the app must ship in local-only mode (it does by
-default).
+✅ Check: build finishes green; you get a `.ipa`. Decide the release shape
+first (see `RELEASE_CHECKLIST.md` section 3):
+
+- **Local-only build:** do **not** set `EXPO_PUBLIC_BACKEND_URL` (the default).
+  No sign-in, nothing sent anywhere.
+- **Accounts build:** set `EXPO_PUBLIC_BACKEND_URL` in the EAS production
+  profile, after the backend is deployed (`backend/DEPLOY.md`).
 
 ---
 
@@ -119,6 +123,11 @@ already answered in the binary, so it won't get stuck asking.)
    - [ ] Force-quit the app, tap a notification action → it logs once (no
          double entry).
    - [ ] Dark mode and light mode both look right.
+   - [ ] Apple Watch: tap Left / Both / Right on the watch; the entry shows up
+         in the phone app.
+   - [ ] Accounts build only: register, enter the emailed code, sign out and
+         back in, export data, delete the account (Settings), and confirm the
+         app still works without an account.
 
 ✅ Check: everything above passes. If a reminder never arrives, check the
 phone isn't in a Focus mode and Low Power Mode is off.
@@ -132,8 +141,9 @@ In App Store Connect → your app → the "1.0 Prepare for Submission" page.
 - [ ] **Screenshots** — 6.9" size required (1320×2868). Easiest: run the app in
       the iOS Simulator on the Mac (`npx expo run:ios`), open iPhone 16 Pro Max,
       press **Cmd+S** to save each screen. Capture 3–5: Log, Today, Insights,
-      Learn, Settings. (Screenshots must match the shipped app — don't show a
-      home-screen widget, there isn't one yet.)
+      Learn, Settings. (Screenshots must match the shipped app and the release
+      shape — no sign-in screens in a local-only build.) The Apple Watch app
+      needs its own watch screenshots in the same record.
 - [ ] **Description** — see draft in `STORE_LISTING.md`. Careful with health
       claims: "observe / log / notice", never "treat / heal / cure".
 - [ ] **Keywords** (100 char field): `breath,nostril,swara,yoga,journal,
@@ -145,16 +155,22 @@ In App Store Connect → your app → the "1.0 Prepare for Submission" page.
       see note at bottom.)
 - [ ] **Category:** Health & Fitness (secondary: Lifestyle).
 - [ ] **Age rating:** answer all "None" → 4+.
-- [ ] **App Privacy** (the nutrition label): choose **"Data Not Collected"** —
-      true for v1.
-- [ ] **Sign-in required for review?** → No / not required. There's no login,
-      so leave the review-account fields empty.
-- [ ] **Review notes** — paste:
-      > AvirLog is a local-only breath-awareness journal (Swara Yoga tradition).
-      > No account is required; all data stays on-device. Optional reminders are
-      > local notifications — long-press a reminder to reveal the Left/Right/Both
-      > quick-log buttons. Educational content only; no medical claims.
-- [ ] **Build:** select the build from Step 5.
+- [ ] **App Privacy** (the nutrition label):
+  - **Local-only build:** choose **"Data Not Collected"**.
+  - **Accounts build:** do **not** choose "Data Not Collected". Declare Contact
+    Info → Email Address, Health & Fitness (or Other Data) for the breath/mood
+    logs, User Content for notes, and Identifiers → User ID. All linked to
+    identity, for App Functionality, not used for tracking. Research
+    contribution uses the same log fields under a pseudonymous ID for opted-in
+    people; see `RELEASE_CHECKLIST.md` section 3b for what to declare.
+- [ ] **Sign-in required for review?**
+  - **Local-only build:** No / not required; leave the review-account fields
+    empty.
+  - **Accounts build:** sign-in is optional, but provide a **demo account**
+    (verified, with some logs) in the review-account fields.
+- [ ] **Review notes** — paste the note for your build shape from
+      `RELEASE_CHECKLIST.md` section 3a or 3b. Accounts build: say where
+      account deletion is (Settings) and that sign-in is optional.
 - [ ] **Contact info** for App Review (your name/phone/email).
 
 ---
@@ -172,6 +188,8 @@ flags for an app like this are answered with text, not a new build).
 
 ## If Apple rejects (most common reasons for this app)
 
+- **5.1.1 / privacy label mismatch** (accounts build): the label must match
+  what the app collects; fix the label, no new build needed.
 - **5.1.1 / health claims** in the description → soften wording, reply in
   Resolution Center, usually no new build needed.
 - **4.2 minimum functionality** → point them (in Resolution Center) to
@@ -181,9 +199,17 @@ flags for an app like this are answered with text, not a new build).
 
 ---
 
+## Accounts build only: the backend must be live first
+
+Before Step 4, deploy the backend (`backend/DEPLOY.md`): real MongoDB, SMTP so
+codes are emailed, restricted CORS, `RESEARCH_PEPPER` and `RESEARCH_API_KEYS`
+set. Create the demo account for App Review.
+
+---
+
 ## One dependency worth doing first: the Privacy Policy URL must be live
 
-App Store Connect **requires** a working Privacy Policy URL. Your policy exists
+App Store Connect **requires** a working Privacy Policy URL. Your policy (covering both release shapes) exists
 in the repo (`PRIVACY.md`) and in-app, but the *public web page* only exists
 once the web build is deployed. To turn it on:
 

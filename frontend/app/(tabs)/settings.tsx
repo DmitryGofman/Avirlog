@@ -15,13 +15,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ScreenHeader, useSkinUi } from "@/src/components/ScreenHeader";
+import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { useAuth } from "@/src/context/AuthContext";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
-import { ACCOUNTS_ENABLED, DEFAULT_SKIN, SKINS, SkinId } from "@/src/lib/config";
+import { ACCOUNTS_ENABLED } from "@/src/lib/config";
 import {
   cancelReminders,
   disableReminders,
@@ -33,9 +33,12 @@ import {
 import { buildStamp, CODE_REVISION_NOTE } from "@/src/lib/buildInfo";
 import { hapticLogged, setHapticsEnabled } from "@/src/lib/haptics";
 import { resetOnboarding } from "@/src/lib/onboarding";
-import { getRealisticRoll, setRealisticRoll } from "@/src/lib/rollPref";
+import { DevicePrefs, setDevicePrefs, useDevicePrefs } from "@/src/lib/devicePrefs";
+import { CustomThemeEditor } from "@/src/components/CustomThemeEditor";
+import { useCustomTheme } from "@/src/lib/customThemeStore";
+import { resyncWatch } from "@/src/lib/watchBridge";
+import { papers, paperNames , fonts, radius, spacing } from "@/src/theme/theme";
 import { setWidgetAdvanced, setWidgetTapFeedback } from "@/src/lib/widgetBridge";
-import { fonts, radius, spacing } from "@/src/theme/theme";
 
 interface Settings {
   reminder_enabled: boolean;
@@ -45,7 +48,6 @@ interface Settings {
   quiet_end_minutes: number;
   theme: "light" | "dark";
   mood_journaling: boolean;
-  skin: SkinId;
   advanced_logging: boolean;
   advanced_style: "blend" | "pad";
   reminder_style: ReminderStyle;
@@ -89,23 +91,10 @@ interface SectionProps {
   children: React.ReactNode;
 }
 
-// Row and Section MUST be module-scope components, and must NOT be re-created
-// per render even as a memoized wrapper.
-//
-// The previous version defined them inside the screen with
-// useCallback(..., [colors, ui]) — but useSkinUi() returned a fresh object every
-// call, so the dependency changed on every render, so `Row` was a new function
-// identity, so React saw a different component TYPE at each position and
-// unmounted/remounted the entire settings tree on every single state change.
-// That is what tore down touch targets mid-gesture: a Switch you were dragging
-// was destroyed and rebuilt under your finger, so one press registered twice or
-// landed on a neighbouring row.
-//
-// They read colors and skin from context themselves, so there is nothing to
-// pass down and no wrapper to go stale.
+// Keep these at module scope so a settings change does not remount active switches.
 function Row({ icon, label, right, onPress, testID, danger }: RowProps) {
   const { colors } = useTheme();
-  const ui = useSkinUi();
+
   return (
     <Pressable
       testID={testID}
@@ -113,7 +102,7 @@ function Row({ icon, label, right, onPress, testID, danger }: RowProps) {
       disabled={!onPress}
       style={({ pressed }) => [styles.row, { opacity: pressed && onPress ? 0.7 : 1 }]}
     >
-      <View style={[styles.rowIcon, ui.sq, { backgroundColor: colors.brandTertiary }]}>
+      <View style={[styles.rowIcon,  { backgroundColor: colors.brandTertiary }]}>
         <Ionicons name={icon} size={16} color={danger ? colors.error : colors.onBrandTertiary} />
       </View>
       <Text style={[styles.rowLabel, { color: danger ? colors.error : colors.onSurface }]}>
@@ -124,13 +113,101 @@ function Row({ icon, label, right, onPress, testID, danger }: RowProps) {
   );
 }
 
+// A switch row bound to one on-device preference.
+function PrefSwitch({
+  icon,
+  label,
+  pref,
+  after,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  pref:
+    | "banner_theme_tint"
+    | "suggest_activity"
+    | "watch_reminders"
+    | "watch_sound"
+    | "insights_show_scores"
+    | "lunar_panel"
+    | "home_moon"
+    | "home_sun";
+  after?: () => void;
+}) {
+  const { colors } = useTheme();
+  const prefs = useDevicePrefs();
+  return (
+    <Row
+      icon={icon}
+      label={label}
+      testID={`settings-${pref}-row`}
+      right={
+        <Switch
+          testID={`settings-${pref}-switch`}
+          value={prefs[pref]}
+          onValueChange={(v) => void setDevicePrefs({ [pref]: v } as Partial<DevicePrefs>).then(after)}
+          trackColor={{ false: colors.border, true: colors.brand }}
+          thumbColor="#FFFFFF"
+        />
+      }
+    />
+  );
+}
+
+// A row of two or three choices, one selected.
+function Choice<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+  testID,
+}: {
+  label: string;
+  options: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (v: T) => void;
+  testID: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.row, { paddingVertical: 10 }]}>
+      <Text style={[styles.rowLabel, { color: colors.onSurface }]}>{label}</Text>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {options.map(([v, name]) => {
+          const on = v === value;
+          return (
+            <Pressable
+              key={String(v)}
+              testID={`${testID}-${v}`}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              onPress={() => onChange(v)}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: on ? colors.onSurface : colors.border,
+                backgroundColor: on ? colors.onSurface : "transparent",
+              }}
+            >
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: on ? colors.surface : colors.onSurface }}>
+                {name}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function Section({ title, children }: SectionProps) {
   const { colors } = useTheme();
-  const ui = useSkinUi();
+
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, ui.monoLabel, { color: colors.onSurfaceTertiary }]}>{title}</Text>
-      <View style={[styles.sectionCard, ui.sq, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle,  { color: colors.onSurfaceTertiary }]}>{title}</Text>
+      <View style={[styles.sectionCard,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
         {children}
       </View>
     </View>
@@ -138,21 +215,37 @@ function Section({ title, children }: SectionProps) {
 }
 
 export default function SettingsScreen() {
-  const { colors, mode, setMode, setSkin } = useTheme();
-  const { user, signOut, deleteAccount } = useAuth();
+  const { colors, themeName, setPaper, logStyle, setLogStyle } = useTheme();
+  const customTheme = useCustomTheme();
+  const devicePrefs = useDevicePrefs();
+  const [editColors, setEditColors] = useState(false);
+  const {
+    user,
+    signOut,
+    signOutEverywhere,
+    deleteAccount,
+    changePassword,
+    verifyEmail,
+    resendVerification,
+  } = useAuth();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const [settings, setSettings] = useState<Settings | null>(null);
-  // Local-only: GPU-shaded banner roll vs the original view-layer one.
-  const [realisticRoll, setRealisticRollState] = useState(true);
   const [customOpen, setCustomOpen] = useState(false);
   const [customValue, setCustomValue] = useState("");
   const [quietEdit, setQuietEdit] = useState<null | "start" | "end">(null);
   const [quietValue, setQuietValue] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [currentPw, setCurrentPw] = useState("");
+  const [nextPw, setNextPw] = useState("");
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyError, setVerifyError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -163,8 +256,7 @@ export default function SettingsScreen() {
         setHapticsEnabled(s.haptics_enabled ?? true);
         setSettings({
           ...s,
-          mood_journaling: s.mood_journaling ?? true,
-          skin: s.skin ?? DEFAULT_SKIN,
+          mood_journaling: s.mood_journaling ?? false,
           advanced_logging: s.advanced_logging ?? false,
           advanced_style: s.advanced_style ?? "blend",
           reminder_style: s.reminder_style ?? "both",
@@ -175,7 +267,6 @@ export default function SettingsScreen() {
         });
       })
       .catch(() => showToast("Could not load settings", "error"));
-    getRealisticRoll().then(setRealisticRollState);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -193,12 +284,6 @@ export default function SettingsScreen() {
     } catch {
       showToast("Could not save settings", "error");
     }
-  };
-
-  const toggleTheme = (dark: boolean) => {
-    const nextMode = dark ? "dark" : "light";
-    setMode(nextMode);
-    if (settings) persist({ ...settings, theme: nextMode });
   };
 
   const toggleReminders = async (enabled: boolean) => {
@@ -273,12 +358,6 @@ export default function SettingsScreen() {
     }
   };
 
-  const toggleRealisticRoll = (enabled: boolean) => {
-    setRealisticRollState(enabled);
-    setRealisticRoll(enabled);
-    showToast(enabled ? "Realistic roll on — reopen Log to see it" : "Realistic roll off");
-  };
-
   // Changing the alert style re-arms the chain so the switch takes effect on
   // the very next reminder rather than the one after it.
   const setReminderStyleValue = async (style: ReminderStyle) => {
@@ -350,10 +429,76 @@ export default function SettingsScreen() {
     }
   };
 
+  const savePassword = async () => {
+    setPwError(null);
+    if (!currentPw) {
+      setPwError("Enter your current password.");
+      return;
+    }
+    if (nextPw.length < 8) {
+      setPwError("New password must be at least 8 characters.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await changePassword(currentPw, nextPw);
+      setPwOpen(false);
+      setCurrentPw("");
+      setNextPw("");
+      showToast("Password changed. Other devices were signed out.");
+    } catch (e: any) {
+      setPwError(e.message ?? "Could not change password");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitVerifyCode = async () => {
+    setVerifyError(null);
+    if (verifyCode.trim().length !== 6) {
+      setVerifyError("Enter the 6-digit code from your email.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await verifyEmail(verifyCode);
+      setVerifyOpen(false);
+      setVerifyCode("");
+      showToast("Email verified");
+    } catch (e: any) {
+      setVerifyError(e.message ?? "Could not verify email");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendCode = async () => {
+    setVerifyError(null);
+    try {
+      await resendVerification();
+      showToast("A new code is on its way");
+    } catch (e: any) {
+      setVerifyError(e.message ?? "Could not send a code");
+    }
+  };
+
+  const signOutAll = async () => {
+    try {
+      await signOutEverywhere();
+    } catch (e: any) {
+      showToast(e.message ?? "Could not sign out everywhere", "error");
+    }
+  };
+
   const confirmDeleteAccount = async () => {
     setBusy(true);
     try {
       await deleteAccount();
+      // The on-device copy is gone: stop any armed reminder and show defaults.
+      await disableReminders().catch(() => {});
+      api<Settings>("/settings").then(setSettings).catch(() => {});
+      setDeleteOpen(false);
+      setBusy(false);
     } catch {
       showToast("Could not delete account", "error");
       setBusy(false);
@@ -364,9 +509,91 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <ScreenHeader index="05" title="Settings" subtitle="Configuration" topInset={insets.top} />
+      <ScreenHeader index="05" title="Settings" subtitle="Journal preferences" topInset={insets.top} />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Section title="Color theme">
+          {paperNames.map((name,i)=>{
+            const paper=papers[name];
+            return <Pressable key={name} accessibilityRole="radio" accessibilityState={{checked:themeName===name}}
+              testID={`theme-${name}`} onPress={()=>setPaper(name)}
+              style={[styles.row,{borderTopWidth:i?1:0,borderColor:colors.divider}]}>
+              <View style={{flexDirection:"row",padding:6,backgroundColor:paper.surface,borderColor:colors.border,borderWidth:1,borderRadius:radius.sm}}>
+                {[paper.stateLeft,paper.stateBoth,paper.stateRight].map(color=>
+                  <View key={color} style={{width:19,height:19,borderRadius:10,backgroundColor:color}}/>)}
+              </View>
+              <Text style={[styles.rowLabel,{color:colors.onSurface}]}>{name}</Text>
+              <Ionicons name={themeName===name?"checkmark-circle":"ellipse-outline"} size={22} color={colors.onSurface}/>
+            </Pressable>;
+          })}
+        <Pressable accessibilityRole="radio" accessibilityState={{checked:themeName==="Custom"}}
+            testID="theme-Custom" onPress={()=>setPaper("Custom")}
+            style={[styles.row,{borderTopWidth:1,borderColor:colors.divider}]}>
+            <View style={{flexDirection:"row",padding:6,backgroundColor:customTheme.background,borderColor:colors.border,borderWidth:1,borderRadius:radius.sm}}>
+              {[customTheme.left,customTheme.both,customTheme.right].map((color,i)=>
+                <View key={i} style={{width:19,height:19,borderRadius:10,backgroundColor:color}}/>)}
+            </View>
+            <Text style={[styles.rowLabel,{color:colors.onSurface}]}>Custom</Text>
+            <Ionicons name={themeName==="Custom"?"checkmark-circle":"ellipse-outline"} size={22} color={colors.onSurface}/>
+          </Pressable>
+          {themeName==="Custom" && (
+            <Pressable testID="custom-colors-toggle" accessibilityRole="button"
+              accessibilityState={{expanded:editColors}} onPress={()=>setEditColors(v=>!v)}
+              style={[styles.row,{borderTopWidth:1,borderColor:colors.divider}]}>
+              <Ionicons name="color-palette-outline" size={20} color={colors.onSurface}/>
+              <Text style={[styles.rowLabel,{color:colors.onSurface}]}>Choose colours</Text>
+              <Ionicons name={editColors?"chevron-up":"chevron-down"} size={20} color={colors.onSurfaceTertiary}/>
+            </Pressable>
+          )}
+          {themeName==="Custom" && editColors && <CustomThemeEditor/>}
+        </Section>
+
+        <Section title="Log screen">
+          {(
+            [
+              ["prism", "Prism", "Three overlapping lenses on your colour theme."],
+              ["banners", "Living Banners", "A valley on your real clock, with cloth flags to tap."],
+            ] as const
+          ).map(([value, name, about], i) => (
+            <Pressable
+              key={value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: logStyle === value }}
+              testID={`log-style-${value}`}
+              onPress={() => setLogStyle(value)}
+              style={[styles.row, { borderTopWidth: i ? 1 : 0, borderColor: colors.divider, paddingVertical: 10 }]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, { color: colors.onSurface, flex: 0 }]}>{name}</Text>
+                <Text style={[styles.providerText, { color: colors.onSurfaceTertiary, marginTop: 2 }]}>
+                  {about}
+                </Text>
+              </View>
+              <Ionicons
+                name={logStyle === value ? "checkmark-circle" : "ellipse-outline"}
+                size={22}
+                color={colors.onSurface}
+              />
+            </Pressable>
+          ))}
+          {logStyle === "banners" && (
+            <PrefSwitch icon="color-palette-outline" label="Tint the scene with the colour theme" pref="banner_theme_tint" />
+          )}
+          {logStyle === "banners" && (
+            <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary }]}>
+              Off shows the valley in its original colours whatever theme is chosen. The
+              flags themselves never change.
+            </Text>
+          )}
+          <PrefSwitch icon="moon-outline" label="Moon, moonrise and moonset" pref="home_moon" />
+          <PrefSwitch icon="sunny-outline" label="Sunrise and sunset" pref="home_sun" />
+          <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary }]}>
+            Shown at the top of the Log screen, beside the book. The times are approximate: they are worked out on your device from your time
+            zone&apos;s main city, with no location access. The banner sky follows the same
+            sunrise and sunset.
+          </Text>
+        </Section>
+
         <Section title="Account">
           {!ACCOUNTS_ENABLED ? (
             <>
@@ -376,16 +603,56 @@ export default function SettingsScreen() {
               </Text>
             </>
           ) : user ? (
-            <Row
-              icon="person-outline"
-              label={user.email}
-              testID="settings-email-row"
-              right={
-                <Text style={[styles.providerText, { color: colors.onSurfaceTertiary }]}>
-                  {user.auth_provider === "google" ? "Google" : "Email"}
-                </Text>
-              }
-            />
+            <>
+              <Row
+                icon="person-outline"
+                label={user.email}
+                testID="settings-email-row"
+                right={
+                  <Text style={[styles.providerText, { color: colors.onSurfaceTertiary }]}>
+                    {user.auth_provider === "google" ? "Google" : "Email"}
+                  </Text>
+                }
+              />
+              <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+              {user.email_verified ? (
+                <Row
+                  icon="checkmark-circle-outline"
+                  label="Email verified"
+                  testID="settings-verified-row"
+                  right={<Text style={[styles.providerText, { color: colors.onSurfaceTertiary }]}>Verified</Text>}
+                />
+              ) : (
+                <Row
+                  icon="mail-unread-outline"
+                  label="Verify email"
+                  testID="settings-verify-row"
+                  onPress={() => {
+                    setVerifyError(null);
+                    setVerifyCode("");
+                    setVerifyOpen(true);
+                  }}
+                  right={<Ionicons name="chevron-forward" size={16} color={colors.onSurfaceTertiary} />}
+                />
+              )}
+              {user.auth_provider !== "google" && (
+                <>
+                  <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+                  <Row
+                    icon="key-outline"
+                    label="Change password"
+                    testID="settings-change-password-row"
+                    onPress={() => {
+                      setPwError(null);
+                      setCurrentPw("");
+                      setNextPw("");
+                      setPwOpen(true);
+                    }}
+                    right={<Ionicons name="chevron-forward" size={16} color={colors.onSurfaceTertiary} />}
+                  />
+                </>
+              )}
+            </>
           ) : (
             <>
               <Row
@@ -396,57 +663,25 @@ export default function SettingsScreen() {
                 right={<Ionicons name="chevron-forward" size={16} color={colors.onSurfaceTertiary} />}
               />
               <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
-                Your logs are saved on this device. Sign in to back them up and sync across devices.
+                Your logs are saved on this device. Sign in to back them up to your account and sync across
+                devices.
               </Text>
             </>
           )}
         </Section>
 
-        <Section title="Skin">
-          {SKINS.map((s, i) => (
-            <React.Fragment key={s.id}>
-              {i > 0 && <View style={[styles.divider, { backgroundColor: colors.divider }]} />}
-              <Row
-                icon={
-                  s.id === "banners" ? "flag-outline" : s.id === "instrument" ? "grid-outline" : "square-outline"
-                }
-                label={s.name}
-                testID={`settings-skin-${s.id}`}
-                onPress={() => {
-                  if (settings) persist({ ...settings, skin: s.id });
-                  setSkin(s.id);
-                }}
-                right={
-                  settings?.skin === s.id ? (
-                    <Ionicons name="checkmark-circle" size={20} color={colors.brand} />
-                  ) : (
-                    <Ionicons name="ellipse-outline" size={20} color={colors.border} />
-                  )
-                }
-              />
-            </React.Fragment>
-          ))}
+        <Section title="After a log">
+          <PrefSwitch icon="bulb-outline" label="Show a tip after a log" pref="suggest_activity" />
           <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
-            Skins change how the Log screen looks and feels. A growing skin library is planned as a
-            premium upgrade.
+            A one-line tip appears at the bottom after a log and fades on its own.
+            Suggestions to try, not medical advice; the fuller picture is in the Breath
+            guide.
           </Text>
         </Section>
 
-        <Section title="Appearance">
-          <Row
-            icon="moon-outline"
-            label="Dark mode"
-            testID="settings-darkmode-row"
-            right={
-              <Switch
-                testID="settings-darkmode-switch"
-                value={mode === "dark"}
-                onValueChange={toggleTheme}
-                trackColor={{ false: colors.border, true: colors.brand }}
-                thumbColor="#FFFFFF"
-              />
-            }
-          />
+        <Section title="Insights">
+          <PrefSwitch icon="stats-chart-outline" label="Mood, energy and focus charts" pref="insights_show_scores" />
+          <PrefSwitch icon="moon-outline" label="Moon panel" pref="lunar_panel" />
         </Section>
 
         <Section title="Journaling">
@@ -524,27 +759,8 @@ export default function SettingsScreen() {
             {!settings || !settings.advanced_logging
               ? "Off keeps the one-tap Left / Right / Both buttons. The two advanced forms record how open each nostril is instead of just which side leads."
               : settings.advanced_style === "pad"
-                ? "The breath pad: one thumb on a two-axis field. Left–right sets the balance between nostrils, up–down how open your nose is overall — so a congested morning can be logged as, say, 30% left / 40% right. The widget, Live Activity and reminder use quick preset-blend buttons."
-                : "The blend control — on the Living Banners skin the two flags unroll down the pole, otherwise a slider — records the balance between the nostrils (e.g. 70% right / 30% left). The widget, Live Activity and reminder also switch to quick preset-blend buttons. A near-even split still records as Sushumna."}
-          </Text>
-          <Row
-            icon="color-wand-outline"
-            label="Realistic banner roll"
-            testID="settings-realistic-roll-row"
-            right={
-              <Switch
-                testID="settings-realistic-roll-switch"
-                value={realisticRoll}
-                onValueChange={toggleRealisticRoll}
-                trackColor={{ false: colors.border, true: colors.brand }}
-                thumbColor="#FFFFFF"
-              />
-            }
-          />
-          <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
-            Living Banners only. Draws the rolled cloth with a GPU shader — a real
-            lit cylinder instead of a flat bar. Turn it off to compare with the
-            original.
+                ? "The breath pad: one thumb on a two-axis field. Left–right sets the balance between nostrils, up–down how open your nose is overall — so a congested morning can be logged as, say, 30% left / 40% right. Reminders and widgets use preset percentages."
+                : "The blend control records the balance between the nostrils (e.g. 70% right / 30% left) — a slider, or on Living Banners the two flags unrolling down the pole. Reminders and widgets use preset percentages."}
           </Text>
         </Section>
 
@@ -622,6 +838,40 @@ export default function SettingsScreen() {
             phone. Off means silent taps; the tile still flips to LOGGED ✓.
           </Text>
         </Section>
+
+        {Platform.OS === "ios" && (
+          <Section title="Apple Watch">
+            <PrefSwitch
+              icon="watch-outline"
+              label="Reminders on the watch"
+              pref="watch_reminders"
+              after={() => void resyncWatch()}
+            />
+            <PrefSwitch icon="volume-low-outline" label="Sound" pref="watch_sound" after={() => void resyncWatch()} />
+            <Choice
+              label="Tap"
+              testID="settings-watch-haptic"
+              options={[["soft", "Soft"], ["medium", "Medium"], ["strong", "Strong"]] as const}
+              value={devicePrefs.watch_haptic}
+              onChange={(v) => void setDevicePrefs({ watch_haptic: v }).then(resyncWatch)}
+            />
+            <Choice
+              label="Buzzes"
+              testID="settings-watch-buzzes"
+              options={[[1, "1"], [2, "2"], [3, "3"]] as const}
+              value={devicePrefs.watch_buzzes}
+              onChange={(v) => void setDevicePrefs({ watch_buzzes: v }).then(resyncWatch)}
+            />
+            <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
+              The watch follows the reminder interval and sleep hours set under Reminders,
+              and books the reminders itself, so your wrist is tapped even while you are
+              using the iPhone. Open AvirLog on the watch once to allow its notifications.
+              The tap style and extra buzzes play when the reminder appears on the watch
+              face; the first tap is the watch&apos;s own and follows its Sounds &amp; Haptics
+              settings.
+            </Text>
+          </Section>
+        )}
 
         <Section title="About">
           <Row
@@ -847,11 +1097,12 @@ export default function SettingsScreen() {
             }
           />
           <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
-            Optional, and off by default. When on, your breath logs — nostril side, blend,
-            time of day, and any mood, energy or focus scores — may be included, in
-            anonymized form, in aggregate research into human nasal-cycle patterns. Your
-            name and email are never part of the dataset. You can opt out any time and it
-            applies from that moment on; deleting your account removes your data entirely.
+            Optional, off by default, and only used if you have an account. When on, these
+            fields of your logs may be included in a research dataset under a pseudonymous
+            ID: nostril side, blend, how open each side was, mood, energy and focus scores,
+            date, hour, timezone offset and time recorded. Your email, name, account ID,
+            notes and tags are never included. Turn it off any time: later exports leave you
+            out, but copies a researcher already downloaded cannot be recalled.
           </Text>
         </Section>
 
@@ -886,6 +1137,14 @@ export default function SettingsScreen() {
               label="Sign out"
               testID="settings-signout-row"
               onPress={() => signOut()}
+              right={<Ionicons name="chevron-forward" size={16} color={colors.onSurfaceTertiary} />}
+            />
+            <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+            <Row
+              icon="phone-portrait-outline"
+              label="Sign out everywhere"
+              testID="settings-signout-all-row"
+              onPress={signOutAll}
               right={<Ionicons name="chevron-forward" size={16} color={colors.onSurfaceTertiary} />}
             />
             <View style={[styles.divider, { backgroundColor: colors.divider }]} />
@@ -952,6 +1211,96 @@ export default function SettingsScreen() {
         </Pressable>
       </Sheet>
 
+      <Sheet visible={pwOpen} onClose={() => setPwOpen(false)} title="Change password">
+        <TextInput
+          testID="settings-current-password-input"
+          accessibilityLabel="Current password"
+          style={[
+            styles.customInput,
+            { backgroundColor: colors.surfaceTertiary, color: colors.onSurface, borderColor: colors.border },
+          ]}
+          secureTextEntry
+          autoCapitalize="none"
+          value={currentPw}
+          onChangeText={setCurrentPw}
+          placeholder="Current password"
+          placeholderTextColor={colors.onSurfaceTertiary}
+        />
+        <TextInput
+          testID="settings-new-password-input"
+          accessibilityLabel="New password"
+          style={[
+            styles.customInput,
+            { backgroundColor: colors.surfaceTertiary, color: colors.onSurface, borderColor: colors.border },
+          ]}
+          secureTextEntry
+          autoCapitalize="none"
+          value={nextPw}
+          onChangeText={setNextPw}
+          placeholder="New password (at least 8 characters)"
+          placeholderTextColor={colors.onSurfaceTertiary}
+        />
+        {pwError && (
+          <Text testID="settings-password-error" style={[styles.sheetLabel, { color: colors.error }]}>
+            {pwError}
+          </Text>
+        )}
+        <Pressable
+          testID="settings-password-save"
+          accessibilityRole="button"
+          accessibilityLabel="Change password"
+          onPress={savePassword}
+          disabled={busy}
+          style={[styles.primaryBtn, { backgroundColor: colors.brandPrimary, opacity: busy ? 0.7 : 1 }]}
+        >
+          <Text style={[styles.primaryBtnText, { color: colors.onBrandPrimary }]}>Change password</Text>
+        </Pressable>
+      </Sheet>
+
+      <Sheet visible={verifyOpen} onClose={() => setVerifyOpen(false)} title="Verify your email">
+        <Text style={[styles.sheetLabel, { color: colors.onSurfaceTertiary }]}>
+          Enter the 6-digit code we emailed you.
+        </Text>
+        <TextInput
+          testID="settings-verify-code-input"
+          accessibilityLabel="6-digit code"
+          style={[
+            styles.customInput,
+            { backgroundColor: colors.surfaceTertiary, color: colors.onSurface, borderColor: colors.border },
+          ]}
+          keyboardType="number-pad"
+          maxLength={6}
+          value={verifyCode}
+          onChangeText={setVerifyCode}
+          placeholder="123456"
+          placeholderTextColor={colors.onSurfaceTertiary}
+        />
+        {verifyError && (
+          <Text testID="settings-verify-error" style={[styles.sheetLabel, { color: colors.error }]}>
+            {verifyError}
+          </Text>
+        )}
+        <Pressable
+          testID="settings-verify-save"
+          accessibilityRole="button"
+          accessibilityLabel="Verify email"
+          onPress={submitVerifyCode}
+          disabled={busy}
+          style={[styles.primaryBtn, { backgroundColor: colors.brandPrimary, opacity: busy ? 0.7 : 1 }]}
+        >
+          <Text style={[styles.primaryBtnText, { color: colors.onBrandPrimary }]}>Verify</Text>
+        </Pressable>
+        <Pressable
+          testID="settings-verify-resend"
+          accessibilityRole="button"
+          accessibilityLabel="Resend code"
+          onPress={resendCode}
+          style={styles.cancelBtn}
+        >
+          <Text style={[styles.cancelText, { color: colors.onSurfaceTertiary }]}>Resend code</Text>
+        </Pressable>
+      </Sheet>
+
       <Sheet visible={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete account?">
         <Text style={[styles.sheetLabel, { color: colors.onSurfaceTertiary }]}>
           All of your logs and settings will be permanently removed. This cannot be undone.
@@ -982,19 +1331,18 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
-  title: { fontFamily: fonts.semibold, fontSize: 28, letterSpacing: -0.5 },
-  scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
+  header: { paddingHorizontal: 16, paddingBottom: spacing.lg },
+  title: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5 },
+  scroll: { paddingHorizontal: 16, paddingBottom: spacing.xxl },
   section: { marginBottom: spacing.lg },
   sectionTitle: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
+    fontSize: 13,
+    marginLeft: spacing.xs,
     marginBottom: spacing.sm,
   },
   sectionCard: {
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
   },
@@ -1063,7 +1411,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryBtnText: { fontFamily: fonts.semibold, fontSize: 16 },
+  primaryBtnText: { fontFamily: fonts.bold, fontSize: 16 },
   cancelBtn: { height: 44, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
   cancelText: { fontFamily: fonts.medium, fontSize: 14 },
 });

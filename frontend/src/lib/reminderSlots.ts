@@ -50,3 +50,31 @@ export function reminderSlots(cfg: SlotConfig, fromMs: number, count: number): n
   return out;
 }
 
+
+// ---- Live Activity window ----
+// ActivityKit ends a Live Activity after 8 hours at most.
+export const LIVE_WINDOW_SECONDS = 8 * 3600;
+// In "both" style the card opens only inside this final stretch before the
+// reminder is due. Keep in sync with LIVE_LEAD_SECONDS in
+// targets/widget/_shared/SharedLogging.swift.
+export const LIVE_LEAD_SECONDS = 20 * 60;
+
+// How long a Live Activity window opened now should count down for, given how
+// far away the next reminder is — or 0 when no window should open.
+//   "banner" never shows a card.
+//   "live"   shows it for the whole interval: the card is the only reminder.
+//   "both"   shows it only once the reminder is within the lead window, so a
+//            log closes the card and it stays closed until near the next one.
+// Keep in sync with liveWindowSeconds in SharedLogging.swift.
+export function liveWindowSeconds(style: "banner" | "live" | "both", secondsLeft: number): number {
+  if (style === "banner" || secondsLeft <= 0) return 0;
+  if (style === "both" && secondsLeft > LIVE_LEAD_SECONDS) return 0;
+  return Math.min(secondsLeft, LIVE_WINDOW_SECONDS);
+}
+
+// The soonest time still ahead of `nowMs`, or 0 when there is none.
+export function nextUpcoming(times: number[], nowMs: number): number {
+  let best = 0;
+  for (const t of times) if (t > nowMs && (best === 0 || t < best)) best = t;
+  return best;
+}

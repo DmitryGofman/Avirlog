@@ -1,4 +1,4 @@
-# Production dependencies for the AvirLog API — only what server.py imports.
+# Production dependencies for the AvirLog API — only what the app imports.
 # (The dev requirements.txt carries extra tooling and an Emergent-only package
 # that is not on public PyPI; do not use it for deploys.)
 fastapi==0.110.1

@@ -2,6 +2,7 @@ import { Redirect } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import {useTheme} from "@/src/context/ThemeContext";
 import { useAuth } from "@/src/context/AuthContext";
 import { hasSeenOnboarding } from "@/src/lib/onboarding";
 
@@ -10,6 +11,7 @@ import { hasSeenOnboarding } from "@/src/lib/onboarding";
 // while auth restores a stored session (or processes a Google redirect), and
 // while we check whether this install has been through the welcome flow.
 export default function Index() {
+  const { colors }=useTheme();
   const { loading } = useAuth();
   // null = still reading the flag; routing before it resolves would flash the
   // Log screen at a first-time user before bouncing them to onboarding.
@@ -24,8 +26,8 @@ export default function Index() {
 
   if (loading || seenOnboarding === null) {
     return (
-      <View style={styles.wrap}>
-        <ActivityIndicator color="#7C8074" />
+      <View style={[styles.wrap,{backgroundColor:colors.surface}]}>
+        <ActivityIndicator color={colors.brand} />
       </View>
     );
   }
@@ -35,5 +37,5 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#1C1C1C" },
+  wrap: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

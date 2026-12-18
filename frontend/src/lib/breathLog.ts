@@ -12,7 +12,11 @@ export async function createBreathLog(
   state: NostrilState,
   idempotencyKey?: string,
   blend?: number,
+  // Epoch seconds the log was really made, for logs that reach the app later
+  // (widget, Live Activity, watch). Defaults to now.
+  madeAtSeconds?: number,
 ): Promise<BreathLog> {
+  const made = madeAtSeconds ? new Date(madeAtSeconds * 1000) : new Date();
   return api<BreathLog>("/logs", {
     method: "POST",
     body: {
@@ -22,11 +26,12 @@ export async function createBreathLog(
       // preset buttons; simple Left/Right/Both taps leave it unset.
       ...(blend != null ? { blend } : {}),
       tags: [],
-      local_date: todayStr(),
-      local_hour: new Date().getHours(),
+      local_date: todayStr(made),
+      local_hour: made.getHours(),
+      ...(madeAtSeconds ? { created_at: made.toISOString() } : {}),
       // Minutes east of UTC (JS reports west, hence the sign flip). local_date
       // alone can't be re-anchored to the solar day later, so capture it now.
-      tz_offset_minutes: -new Date().getTimezoneOffset(),
+      tz_offset_minutes: -made.getTimezoneOffset(),
     },
   });
 }

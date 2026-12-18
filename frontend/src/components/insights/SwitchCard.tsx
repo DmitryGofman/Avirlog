@@ -1,0 +1,75 @@
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import { useTheme } from "@/src/context/ThemeContext";
+import { formatDuration, switchStats, type StatLog } from "@/src/lib/insightsStats";
+import { fonts, radius, spacing } from "@/src/theme/theme";
+
+// Headline card: how long the dominant nostril usually lasts before it
+// changes. Recomputed from `logs` on every render, so it follows each refresh.
+export function SwitchCard({ logs, periodLabel }: { logs: StatLog[]; periodLabel: string }) {
+  const { colors } = useTheme();
+  const s = switchStats(logs);
+  const has = s.avgMs != null && s.medianMs != null;
+  const unc = s.uncertaintyMs != null ? Math.max(1, Math.round(s.uncertaintyMs / 60000)) : null;
+
+  return (
+    <View
+      testID="insights-switch-card"
+      style={[styles.card, { backgroundColor: colors.surfaceTertiary, borderColor: colors.borderStrong }]}
+    >
+      <Text style={[styles.kicker, { color: colors.onSurfaceTertiary }]}>
+        Average time between switches
+      </Text>
+      {has ? (
+        <>
+          <Text style={[styles.value, { color: colors.onSurface }]} accessibilityRole="header">
+            {formatDuration(s.avgMs as number)}
+          </Text>
+          <View style={styles.row}>
+            <View style={styles.stat}>
+              <Text style={[styles.statValue, { color: colors.onSurface }]}>
+                {formatDuration(s.medianMs as number)}
+              </Text>
+              <Text style={[styles.statLabel, { color: colors.onSurfaceTertiary }]}>median</Text>
+            </View>
+            <View style={[styles.sep, { backgroundColor: colors.divider }]} />
+            <View style={styles.stat}>
+              <Text style={[styles.statValue, { color: colors.onSurface }]}>{s.switches}</Text>
+              <Text style={[styles.statLabel, { color: colors.onSurfaceTertiary }]}>
+                switches, {periodLabel}
+              </Text>
+            </View>
+          </View>
+          {unc != null && (
+            <Text style={[styles.caveat, { color: colors.onSurfaceTertiary }]}>
+              Timed to within about {unc} min, because a switch is only seen when you log. Time
+              across gaps longer than 6 hours is not counted.
+            </Text>
+          )}
+        </>
+      ) : (
+        <>
+          <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>Not enough switches yet</Text>
+          <Text style={[styles.caveat, { color: colors.onSurfaceTertiary }]}>
+            Log a few times a day and this will show how long one side usually stays open before it
+            changes. It needs at least two switches within a day of logging.
+          </Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg, marginBottom: spacing.md },
+  kicker: { fontFamily: fonts.medium, fontSize: 13 },
+  value: { fontFamily: fonts.bold, fontSize: 36, letterSpacing: -0.8, marginTop: spacing.xs },
+  row: { flexDirection: "row", alignItems: "center", marginTop: spacing.md },
+  stat: { flex: 1 },
+  sep: { width: 1, alignSelf: "stretch", marginHorizontal: spacing.md },
+  statValue: { fontFamily: fonts.semibold, fontSize: 18 },
+  statLabel: { fontFamily: fonts.regular, fontSize: 12, marginTop: 2 },
+  caveat: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, marginTop: spacing.md },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 18, marginTop: spacing.sm },
+});

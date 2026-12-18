@@ -27,6 +27,7 @@ uniform float  bodyHalf;  // half-width of the straight body, in px
 uniform float  taperTop;  // art Y where the pointed hem begins
 uniform float  taperTip;  // art Y of the point itself
 uniform float3 back;      // plain reverse colour of the cloth
+uniform float  layers;    // how many layer edges show: more cloth wound on, more layers
 
 // How wide the cloth is at arc position v — full width down the body, then
 // narrowing to nothing across the triangular hem.
@@ -60,21 +61,33 @@ half4 main(float2 xy) {
   if (edge <= 0.0) { return half4(0.0); }
   float alpha = clamp(edge, 0.0, 1.0);
 
-  // Round-body lighting: brightest at the crown, falling off to both rims.
+  // Round-body lighting: brightest just above the crown, falling to dark rims.
   float lit = sin(theta);
-  float shade = 0.34 + 0.9 * lit;
+  float shade = 0.26 + 0.98 * pow(lit, 1.25);
 
-  // The wound ends of the roll turn away from the light, so darken towards them
-  // — without this the roll reads as a flat strip cut off with hard edges.
-  float endFall = 1.0 - 0.42 * pow(clamp(dx / max(half_w, 0.001), 0.0, 1.0), 2.5);
+  // The wound ends turn away from the light.
+  float endFall = 1.0 - 0.38 * pow(clamp(dx / max(half_w, 0.001), 0.0, 1.0), 3.0);
   shade *= endFall;
 
-  // A crisp highlight just above the crown — the "firm roll" tell.
-  float spec = exp(-pow((theta - 1.15) * 6.0, 2.0)) * 0.45;
+  // Woven cloth: a very fine thread texture, so it is not a smooth tube.
+  shade *= 1.0 + 0.035 * sin(xy.x * 4.2) * lit;
 
-  // Two wound seams, foreshortened by the same angle mapping as the cloth.
-  float seam = exp(-pow((theta - 0.95) * 26.0, 2.0)) * 0.20
-             + exp(-pow((theta - 1.85) * 26.0, 2.0)) * 0.16;
+  // One tight highlight above the crown.
+  float spec = exp(-pow((theta - 1.12) * 11.0, 2.0)) * 0.30;
+
+  // The edges of the layers wound onto the roll: hairlines evenly spaced
+  // around the cylinder (so they crowd toward the rims on screen), each a dark
+  // line with a lit one just past it.
+  float turn = theta / 3.14159 * layers;
+  float f = abs(fract(turn) - 0.5);
+  float px = layers / (3.14159 * radius * max(lit, 0.2)); // one screen px, in turns
+  float line = 1.0 - smoothstep(0.0, px * 0.7, f);
+  float glint = 1.0 - smoothstep(0.0, px * 0.6, abs(fract(turn - px * 1.1) - 0.5));
+  float seam = line * 0.30 - glint * 0.10;
+
+  // Crisp dark rims.
+  float rimLine = (1.0 - smoothstep(0.0, 1.0, radius - abs(dy))) * 0.35;
+  seam += rimLine;
 
   float3 rgb = clamp(back * shade + spec - seam, float3(0.0), float3(1.0));
   return half4(half3(rgb * alpha), half(alpha)); // premultiplied
@@ -107,6 +120,8 @@ export interface SkiaBannerRollProps {
   taperTip: number;
   /** Plain reverse colour of the cloth, as 0–1 RGB. */
   back: readonly [number, number, number];
+  /** How many layer edges to draw around the roll. */
+  layers: number;
 }
 
 export function SkiaBannerRoll({
@@ -120,6 +135,7 @@ export function SkiaBannerRoll({
   taperTop,
   taperTip,
   back,
+  layers,
 }: SkiaBannerRollProps) {
   const effect = getEffect();
   const uniforms = useMemo(
@@ -133,8 +149,9 @@ export function SkiaBannerRoll({
       taperTop,
       taperTip,
       back: [back[0], back[1], back[2]],
+      layers,
     }),
-    [width, height, flatH, radius, flagH, artScale, bodyHalf, taperTop, taperTip, back],
+    [width, height, flatH, radius, flagH, artScale, bodyHalf, taperTop, taperTip, back, layers],
   );
 
   if (!effect) return null;

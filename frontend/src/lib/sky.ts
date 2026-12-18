@@ -122,3 +122,58 @@ export function moonLitPath(cx: number, cy: number, r: number, phase: number): s
 export function nowMinutes(d: Date = new Date()): number {
   return d.getHours() * 60 + d.getMinutes();
 }
+
+// ---- Colour-theme tint -----------------------------------------------------
+// The scene keeps its real-clock palette; the chosen colour theme only leans
+// it: each colour moves part-way toward the theme's hue AT ITS OWN BRIGHTNESS,
+// so dawn is still dawn and night is still night. `dim` darkens the whole
+// scene (Midnight). The flags' own artwork is never tinted.
+export interface SkyTint {
+  color: string;
+  amount: number; // 0 = untouched, 1 = fully the theme hue
+  dim: number; // 1 = untouched
+}
+
+export const SKY_TINTS: Record<string, SkyTint> = {
+  Prism: { color: "#000000", amount: 0, dim: 1 },
+  Newsprint: { color: "#8C8A84", amount: 0.7, dim: 1 },
+  Grove: { color: "#3E8F6E", amount: 0.42, dim: 1 },
+  Blush: { color: "#D0708F", amount: 0.38, dim: 1 },
+  Midnight: { color: "#4A50B0", amount: 0.45, dim: 0.62 },
+};
+
+const luma = ([r, g, b]: [number, number, number]) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+export function tintHex(hex: string, tint: SkyTint): string {
+  if (tint.amount === 0 && tint.dim === 1) return hex;
+  const src = hexToRgb(hex);
+  const hue = hexToRgb(tint.color);
+  // The theme hue, rescaled to the source colour's brightness.
+  const k = luma(src) / Math.max(1, luma(hue));
+  return (
+    "#" +
+    src
+      .map((v, i) => {
+        const target = clamp(hue[i] * k, 0, 255);
+        return Math.round(clamp((v + (target - v) * tint.amount) * tint.dim, 0, 255))
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("")
+  );
+}
+
+export function tintPalette(p: SkyPalette, tint: SkyTint): SkyPalette {
+  return {
+    sky1: tintHex(p.sky1, tint),
+    sky2: tintHex(p.sky2, tint),
+    far: tintHex(p.far, tint),
+    mid: tintHex(p.mid, tint),
+    near: tintHex(p.near, tint),
+    ink: tintHex(p.ink, tint),
+    // Text stays bright: lean it toward the hue but never dim it.
+    text: tintHex(p.text, { ...tint, amount: tint.amount * 0.4, dim: 1 }),
+    // A darker scene shows a few stars even by day.
+    starOpacity: Math.min(1, p.starOpacity + (1 - tint.dim) * 0.8),
+  };
+}

@@ -5,7 +5,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { inQuiet, reminderSlots, type SlotConfig } from "../src/lib/reminderSlots.ts";
+import {
+  inQuiet,
+  LIVE_LEAD_SECONDS,
+  LIVE_WINDOW_SECONDS,
+  liveWindowSeconds,
+  nextUpcoming,
+  reminderSlots,
+  type SlotConfig,
+} from "../src/lib/reminderSlots.ts";
 
 const HOUR = 3600;
 const base: SlotConfig = {
@@ -97,4 +105,36 @@ test("slots are strictly increasing and never inside the window (many intervals,
       }
     }
   }
+});
+
+test("no slot ever lands inside sleep hours, at every interval the app offers", () => {
+  for (const interval of [30, 60, 300, 900, 3600, 4 * 3600]) {
+    const cfg = sleep({ reminder_interval_seconds: interval });
+    const slots = reminderSlots(cfg, at(2026, 11, 9, 21, 17), 48);
+    let prev = at(2026, 11, 9, 21, 17);
+    for (const s of slots) {
+      const d = new Date(s);
+      assert.equal(inQuiet(d.getHours() * 60 + d.getMinutes(), 22 * 60, 7 * 60), false, `${interval}s → ${clock(s)}`);
+      assert.ok(s - prev >= interval * 1000, `slots at least one interval apart (${interval}s)`);
+      prev = s;
+    }
+  }
+});
+
+test("Live Activity window: banner never, live always, both only near the due time", () => {
+  assert.equal(liveWindowSeconds("banner", 600), 0);
+  assert.equal(liveWindowSeconds("live", 3600), 3600);
+  assert.equal(liveWindowSeconds("live", 12 * 3600), LIVE_WINDOW_SECONDS);
+  assert.equal(liveWindowSeconds("both", 3600), 0);
+  assert.equal(liveWindowSeconds("both", LIVE_LEAD_SECONDS), LIVE_LEAD_SECONDS);
+  assert.equal(liveWindowSeconds("both", 300), 300);
+  assert.equal(liveWindowSeconds("live", 0), 0);
+  assert.equal(liveWindowSeconds("both", -5), 0);
+});
+
+test("the next due time is the soonest booked slot still ahead", () => {
+  const now = at(2026, 11, 9, 10);
+  assert.equal(nextUpcoming([now - 60_000, now + 120_000, now + 60_000], now), now + 60_000);
+  assert.equal(nextUpcoming([now - 60_000, now], now), 0);
+  assert.equal(nextUpcoming([], now), 0);
 });

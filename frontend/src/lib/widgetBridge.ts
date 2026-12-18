@@ -52,7 +52,22 @@ export function setWidgetReminderConfig(cfg: ReminderConfig | null): void {
   M.setNumber("reminderSound", cfg.reminder_sound === false ? 0 : 1);
   // Live-Activity-only mode books no notifications.
   M.setNumber("bookNotifications", style === "live" ? 0 : 1);
+  // Which Live Activity behaviour the style asks for: 0 none, 1 only near the
+  // due time, 2 the whole interval. Lets a log made on the card reopen it.
+  M.setNumber("liveStyle", style === "banner" ? 0 : style === "live" ? 2 : 1);
   M.setNumber("advanced", cfg.advanced_logging ? 1 : 0);
+}
+
+// When the next reminder is due, in epoch ms, as the App Group has it — 0 when
+// unknown. The widget extension rewrites this itself after a widget / Live
+// Activity log, so it is fresher than anything the app's own storage holds.
+export function getWidgetDue(): number {
+  if (!M) return 0;
+  try {
+    return (M.getNumber("nextDueAt") || 0) * 1000;
+  } catch {
+    return 0;
+  }
 }
 
 // Reminders turned off — calm the widget.
@@ -86,15 +101,19 @@ export async function importWidgetLogs(): Promise<number> {
   const raw = M.getString("pendingLogs");
   if (!raw) return 0;
   M.remove("pendingLogs");
-  let items: { state: NostrilState; at: number; blend?: number }[] = [];
+  let items: { state: NostrilState; at: number; blend?: number; id?: string }[] = [];
   try {
     items = JSON.parse(raw);
   } catch {
     return 0;
   }
   for (const it of items) {
-    // `blend` (right-nostril %) is present on advanced preset-blend taps.
-    if (it?.state) await createBreathLog(it.state, undefined, it.blend).catch(() => {});
+    // `blend` (right-nostril %) is present on advanced preset-blend taps. The
+    // log keeps the moment it was tapped (`at`), not the moment the app next
+    // opened, and a stable id so an import that is repeated cannot duplicate it.
+    if (!it?.state) continue;
+    const id = it.id ?? (it.at ? `ext_${Math.round(it.at * 1000)}_${it.state}` : undefined);
+    await createBreathLog(it.state, id, it.blend, it.at || undefined).catch(() => {});
   }
   M.reloadWidget();
   return items.length;

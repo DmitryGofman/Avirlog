@@ -1,107 +1,87 @@
-export const palettes = {
-  light: {
-    surface: "#F7F7F5",
-    onSurface: "#1C1C1C",
-    surfaceSecondary: "#FFFFFF",
-    onSurfaceSecondary: "#2B2B2B",
-    surfaceTertiary: "#EFEFEE",
-    onSurfaceTertiary: "#4A4A4A",
-    surfaceInverse: "#1C1C1C",
-    onSurfaceInverse: "#F7F7F5",
-    brand: "#7C8074",
-    brandPrimary: "#1C1C1C",
-    onBrandPrimary: "#FFFFFF",
-    brandSecondary: "#E5E5E5",
-    onBrandSecondary: "#1C1C1C",
-    brandTertiary: "#EFEFEE",
-    onBrandTertiary: "#1C1C1C",
-    stateLeft: "#95A599",
-    onStateLeft: "#142418",
-    stateRight: "#C49382",
-    onStateRight: "#36150B",
-    stateBoth: "#A3A3A3",
-    onStateBoth: "#1C1C1C",
-    success: "#8F9E8B",
-    onSuccess: "#FFFFFF",
-    warning: "#C89E73",
-    onWarning: "#FFFFFF",
-    error: "#C07B75",
-    onError: "#FFFFFF",
-    border: "#E5E5E5",
-    borderStrong: "#C4C4C4",
-    divider: "#EBEBEB",
-  },
-  dark: {
-    surface: "#121212",
-    onSurface: "#E6E6E6",
-    surfaceSecondary: "#1E1E1E",
-    onSurfaceSecondary: "#D4D4D4",
-    surfaceTertiary: "#2A2A2A",
-    onSurfaceTertiary: "#A3A3A3",
-    surfaceInverse: "#E6E6E6",
-    onSurfaceInverse: "#121212",
-    brand: "#7C8074",
-    brandPrimary: "#E6E6E6",
-    onBrandPrimary: "#121212",
-    brandSecondary: "#2A2A2A",
-    onBrandSecondary: "#E6E6E6",
-    brandTertiary: "#333333",
-    onBrandTertiary: "#E6E6E6",
-    stateLeft: "#526658",
-    onStateLeft: "#E6F0E8",
-    stateRight: "#8A4D3E",
-    onStateRight: "#FCE3DD",
-    stateBoth: "#5C5C5C",
-    onStateBoth: "#E6E6E6",
-    success: "#5E705A",
-    onSuccess: "#E6E6E6",
-    warning: "#8A6642",
-    onWarning: "#E6E6E6",
-    error: "#874641",
-    onError: "#E6E6E6",
-    border: "#2A2A2A",
-    borderStrong: "#4A4A4A",
-    divider: "#242424",
-  },
-};
+// Headings are a calm semibold with near-natural tracking. The earlier
+// black-weight, tightly-tracked display face read as shouting.
+export const journalTitle = { fontFamily: "Geist-SemiBold", letterSpacing: -0.5 };
 
-export type Palette = typeof palettes.light;
+export function paper(
+  surface: string,
+  ink: string,
+  tint: string,
+  muted: string,
+  left: string,
+  both: string,
+  right: string,
+  dark = false,
+) {
+  // Text on a lens: dark ink on a pale lens, cream on a deep one — decided per
+  // lens, because one theme can have both (Frost and ember does).
+  const on = (c: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#1B1E26" : "#FFFDF4";
+  };
+  return {
+    surface,
+    surfaceSecondary: surface,
+    surfaceTertiary: tint,
+    onSurface: ink,
+    onSurfaceSecondary: ink,
+    onSurfaceTertiary: muted,
+    surfaceInverse: ink,
+    onSurfaceInverse: surface,
+    brand: ink,
+    brandPrimary: ink,
+    onBrandPrimary: surface,
+    brandSecondary: tint,
+    onBrandSecondary: ink,
+    brandTertiary: tint,
+    onBrandTertiary: ink,
+    stateLeft: left,
+    stateBoth: both,
+    stateRight: right,
+    onStateLeft: on(left),
+    onStateBoth: on(both),
+    onStateRight: on(right),
+    // Rules and outlines are ink at low opacity, so they separate without
+    // boxing everything in.
+    border: ink + "26",
+    borderStrong: ink + "59",
+    divider: ink + "1F",
+    success: ink,
+    onSuccess: surface,
+    warning: ink,
+    onWarning: surface,
+    error: dark ? "#FF9988" : "#A61923",
+    onError: dark ? surface : "#FFFFFF",
+  };
+}
 
-// App-wide palette for the "Instrument" skin: paper, ink, hairlines. States
-// stay distinguishable in monochrome (left mid-grey, right near-black, both
-// light grey). Fixed look — the dark-mode toggle has no effect on it.
-export const instrumentPalette: Palette = {
-  surface: "#FAFAF8",
-  onSurface: "#111111",
-  surfaceSecondary: "#FFFFFF",
-  onSurfaceSecondary: "#222220",
-  surfaceTertiary: "#F0F0EC",
-  onSurfaceTertiary: "#666666",
-  surfaceInverse: "#111111",
-  onSurfaceInverse: "#FAFAF8",
-  brand: "#111111",
-  brandPrimary: "#111111",
-  onBrandPrimary: "#FAFAF8",
-  brandSecondary: "#E8E8E4",
-  onBrandSecondary: "#111111",
-  brandTertiary: "#F0F0EC",
-  onBrandTertiary: "#111111",
-  stateLeft: "#9A9A94",
-  onStateLeft: "#111111",
-  stateRight: "#3A3A38",
-  onStateRight: "#FAFAF8",
-  stateBoth: "#C9C9C4",
-  onStateBoth: "#111111",
-  success: "#3E4E3E",
-  onSuccess: "#FAFAF8",
-  warning: "#8A6A2A",
-  onWarning: "#FAFAF8",
-  error: "#8A2F1E",
-  onError: "#FAFAF8",
-  border: "#111111",
-  borderStrong: "#111111",
-  divider: "#E0E0DC",
+export type Palette = ReturnType<typeof paper>;
+// Each paper pairs a soft, low-glare surface with charcoal (not black) ink and
+// state colours that share one lightness, so no side shouts over the others.
+export const papers = {
+  // Frost and ember: an ice-blue moon lens and a copper sun lens on charcoal.
+  Prism: paper("#20232B", "#EEF0F3", "#2C303A", "#A4ABB8", "#BFD6E6", "#B89C8C", "#B5652F", true),
+  Newsprint: paper("#F6F4EE", "#2A2A27", "#EAE7DF", "#6A6964", "#4A6185", "#77738A", "#B5594C"),
+  Grove: paper("#EAF3DF", "#1F3A30", "#D9E8CA", "#5A6F5E", "#3E8571", "#4F7C99", "#B8654E"),
+  Blush: paper("#FBEAE8", "#4A2A3A", "#F3D8D8", "#7C5867", "#7A5CC0", "#B0508A", "#D9654F"),
+  Midnight: paper("#171A2E", "#EFE9D8", "#262A45", "#A9AEC6", "#8DB0F5", "#C3A0F0", "#F58E82", true),
 };
+export type PaperName = keyof typeof papers;
+// The user's own paper: built by the same `paper()` so every Palette key exists.
+// The caller (src/lib/customTheme.ts) derives tint, muted and dark from the
+// background and text colours.
+export function customPalette(
+  surface: string,
+  ink: string,
+  tint: string,
+  muted: string,
+  left: string,
+  both: string,
+  right: string,
+  dark: boolean,
+): Palette {
+  return paper(surface, ink, tint, muted, left, both, right, dark);
+}
+export const paperNames = Object.keys(papers) as PaperName[];
 
 export const spacing = {
   xs: 4,
@@ -114,7 +94,7 @@ export const spacing = {
 };
 
 export const radius = {
-  sm: 6,
+  sm: 8,
   md: 12,
   lg: 20,
   pill: 999,
@@ -125,30 +105,26 @@ export const fonts = {
   medium: "Geist-Medium",
   semibold: "Geist-SemiBold",
   bold: "Geist-Bold",
+  display: "Geist-SemiBold",
 };
 
 export type NostrilState = "left" | "right" | "both";
 
 export const STATE_META: Record<
   NostrilState,
-  { label: string; sub: string; colorKey: "stateLeft" | "stateRight" | "stateBoth"; onColorKey: "onStateLeft" | "onStateRight" | "onStateBoth" }
+  {
+    label: string;
+    sub: string;
+    colorKey: "stateLeft" | "stateRight" | "stateBoth";
+    onColorKey: "onStateLeft" | "onStateRight" | "onStateBoth";
+  }
 > = {
   left: { label: "Left", sub: "Ida · Calming", colorKey: "stateLeft", onColorKey: "onStateLeft" },
   right: { label: "Right", sub: "Pingala · Active", colorKey: "stateRight", onColorKey: "onStateRight" },
   both: { label: "Both", sub: "Sushumna · Balanced", colorKey: "stateBoth", onColorKey: "onStateBoth" },
 };
 
-export const ALL_TAGS = [
-  "Yoga",
-  "Work",
-  "Study",
-  "Trading",
-  "Social",
-  "Exercise",
-  "Sleep",
-  "Food",
-  "Stress",
-];
+export const ALL_TAGS = ["Yoga", "Work", "Study", "Trading", "Social", "Exercise", "Sleep", "Food", "Stress"];
 
 export interface BreathLog {
   id: string;
