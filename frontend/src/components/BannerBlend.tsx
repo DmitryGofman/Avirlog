@@ -186,13 +186,18 @@ function BlendFlag({
 }) {
   const sway = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(swayDelay),
-        Animated.timing(sway, { toValue: 1, duration: 2600, easing: Easing.out(Easing.sin), useNativeDriver: false }),
-        Animated.timing(sway, { toValue: 0, duration: 3700, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      ]),
-    );
+    // Wait once, then swing back and forth without stopping. Both halves ease
+    // in and out so the turn at each end is gentle; a pause inside the loop or
+    // an ease-out start would show as a stall and a jerk every cycle.
+    const loop = Animated.sequence([
+      Animated.delay(swayDelay),
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(sway, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+          Animated.timing(sway, { toValue: 0, duration: 3700, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+        ]),
+      ),
+    ]);
     loop.start();
     return () => loop.stop();
   }, [sway, swayDelay]);

@@ -18,11 +18,16 @@ const NATIVE = Platform.OS !== "web";
 
 // One full sine cycle as interpolation stops, shifted by `lag` (0..1 of a
 // cycle). The loop value runs 0 → 1 and the last stop equals the first, so the
-// loop restarts without a jump.
-const STOPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+// loop restarts without a jump. 33 stops keep the piecewise-linear curve close
+// enough to a real sine that its speed changes smoothly.
+const STOP_COUNT = 33;
+const STOPS = Array.from({ length: STOP_COUNT }, (_, i) => i / (STOP_COUNT - 1));
 function sineStops(lag: number, amplitude: number): number[] {
   return STOPS.map((t) => Math.sin(2 * Math.PI * (t - lag)) * amplitude);
 }
+
+const SLOW_MS = 5200;
+const FAST_MS = 3100;
 
 interface ClothProps {
   width: number;
@@ -41,6 +46,9 @@ interface ClothProps {
 export interface ClothWave {
   slow: Animated.Value;
   fast: Animated.Value;
+  // Where in each cycle this cloth starts (0..1), so banners are not in step.
+  slowPhase: number;
+  fastPhase: number;
 }
 
 // The two looping values that drive a cloth. Use this when something else —
@@ -49,24 +57,28 @@ export function useClothWave(delay = 0): ClothWave {
   const slow = useRef(new Animated.Value(0)).current;
   const fast = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    // Both loops always run 0 → 1 from 0. Starting them part-way (setValue
+    // before the loop) made the native driver restart every cycle from that
+    // part-way value, so the cloth snapped sideways once per loop. The
+    // per-banner offset is put into the sine itself instead (the phase below).
     const run = (v: Animated.Value, duration: number) =>
       Animated.loop(
         Animated.timing(v, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: NATIVE }),
       );
-    const a = run(slow, 5200);
-    const b = run(fast, 3100);
-    // Start part-way through the cycle rather than waiting: a delayed start
-    // would leave the cloth frozen for a moment.
-    slow.setValue(((delay % 5200) / 5200) % 1);
-    fast.setValue(((delay % 3100) / 3100) % 1);
+    slow.setValue(0);
+    fast.setValue(0);
+    const a = run(slow, SLOW_MS);
+    const b = run(fast, FAST_MS);
     a.start();
     b.start();
     return () => {
       a.stop();
       b.stop();
     };
-  }, [slow, fast, delay]);
-  return useMemo(() => ({ slow, fast }), [slow, fast]);
+  }, [slow, fast]);
+  const slowPhase = (delay % SLOW_MS) / SLOW_MS;
+  const fastPhase = (delay % FAST_MS) / FAST_MS;
+  return useMemo(() => ({ slow, fast, slowPhase, fastPhase }), [slow, fast, slowPhase, fastPhase]);
 }
 
 // Sideways drift of the cloth at `at` (0 = the rod, 1 = the hem).
@@ -75,14 +87,14 @@ export function clothOffset(wave: ClothWave, at: number, amplitude: number) {
   const amp = amplitude * Math.pow(Math.min(1, Math.max(0, at)), 1.5);
   // The long wave fits about one cycle on the cloth, the short one two.
   return Animated.add(
-    wave.slow.interpolate({ inputRange: STOPS, outputRange: sineStops(at * 0.9, amp * 0.7) }),
-    wave.fast.interpolate({ inputRange: STOPS, outputRange: sineStops(at * 1.9, amp * 0.3) }),
+    wave.slow.interpolate({ inputRange: STOPS, outputRange: sineStops(at * 0.9 - wave.slowPhase, amp * 0.7) }),
+    wave.fast.interpolate({ inputRange: STOPS, outputRange: sineStops(at * 1.9 - wave.fastPhase, amp * 0.3) }),
   );
 }
 
 export function Cloth({ width, height, amplitude = 4.5, delay = 0, kick, wave, children }: ClothProps) {
   const own = useClothWave(delay);
-  const { slow, fast } = wave ?? own;
+  const w = wave ?? own;
 
   const strips = useMemo(() => {
     const stripH = height / STRIPS;
@@ -90,7 +102,7 @@ export function Cloth({ width, height, amplitude = 4.5, delay = 0, kick, wave, c
       const at = i / (STRIPS - 1);
       const depth = Math.pow(at, 1.5);
       const amp = amplitude * depth;
-      const x = clothOffset({ slow, fast }, at, amplitude);
+      const x = clothOffset(w, at, amplitude);
       const kickX = kick
         ? kick.interpolate({
             // The kick reaches lower strips later and harder, then dies away.
@@ -101,7 +113,7 @@ export function Cloth({ width, height, amplitude = 4.5, delay = 0, kick, wave, c
         : null;
       return { top: i * stripH, stripH, x, kickX };
     });
-  }, [height, amplitude, slow, fast, kick]);
+  }, [height, amplitude, w, kick]);
 
   if (width <= 0 || height <= 0) return null;
 

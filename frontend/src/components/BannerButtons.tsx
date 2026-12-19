@@ -45,13 +45,17 @@ function Banner({ state, disabled, onPress, swayDelay, children, thin }: BannerP
   useEffect(() => {
     // A slow lean of the whole banner from the rod; the cloth's own movement
     // (the wave that runs down it) is in <Cloth>.
-    const a = Animated.loop(
-      Animated.sequence([
-        Animated.delay(swayDelay),
-        Animated.timing(sway, { toValue: 1, duration: 3400, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
-        Animated.timing(sway, { toValue: 0, duration: 4300, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
-      ]),
-    );
+    // Wait once, then swing without stopping: a delay inside the loop would
+    // freeze the banner for a moment every cycle.
+    const a = Animated.sequence([
+      Animated.delay(swayDelay),
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(sway, { toValue: 1, duration: 3400, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
+          Animated.timing(sway, { toValue: 0, duration: 4300, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
+        ]),
+      ),
+    ]);
     a.start();
     return () => a.stop();
   }, [sway, swayDelay]);
