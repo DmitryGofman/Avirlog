@@ -253,6 +253,10 @@ struct BreathSummary {
   func count(_ state: String) -> Int { today.filter { $0.state == state }.count }
 }
 
+// True inside the widget extension (an .appex), false in the app. ActivityKit
+// shows the extension no Live Activities and refuses to start one there.
+let runsInExtension = Bundle.main.bundlePath.hasSuffix(".appex")
+
 // Everything that follows a log made on the widget or the Live Activity.
 //
 // Order matters for how the tap FEELS: repaint the tile and buzz first, and do
@@ -269,6 +273,19 @@ func completeLog(label: String, at: Date = Date()) async {
   // the time you feel the tap land.
   WidgetCenter.shared.reloadAllTimelines()
   await postTapConfirmation(label)
+  // From the Home Screen / Lock Screen widget the card is out of reach (see
+  // runsInExtension), so finish as soon as the reminders are booked: iOS
+  // ignores taps on the widget until this returns. The app rolls the card
+  // over the next time it opens.
+  if runsInExtension {
+    await rebooked
+    WidgetCenter.shared.reloadAllTimelines()
+    Task.detached {
+      try? await Task.sleep(nanoseconds: 900_000_000)
+      clearTapConfirmation()
+    }
+    return
+  }
   await showLoggedOnActivities()
   // The batch must be fully booked before this process may be suspended, and
   // the tile needs one more repaint to pick up the new due time.

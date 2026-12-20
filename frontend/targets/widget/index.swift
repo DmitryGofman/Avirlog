@@ -6,10 +6,18 @@ import ActivityKit
 
 // MARK: - App Intent (log from a widget button)
 //
-// The widget's buttons now use LogBreathLiveIntent / LogBlendLiveIntent
-// (_shared/SharedLogging.swift), which run in the APP's process: only there can
-// a log roll the Live Activity over to the next countdown. These extension-side
-// intents stay registered so Shortcuts and older widget configurations work.
+// The Home Screen and Lock Screen widget buttons run these intents, which run
+// in the widget extension itself. The Live intents (LogBreathLiveIntent /
+// LogBlendLiveIntent in _shared/SharedLogging.swift) run in the APP's process
+// instead, so iOS had to start the whole app in the background before a widget
+// tap could be handled. That took seconds when the app was not running, and
+// iOS ignores taps on a widget until its intent finishes, so the widget often
+// did nothing when pressed.
+//
+// The cost: the extension cannot see or update the Live Activity, so a log made
+// here leaves an open breath-check card as it is until the app is next opened
+// (the app then rolls it over). The card's own buttons and the Control Center
+// controls still use the Live intents.
 
 struct LogBreathIntent: AppIntent {
   static var title: LocalizedStringResource = "Log breath"
@@ -541,7 +549,7 @@ struct AvirLogWidgetView: View {
   func prismTarget(_ label: String, _ state: String) -> some View {
     let n = entry.summary.count(state)
     let size = state == "both" ? bothSize : stateSize
-    return Button(intent: LogBreathLiveIntent(state: state)) {
+    return Button(intent: LogBreathIntent(state: state)) {
       VStack(spacing: 2) {
         Text(label).font(.system(size: size, weight: .bold)).tracking(-size * 0.02)
         if showsCounts {
@@ -579,7 +587,7 @@ struct AvirLogWidgetView: View {
   func button(_ label: String, _ state: String, _ size: CGFloat, inline: Bool = false) -> some View {
     let n = entry.summary.count(state)
     let detail = isLarge ? "\(nadiName(state)) · \(n) today" : "\(n) today"
-    return Button(intent: LogBreathLiveIntent(state: state)) {
+    return Button(intent: LogBreathIntent(state: state)) {
       Group {
         if inline {
           HStack(spacing: 8) {
@@ -607,7 +615,7 @@ struct AvirLogWidgetView: View {
   }
 
   func blendButton(_ preset: (label: String, right: Int), _ color: Color) -> some View {
-    Button(intent: LogBlendLiveIntent(right: preset.right)) {
+    Button(intent: LogBlendIntent(right: preset.right)) {
       Text(preset.label)
         .font(.system(size: blendSize, weight: .bold))
         .minimumScaleFactor(0.5)
