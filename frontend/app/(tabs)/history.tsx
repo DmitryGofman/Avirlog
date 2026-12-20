@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -20,6 +20,10 @@ import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
+import { storage } from "@/src/utils/storage";
+
+// Kept on the device: which way History lists days and logs.
+const NEWEST_FIRST_KEY = "avirlog_history_newest_first";
 
 interface DateRow {
   date: string;
@@ -55,6 +59,50 @@ export default function HistoryScreen() {
   // Day-level delete, for clearing a burst of accidental logs.
   const [deleteDay, setDeleteDay] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Newest first by default, so today's logs are at the top without scrolling.
+  const [newestFirst, setNewestFirst] = useState(true);
+
+  useEffect(() => {
+    storage
+      .getItem<boolean>(NEWEST_FIRST_KEY, true)
+      .then((v) => setNewestFirst(v !== false))
+      .catch(() => {});
+  }, []);
+
+  const toggleOrder = () => {
+    const next = !newestFirst;
+    setNewestFirst(next);
+    storage.setItem(NEWEST_FIRST_KEY, next).catch(() => {});
+  };
+
+  // Sort here whatever order the server or the local store returns.
+  const sortedDates = useMemo(() => {
+    if (!dates) return dates;
+    const out = [...dates].sort((a, b) => a.date.localeCompare(b.date));
+    return newestFirst ? out.reverse() : out;
+  }, [dates, newestFirst]);
+
+  const sortedLogs = useMemo(() => {
+    if (!dayLogs) return dayLogs;
+    const out = [...dayLogs].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    return newestFirst ? out.reverse() : out;
+  }, [dayLogs, newestFirst]);
+
+  const orderToggle = (
+    <Pressable
+      testID="history-order-toggle"
+      accessibilityRole="button"
+      accessibilityLabel={newestFirst ? "Showing newest first. Tap for oldest first." : "Showing oldest first. Tap for newest first."}
+      onPress={toggleOrder}
+      hitSlop={8}
+      style={({ pressed }) => [styles.orderBtn, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Ionicons name={newestFirst ? "arrow-down" : "arrow-up"} size={14} color={colors.onSurface} />
+      <Text style={[styles.orderText, { color: colors.onSurface }]}>
+        {newestFirst ? "Newest first" : "Oldest first"}
+      </Text>
+    </Pressable>
+  );
 
   const loadDates = useCallback(async () => {
     try {
@@ -188,6 +236,10 @@ export default function HistoryScreen() {
           </View>
         )}
 
+        {((!selectedDate && !!dates?.length) || (selectedDate && !!dayLogs?.length)) && (
+          <View style={styles.orderRow}>{orderToggle}</View>
+        )}
+
         {!selectedDate && (
           <>
             {dates === null && !error && (
@@ -204,7 +256,7 @@ export default function HistoryScreen() {
                 </Text>
               </View>
             )}
-            {dates?.map((d) => {
+            {sortedDates?.map((d) => {
               const total = d.count;
               return (
                 <Pressable
@@ -253,7 +305,7 @@ export default function HistoryScreen() {
                 <ActivityIndicator color={colors.brand} />
               </View>
             )}
-            {dayLogs?.map((log) => (
+            {sortedLogs?.map((log) => (
               <LogRow
                 key={log.id}
                 log={log}
@@ -378,6 +430,17 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginTop: spacing.sm,
   },
+  orderRow: { flexDirection: "row", justifyContent: "flex-end", marginBottom: spacing.md },
+  orderBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+  },
+  orderText: { fontFamily: fonts.medium, fontSize: 13 },
   deleteDayBtn: {
     flexDirection: "row",
     alignItems: "center",

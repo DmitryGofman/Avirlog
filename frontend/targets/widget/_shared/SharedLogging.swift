@@ -286,8 +286,16 @@ func completeLog(label: String, at: Date = Date()) async {
     await endAllActivities()
   }
   WidgetCenter.shared.reloadAllTimelines()
-  try? await Task.sleep(nanoseconds: 900_000_000)
-  clearTapConfirmation()
+  // Take the "Logged" banner down a moment later WITHOUT holding the intent
+  // open for it. iOS treats the widget as busy, and ignores taps on it (the
+  // buttons and the tap that opens the app alike), until perform() returns, so
+  // every extra second here was a second the widget did nothing when pressed.
+  // If iOS suspends the process first, the next log clears it instead (see the
+  // removeAllDeliveredNotifications above).
+  Task.detached {
+    try? await Task.sleep(nanoseconds: 900_000_000)
+    clearTapConfirmation()
+  }
 }
 
 // MARK: - Watch
