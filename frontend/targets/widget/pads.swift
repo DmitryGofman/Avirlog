@@ -145,9 +145,9 @@ struct TapPad: View {
       SkinFlag(state: state, look: look, mono: mono,
                name: both && !namesBoth ? nil : skinSideName(state),
                nameSize: both ? max(9, nameSize * 0.55) : nameSize,
-               // On short flags the check mark takes the count's place.
+               // On short flags the check mark takes the emblem's and the count's place.
                detail: both || (justLogged == state && h < 150) ? nil : counts?(state),
-               emblem: emblems || (both && !namesBoth), phase: phase,
+               emblem: (emblems && !(justLogged == state && counts != nil && h < 150)) || (both && !namesBoth), phase: phase,
                light: justLogged == nil ? 0 : (justLogged == state ? 0.08 : -0.07))
         .overlay(alignment: .bottom) {
           if justLogged == state { LoggedMark(size: both ? 20 : max(22, nameSize)).padding(.bottom, both ? 22 : 20) }
