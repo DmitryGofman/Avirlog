@@ -38,14 +38,12 @@ jobs:
         run: yarn install --frozen-lockfile
 
       # The Live Activity's scheduled start needs the iOS 26 SDK, which App Store
-      # uploads need too. The oldest Xcode 26 here is the closest to EAS's image.
+      # uploads need too. 26.2 is the oldest here whose watch simulator, which
+      # compiling the watch icon needs, is on the runner.
       - name: Select Xcode 26
         run: |
-          ls -d /Applications/Xcode*.app
-          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | head -1)
-          sudo xcode-select -s "$XCODE"
+          sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
-          xcodebuild -showsdks | grep -iE "ios|watch"
 
       - name: Generate the native project
         run: npx expo prebuild --platform ios --clean --no-install

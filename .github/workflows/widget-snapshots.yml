@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   render:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
@@ -30,6 +30,7 @@ jobs:
 
       - name: Compile the snapshot tool with the widget sources
         run: |
+          sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
           xcrun -sdk iphonesimulator swiftc -parse-as-library -D WIDGET_SNAPSHOT \
             -target arm64-apple-ios18.0-simulator \
