@@ -13,7 +13,7 @@ import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
 import Svg, { Defs, Ellipse, Line, LinearGradient as SvgGradient, Path, Rect, Stop } from "react-native-svg";
 
-import { Cloth, clothOffset, useClothWave } from "@/src/components/Cloth";
+import { Cloth, STOPS, clothOffset, useClothWave } from "@/src/components/Cloth";
 import { useSkyTint } from "@/src/components/LivingSky";
 import { tintHex } from "@/src/lib/sky";
 import { FlagArt } from "@/src/components/FlagArt";
@@ -173,22 +173,19 @@ function BlendFlag({
 }) {
   const sway = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    // Wait once, then swing back and forth without stopping. Both halves ease
-    // in and out so the turn at each end is gentle; a pause inside the loop or
-    // an ease-out start would show as a stall and a jerk every cycle.
+    // One start delay, then a continuous linear phase shaped by a sine in the
+    // interpolation below: no pauses or stops inside the loop.
     const loop = Animated.sequence([
       Animated.delay(swayDelay),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(sway, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-          Animated.timing(sway, { toValue: 0, duration: 3700, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-        ]),
-      ),
+      Animated.loop(Animated.timing(sway, { toValue: 1, duration: 6300, easing: Easing.linear, useNativeDriver: false })),
     ]);
     loop.start();
     return () => loop.stop();
   }, [sway, swayDelay]);
-  const rotate = sway.interpolate({ inputRange: [0, 1], outputRange: ["-0.5deg", "0.6deg"] });
+  const rotate = sway.interpolate({
+    inputRange: STOPS,
+    outputRange: STOPS.map((t) => `${(0.05 - 0.55 * Math.cos(2 * Math.PI * t)).toFixed(4)}deg`),
+  });
 
   // The flat (unrolled) part grows from the pole downward; the rest of the cloth
   // is wound into a tight cylinder at the unrolled edge. At 100% the whole flag —

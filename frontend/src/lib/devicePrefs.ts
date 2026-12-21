@@ -32,6 +32,8 @@ export interface DevicePrefs {
   flag_cloth: ClothKind;
   // Split skin: Left above Right instead of beside it.
   split_stacked: boolean;
+  // How many minutes before a reminder the Live Activity card appears.
+  live_lead_minutes: 0 | 2 | 5 | 10;
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -47,6 +49,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   home_sun: true,
   flag_cloth: "stitched",
   split_stacked: false,
+  live_lead_minutes: 5,
 };
 
 const KEY = "avirlog_device_prefs";

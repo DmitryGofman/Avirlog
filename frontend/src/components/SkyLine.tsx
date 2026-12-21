@@ -4,9 +4,10 @@
 // Settings. Everything is worked out on the device.
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { SkyInfoKind, SkyInfoSheet } from "@/src/components/SkyInfoSheet";
 import { useDevicePrefs } from "@/src/lib/devicePrefs";
 import { todayStr } from "@/src/lib/api";
 import { clockLabel, localMoon, localSun } from "@/src/lib/place";
@@ -52,6 +53,7 @@ export function SkyBadge({ color, shadow }: { color: string; shadow?: boolean })
   const day = useToday();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { phase, sun, moon } = useMemo(() => ({ phase: moonPhaseFraction(), sun: localSun(), moon: localMoon() }), [day]);
+  const [info, setInfo] = useState<SkyInfoKind | null>(null);
   const showSun = prefs.home_sun && !!sun.city;
   if (!prefs.home_moon && !showSun) return null;
   const text = {
@@ -67,35 +69,47 @@ export function SkyBadge({ color, shadow }: { color: string; shadow?: boolean })
     <View testID="log-sky-badge" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       <View style={{ alignItems: "flex-end" }}>
         {showSun && (
-          <View
+          <Pressable
+            testID="home-sun"
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => setInfo("sun")}
             style={row}
-            accessible
             accessibilityLabel={`Sunrise ${clockLabel(sun.sunriseMin)}, sunset ${clockLabel(sun.sunsetMin)}`}
           >
             <Feather name="sun" size={11} color={color} />
             <Text style={text}>
               ↑{clockLabel(sun.sunriseMin)} ↓{clockLabel(sun.sunsetMin)}
             </Text>
-          </View>
+          </Pressable>
         )}
         {prefs.home_moon && moon && (
-          <View
+          <Pressable
+            testID="home-moon"
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => setInfo("moon")}
             style={row}
-            accessible
             accessibilityLabel={`Moonrise ${time(moon.riseMin)}, moonset ${time(moon.setMin)}`}
           >
             <Feather name="moon" size={11} color={color} />
             <Text style={text}>
               ↑{time(moon.riseMin)} ↓{time(moon.setMin)}
             </Text>
-          </View>
+          </Pressable>
         )}
       </View>
       {prefs.home_moon && (
-        <View accessible accessibilityRole="image" accessibilityLabel={`Moon: ${phaseName(phase)}`}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Moon: ${phaseName(phase)}. Open moon details`}
+          hitSlop={8}
+          onPress={() => setInfo("moon")}
+        >
           <MoonGlyph size={22} phase={phase} />
-        </View>
+        </Pressable>
       )}
+      <SkyInfoSheet kind={info} onClose={() => setInfo(null)} phase={phase} moon={moon} sun={sun} />
     </View>
   );
 }

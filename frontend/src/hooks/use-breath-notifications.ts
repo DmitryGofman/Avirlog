@@ -95,7 +95,20 @@ export function useBreathNotifications() {
 
     // On foreground: import any logs made on the widget, then re-arm the chain
     // (covers ignored/swiped reminders and app restarts).
+    // One pass at a time. On launch this runs once directly and again from
+    // the first "active" event; side by side, both saw no card and each
+    // booked one.
+    let passRunning = false;
     const onActive = async () => {
+      if (passRunning) return;
+      passRunning = true;
+      try {
+        await activePass();
+      } finally {
+        passRunning = false;
+      }
+    };
+    const activePass = async () => {
       // A widget tap already answered the reminder — clear it rather than
       // leaving it on the Lock Screen for a log that has been made. This must
       // finish BEFORE the window check below: run side by side, the clear could

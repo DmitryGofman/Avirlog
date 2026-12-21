@@ -4,7 +4,7 @@
 // stronger wave through the fabric.
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
-import { Cloth } from "@/src/components/Cloth";
+import { Cloth, STOPS } from "@/src/components/Cloth";
 import { useSkyTint } from "@/src/components/LivingSky";
 import { FlagArt } from "@/src/components/FlagArt";
 import { useTheme } from "@/src/context/ThemeContext";
@@ -32,16 +32,11 @@ function Banner({ state, disabled, onPress, swayDelay, children, thin }: BannerP
   useEffect(() => {
     // A slow lean of the whole banner from the rod; the cloth's own movement
     // (the wave that runs down it) is in <Cloth>.
-    // Wait once, then swing without stopping: a delay inside the loop would
-    // freeze the banner for a moment every cycle.
+    // One start delay, then a continuous linear phase; the sine shaping is in
+    // the interpolation, so there are no pauses or stops inside the loop.
     const a = Animated.sequence([
       Animated.delay(swayDelay),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(sway, { toValue: 1, duration: 3400, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
-          Animated.timing(sway, { toValue: 0, duration: 4300, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
-        ]),
-      ),
+      Animated.loop(Animated.timing(sway, { toValue: 1, duration: 7700, easing: Easing.linear, useNativeDriver: USE_NATIVE })),
     ]);
     a.start();
     return () => a.stop();
@@ -53,7 +48,10 @@ function Banner({ state, disabled, onPress, swayDelay, children, thin }: BannerP
     onPress(state);
   };
 
-  const rotate = sway.interpolate({ inputRange: [0, 1], outputRange: ["-0.3deg", "0.3deg"] });
+  const rotate = sway.interpolate({
+    inputRange: STOPS,
+    outputRange: STOPS.map((t) => `${(-0.3 * Math.cos(2 * Math.PI * t)).toFixed(4)}deg`),
+  });
   // RN transforms pivot around the center, which would swing the banner's
   // top edge off the rod — sandwich the rotation between translations so the
   // cloth hangs from its hanging edge instead.
