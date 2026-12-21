@@ -5,8 +5,10 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ResearchCard } from "@/src/components/ResearchCard";
+import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { useTheme } from "@/src/context/ThemeContext";
+import { CalendarView } from "@/src/components/insights/CalendarView";
 import { DayStrips } from "@/src/components/insights/DayStrips";
 import { HourDial } from "@/src/components/insights/HourDial";
 import { LunarPanel } from "@/src/components/insights/LunarPanel";
@@ -31,14 +33,19 @@ export default function InsightsScreen() {
   const prefs = useDevicePrefs();
 
   const insets = useSafeAreaInsets();
+  const barSpace = useTabBarSpace();
   const [logs, setLogs] = useState<BreathLog[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [pulls, setPulls] = useState(0);
+  // Older logs than the last 30 days: the calendar can still show them.
+  const [older, setOlder] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setError(null);
       const data = await api<BreathLog[]>(`/logs?start=${daysAgoStr(29)}&end=${todayStr()}`);
+      if (!data.length) setOlder((await api<unknown[]>("/logs/dates")).length > 0);
       setLogs(data);
     } catch (e: any) {
       setError(e.message ?? "Could not load insights");
@@ -53,6 +60,7 @@ export default function InsightsScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
+    setPulls((n) => n + 1);
     await load();
     setRefreshing(false);
   };
@@ -171,10 +179,10 @@ export default function InsightsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <ScreenHeader index="03" title="Insights" subtitle="Last 30 days" topInset={insets.top} />
+      <ScreenHeader index="03" title="Insights" topInset={insets.top} />
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 10 }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
         }
@@ -195,7 +203,7 @@ export default function InsightsScreen() {
           </View>
         )}
 
-        {logs !== null && !error && totalLogs === 0 && (
+        {logs !== null && !error && totalLogs === 0 && !older && (
           <View testID="insights-empty-state" style={styles.center}>
             <View style={{marginBottom:18}}><SkinArt height={132} /></View>
             <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>Keep tracking</Text>
@@ -205,8 +213,11 @@ export default function InsightsScreen() {
           </View>
         )}
 
+        {logs !== null && !error && (totalLogs > 0 || older) && <CalendarView refresh={pulls} />}
+
         {logs !== null && !error && totalLogs > 0 && (
           <>
+            <Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: fonts.semibold, fontSize: 18 }]}>Last 30 days</Text>
             <SwitchCard logs={logs} periodLabel="last 30 days" />
 
             <View

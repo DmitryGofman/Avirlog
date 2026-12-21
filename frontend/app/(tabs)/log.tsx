@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { LivingSky, useSkyPalette } from "@/src/components/LivingSky";
 import { IceFireEffect, IceFireEffectHandle } from "@/src/components/IceFireEffect";
+import { useTabBarSpace } from "@/src/components/TabBar";
 import { SkyBadge } from "@/src/components/SkyLine";
 import { useDevicePrefs } from "@/src/lib/devicePrefs";
 import { Flags } from "@/src/components/Flags";
@@ -61,6 +62,7 @@ export default function QuickLogScreen() {
   const { height } = useWindowDimensions();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
+  const barSpace = useTabBarSpace();
   const router = useRouter();
   const [creating, setCreating] = useState<NostrilState | null>(null);
   const [activeLog, setActiveLog] = useState<BreathLog | null>(null);
@@ -384,7 +386,7 @@ export default function QuickLogScreen() {
             {header}
           </View>
         </View>
-        <View style={{ paddingHorizontal: 24, paddingTop: 4 }}>
+        <View style={{ paddingHorizontal: 24, paddingTop: 4, paddingBottom: barSpace }}>
           {status(colors.onSurface, false)}
           {today(colors.onSurfaceSecondary, false, colors.surfaceTertiary)}
         </View>
@@ -397,7 +399,7 @@ export default function QuickLogScreen() {
   // Flags: the valley on your real clock, with the cloth flags as the buttons.
   // The chrome goes light over the scene whatever the theme.
   return (
-    <View testID="quick-log-screen" style={[scene.root, { paddingTop: insets.top + 12 }]}>
+    <View testID="quick-log-screen" style={[scene.root, { paddingTop: insets.top + 12, paddingBottom: barSpace }]}>
       <LivingSky moonY={tall ? insets.top + 12 + head + 41 : undefined} moon={tall} />
       {header}
       <View style={[scene.buttons, { marginTop: tall ? 78 : 16 }]}>
@@ -455,7 +457,7 @@ const scene = StyleSheet.create({
   tip: { flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
   since: { flex: 1, fontFamily: fonts.semibold, fontSize: 18 },
   undo: { height: 44, borderRadius: 22, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
-  today: { gap: 8, paddingBottom: 14 },
+  today: { gap: 8, paddingBottom: 4 },
   count: { fontFamily: fonts.medium, fontSize: 14 },
   ribbon: { height: 10, borderRadius: 5, overflow: "hidden", flexDirection: "row", gap: 1 },
 });

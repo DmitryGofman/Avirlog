@@ -60,7 +60,7 @@ export type Palette = ReturnType<typeof paper>;
 export const papers = {
   // The original: ice-blue moon and copper sun on charcoal. Shown as "Original"
   // (themeLabel in skins.ts); the key is what is saved on people's phones.
-  Prism: paper("#20232B", "#EEF0F3", "#2C303A", "#A4ABB8", "#BFD6E6", "#B89C8C", "#B5652F", true),
+  Prism: paper("#20232B", "#EEF0F3", "#2C303A", "#A4ABB8", "#4F8AD0", "#D8D4DC", "#D2693A", true),
   Newsprint: paper("#F6F4EE", "#2A2A27", "#EAE7DF", "#6A6964", "#4A6185", "#77738A", "#B5594C"),
   Grove: paper("#EAF3DF", "#1F3A30", "#D9E8CA", "#5A6F5E", "#3E8571", "#4F7C99", "#B8654E"),
   Blush: paper("#FBEAE8", "#4A2A3A", "#F3D8D8", "#7C5867", "#7A5CC0", "#B0508A", "#D9654F"),

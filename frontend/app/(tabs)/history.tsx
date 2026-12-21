@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
+import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { LogRow } from "@/src/components/LogRow";
 import { Sheet } from "@/src/components/Sheet";
@@ -47,6 +48,7 @@ export default function HistoryScreen() {
 
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
+  const barSpace = useTabBarSpace();
 
   const [dates, setDates] = useState<DateRow[] | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -218,7 +220,7 @@ export default function HistoryScreen() {
       />
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 10 }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
         }

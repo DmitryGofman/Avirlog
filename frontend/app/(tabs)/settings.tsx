@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FlagArt } from "@/src/components/FlagArt";
+import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { FlagsArt, SplitArt } from "@/src/components/SkinArt";
 import { Sheet } from "@/src/components/Sheet";
@@ -265,6 +266,7 @@ export default function SettingsScreen() {
   } = useAuth();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
+  const barSpace = useTabBarSpace();
   const router = useRouter();
 
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -544,9 +546,9 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <ScreenHeader index="05" title="Settings" subtitle="Journal preferences" topInset={insets.top} />
+      <ScreenHeader index="05" title="Settings" topInset={insets.top} />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 10 }]} showsVerticalScrollIndicator={false}>
         <Section title="Skin">
           <View style={styles.choices}>
             {(

@@ -22,9 +22,9 @@ export interface CustomTheme {
 export const DEFAULT_CUSTOM: CustomTheme = {
   background: "#20232B",
   text: "#EEF0F3",
-  left: "#BFD6E6",
-  both: "#B89C8C",
-  right: "#B5652F",
+  left: "#4F8AD0",
+  both: "#D8D4DC",
+  right: "#D2693A",
   flagLeft: "#434891",
   flagBoth: "#5A5667",
   flagRight: "#914B3C",

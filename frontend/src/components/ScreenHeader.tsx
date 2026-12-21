@@ -46,6 +46,7 @@ export function Masthead({ large = false, beside }: { large?: boolean; beside?: 
   );
 }
 
+// The heading of a main screen: its name, large, with the guide beside it.
 export function ScreenHeader({
   title,
   subtitle,
@@ -59,36 +60,35 @@ export function ScreenHeader({
   above?: ReactNode;
 }) {
   const { colors } = useTheme();
+  const router = useRouter();
   return (
-    <View style={{ paddingHorizontal: 20, paddingTop: topInset + 6, paddingBottom: 18 }}>
-      <Masthead />
+    <View style={{ paddingHorizontal: 20, paddingTop: topInset + 12, paddingBottom: 14 }}>
       {above}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 }}>
-        {(["stateLeft", "stateBoth", "stateRight"] as const).map((k) => (
-          <View
-            key={k}
-            style={{ backgroundColor: colors[k], width: 6, height: 15, borderRadius: 2, marginRight: -5 }}
-          />
-        ))}
-        <Text
-          style={{
-            color: colors.onSurfaceTertiary,
-            fontFamily: fonts.medium,
-            marginLeft: 12,
-            fontSize: 13,
-          }}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[journalTitle, { fontSize: title.length > 12 ? 26 : 32, lineHeight: 40, letterSpacing: -0.7, color: colors.onSurface }]}
+          >
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={{ color: colors.onSurfaceTertiary, fontFamily: fonts.medium, fontSize: 14 }}>{subtitle}</Text>
+          ) : null}
+        </View>
+        <Pressable
+          testID="log-learn-button"
+          accessibilityRole="button"
+          accessibilityLabel="Breath guide"
+          hitSlop={6}
+          onPress={() => router.push("/learn")}
+          style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceTertiary }}
         >
-          {subtitle ?? "Journal entry"}
-        </Text>
+          <Feather name="book-open" size={17} color={colors.onSurface} />
+        </Pressable>
       </View>
-      <Text
-        style={[
-          journalTitle,
-          { fontSize: title.length > 12 ? 26 : 32, marginTop: 4, color: colors.onSurface },
-        ]}
-      >
-        {title}
-      </Text>
     </View>
   );
 }
