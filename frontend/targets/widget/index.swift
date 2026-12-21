@@ -382,6 +382,13 @@ struct Provider: TimelineProvider {
     var entries = [BreathEntry(date: now, due: (due != nil && now >= due!), justLogged: SharedStore.justLogged(),
                                summary: BreathSummary(logs, at: now))]
     var moments: [Date] = [midnight.addingTimeInterval(1)]
+    // End the "Logged ✓" confirmation on time. Without this entry the tile
+    // stayed in its logged look until the next refresh, up to 30 min later,
+    // and looked stuck.
+    if let t = SharedStore.lastLogAt {
+      let back = t.addingTimeInterval(LOGGED_SHOW_SECONDS)
+      if back > now { moments.append(back) }
+    }
     if let due = due, due > now { moments.append(due) }
     for at in moments.sorted() {
       entries.append(BreathEntry(date: at, due: due != nil && at >= due!, justLogged: false,
@@ -463,7 +470,6 @@ struct AvirLogWidgetView: View {
         stateBlock.padding(.horizontal, -pad).padding(.bottom, -pad)
       }
     }
-    .opacity(entry.justLogged ? 0.6 : 1)
     .padding(pad)
     // Expand AFTER padding, so the buttons grow into the whole tile.
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -471,6 +477,7 @@ struct AvirLogWidgetView: View {
   }
 
   private var headerText: String {
+    if entry.justLogged, let last = entry.summary.last { return "Logged ✓ · \(sideName(last.state))" }
     if entry.justLogged { return "Logged ✓" }
     if entry.due { return "Log now" }
     guard let last = entry.summary.last else { return "Breath" }
@@ -549,8 +556,14 @@ struct AvirLogWidgetView: View {
   func prismTarget(_ label: String, _ state: String) -> some View {
     let n = entry.summary.count(state)
     let size = state == "both" ? bothSize : stateSize
+    let marked = justLoggedHere(state)
     return Button(intent: LogBreathIntent(state: state)) {
       VStack(spacing: 2) {
+        if marked {
+          Image(systemName: "checkmark.circle.fill")
+            .font(.system(size: size * 0.9, weight: .bold))
+            .transition(.scale.combined(with: .opacity))
+        }
         Text(label).font(.system(size: size, weight: .bold)).tracking(-size * 0.02)
         if showsCounts {
           Text(isLarge ? "\(nadiName(state)) · \(n)" : "\(n) today")
@@ -564,8 +577,16 @@ struct AvirLogWidgetView: View {
       .padding(.horizontal, 2)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .contentShape(Rectangle())
+      // Shows iOS's "working" shimmer from the moment of the tap until the
+      // log is saved, so a press is visible straight away.
+      .invalidatableContent()
     }
     .buttonStyle(.plain)
+  }
+
+  // The side just logged gets a check mark for a few seconds.
+  func justLoggedHere(_ state: String) -> Bool {
+    entry.justLogged && entry.summary.last?.state == state
   }
 
   // The seven presets as three equal rows — Ida, even, Pingala.
@@ -596,7 +617,12 @@ struct AvirLogWidgetView: View {
           }
         } else {
           VStack(spacing: 2) {
-            Text(label).font(.system(size: size, weight: .bold))
+            if justLoggedHere(state) && !isRect {
+              Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: size * 0.8, weight: .bold))
+                .transition(.scale.combined(with: .opacity))
+            }
+            Text(justLoggedHere(state) && isRect ? "✓" : label).font(.system(size: size, weight: .bold))
             if showsCounts {
               Text(detail).font(.system(size: countSize, weight: .medium)).opacity(0.72)
             }
@@ -610,6 +636,7 @@ struct AvirLogWidgetView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(buttonFill(Palette.color(state)))
       .clipShape(RoundedRectangle(cornerRadius: corner))
+      .invalidatableContent()
     }
     .buttonStyle(.plain)
   }
@@ -624,6 +651,7 @@ struct AvirLogWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(buttonFill(color))
         .clipShape(RoundedRectangle(cornerRadius: corner))
+        .invalidatableContent()
     }
     .buttonStyle(.plain)
   }

@@ -84,6 +84,7 @@ enum SharedStore {
     appendPending(["state": state, "blend": right, "at": Date().timeIntervalSince1970])
   }
 
+  // (How long the widget shows it: LOGGED_SHOW_SECONDS, below.)
   // Timestamp of the most recent widget tap, so the next render can show a
   // short "LOGGED" confirmation — widget buttons give no press animation of
   // their own, so without this a tap looked like nothing happened.
@@ -94,7 +95,7 @@ enum SharedStore {
   static func markLogged() {
     defaults?.set(Date().timeIntervalSince1970, forKey: "lastLogAt")
   }
-  static func justLogged(within seconds: Double = 60) -> Bool {
+  static func justLogged(within seconds: Double = LOGGED_SHOW_SECONDS) -> Bool {
     guard let t = lastLogAt else { return false }
     return Date().timeIntervalSince(t) < seconds
   }
@@ -424,6 +425,9 @@ func openBreathWindow() async {
     NSLog("[AvirLog] breath check could not open: \(error.localizedDescription)")
   }
 }
+
+// How long the widget shows its "Logged ✓" look after a tap.
+let LOGGED_SHOW_SECONDS: TimeInterval = 8
 
 // MARK: - Live Activity
 
