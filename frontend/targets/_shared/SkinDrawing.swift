@@ -207,6 +207,8 @@ struct SkinFlag: View {
     GeometryReader { g in
       let w = g.size.width, h = g.size.height
       let mark = min(w * 0.42, h * 0.27)
+      // Nearly upright folds, whatever the flag's proportions.
+      let lean = 0.14 * w / max(h, 1) * min(1, w / max(h, 1))
       ZStack {
         if look.cloth == "linen" {
           SkinFringe().stroke(mono ? Color.white.opacity(0.7) : SkinColor.hex(hue.hem), lineWidth: 1.2)
@@ -217,7 +219,7 @@ struct SkinFlag: View {
         } else {
           shape.fill(LinearGradient(colors: [SkinColor.hex(hue.top), SkinColor.hex(hue.hem)], startPoint: .top, endPoint: .bottom))
           // Folds: light and shade across the cloth, a little on the slant.
-          shape.fill(LinearGradient(stops: Self.folds, startPoint: UnitPoint(x: 0, y: 0.35), endPoint: UnitPoint(x: 1, y: 0.65)))
+          shape.fill(LinearGradient(stops: Self.folds, startPoint: UnitPoint(x: 0, y: 0.5 - lean), endPoint: UnitPoint(x: 1, y: 0.5 + lean)))
           if look.cloth == "stitched" {
             shape.stroke(SkinColor.hex(hue.edge).opacity(0.8), lineWidth: 0.8)
             if w > 34 {

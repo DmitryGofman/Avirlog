@@ -127,11 +127,11 @@ struct TapPad: View {
       let side = w * 0.365, mid = w * 0.15
       ZStack(alignment: .top) {
         HStack(alignment: .top, spacing: 0) {
-          flag("left", phase: 0).frame(width: side, height: h - 2)
+          flag("left", h, phase: 0).frame(width: side, height: h - 2)
           Spacer(minLength: 0)
-          flag("both", phase: 0.6).frame(width: mid, height: (h - 2) * 0.94)
+          flag("both", h, phase: 0.6).frame(width: mid, height: (h - 2) * 0.94)
           Spacer(minLength: 0)
-          flag("right", phase: 1).frame(width: side, height: h - 2)
+          flag("right", h, phase: 1).frame(width: side, height: h - 2)
         }
         .padding(.top, 2)
         SkinRod(look: look, mono: mono).padding(.horizontal, -5)
@@ -139,15 +139,16 @@ struct TapPad: View {
     }
   }
 
-  private func flag(_ state: String, phase: Double) -> some View {
+  private func flag(_ state: String, _ h: CGFloat, phase: Double) -> some View {
     let both = state == "both"
     return SideButton(state: state, live: live) {
       SkinFlag(state: state, look: look, mono: mono,
                name: both && !namesBoth ? nil : skinSideName(state),
                nameSize: both ? max(9, nameSize * 0.55) : nameSize,
-               detail: both ? nil : counts?(state),
+               // On short flags the check mark takes the count's place.
+               detail: both || (justLogged == state && h < 150) ? nil : counts?(state),
                emblem: emblems || (both && !namesBoth), phase: phase,
-               light: justLogged == nil ? 0 : (justLogged == state ? 0.1 : -0.12))
+               light: justLogged == nil ? 0 : (justLogged == state ? 0.08 : -0.07))
         .overlay(alignment: .bottom) {
           if justLogged == state { LoggedMark(size: both ? 20 : max(22, nameSize)).padding(.bottom, both ? 22 : 20) }
         }
@@ -200,7 +201,7 @@ struct TapPad: View {
       .lineLimit(1)
       .minimumScaleFactor(0.6)
       .foregroundColor(ink)
-      .padding(.horizontal, h > 150 ? 18 : (h < 90 ? 10 : 14))
+      .padding(left ? .leading : .trailing, h > 150 ? 18 : (h < 90 ? 10 : 13))
       .padding(.top, h > 150 ? 18 : (h < 90 ? 7 : 12))
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: left ? .topLeading : .topTrailing)
     }

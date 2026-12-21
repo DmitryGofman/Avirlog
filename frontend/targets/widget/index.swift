@@ -315,7 +315,7 @@ struct AvirLogWidgetView: View {
         .padding(.bottom, look.isSplit ? 10 : 2)
         .background(look.isSplit && !mono ? SkinColor.mix(look.split.left, "#000000", 0.25) : .clear)
     } else if look.isSplit {
-      TapPad(look: look, mono: mono, nameSize: isLarge ? 32 : (isMedium ? 24 : 17), open: entry.summary.last?.state,
+      TapPad(look: look, mono: mono, nameSize: isLarge ? 32 : (isMedium ? 24 : 15), open: entry.summary.last?.state,
              justLogged: justLogged, counts: isSmall ? nil : count)
     } else {
       TapPad(look: look, mono: mono, nameSize: isLarge ? 28 : (isMedium ? 21 : 15), open: entry.summary.last?.state,
@@ -430,6 +430,7 @@ struct AvirLogWidgetView: View {
       }
       .padding(4)
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .clipShape(Circle())
     .containerBackground(for: .widget) { Color.clear }
   }
