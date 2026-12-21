@@ -42,7 +42,7 @@ import {
   NotificationPreview,
   WidgetPreview,
 } from "@/src/components/onboarding/Previews";
-import { Prism } from "@/src/components/Prism";
+import { SkinArt } from "@/src/components/SkinArt";
 import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
@@ -154,7 +154,7 @@ export default function Onboarding() {
       >
         {/* 1 — welcome */}
         <Page eyebrow="AvirLog" title="Your breath journal" width={width} centered>
-          <View style={{height: 206, marginVertical: 20}}><Prism /></View>
+          <View style={{marginVertical: 20}}><SkinArt height={206} /></View>
           <Body>
             One nostril may feel more open than the other. Notice which side it is, write down how you feel, and see what changes over time.
           </Body>
@@ -182,7 +182,7 @@ export default function Onboarding() {
             Close one nostril, breathe in. Then the other. Tap whichever side felt freer — or Both if
             you cannot tell them apart.
           </Body>
-          <View style={{height: 206, marginVertical: 20}}><Prism labels /></View>
+          <View style={{marginVertical: 20}}><SkinArt height={206} words /></View>
           <Small>Next: three quick settings so a check never interrupts anything.</Small>
         </Page>
 

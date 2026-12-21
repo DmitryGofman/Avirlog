@@ -16,9 +16,9 @@ import Svg, { Defs, Ellipse, Line, LinearGradient as SvgGradient, Path, Rect, St
 import { Cloth, clothOffset, useClothWave } from "@/src/components/Cloth";
 import { useSkyTint } from "@/src/components/LivingSky";
 import { tintHex } from "@/src/lib/sky";
-import { LeftBannerArt, RightBannerArt } from "@/src/components/BannerButtons";
+import { FlagArt } from "@/src/components/FlagArt";
 import { useTheme } from "@/src/context/ThemeContext";
-import { darken, lighten, parseHex } from "@/src/lib/customTheme";
+import { darken, lighten, mix, parseHex } from "@/src/lib/customTheme";
 import { SkiaBannerRoll } from "@/src/components/SkiaBannerRoll";
 import { useBlendDrag } from "@/src/hooks/use-blend-drag";
 import { blendToState } from "@/src/lib/blend";
@@ -38,23 +38,10 @@ const BODY_HALF = 69 * ART_SCALE; // half-width of the straight body, on screen
 const TAPER_TOP = 360; // artY where the triangle hem begins
 const TAPER_TIP = 396; // artY of the point
 
-// The rolled part shows the PLAIN BACK of the cloth, shaded as a lit cylinder:
-// dark rim → muted reverse → lit crown → reverse → dark rim, top to bottom.
-const ROLL_COLORS = {
-  left: ["#1F2247", "#363B6E", "#5F65A0", "#363B6E", "#1F2247"] as const,
-  right: ["#3B1910", "#7C4938", "#B27E69", "#7C4938", "#3B1910"] as const,
-};
-// Same reverse colours as 0–1 RGB, for the GPU-shaded roll's shader uniform.
-const ROLL_BACK_RGB = {
-  left: [0.243, 0.263, 0.467] as const,
-  right: [0.486, 0.286, 0.22] as const,
-};
-// Cloth-loop colour per flag (the tab that hangs it over the rod).
-const LOOP_COLORS = { left: "#343970", right: "#7A3B2D" };
 // Rendered x of the three tab positions (art x 26 / 73 / 120 × ART_SCALE).
 const LOOP_X = [23, 64, 105];
 
-// The same cylinder shading for a user-chosen cloth colour.
+// The roll shows the plain back of the cloth, shaded as a lit cylinder.
 const rollOf = (c: string) =>
   [darken(c, 0.55), darken(c, 0.25), lighten(c, 0.18), darken(c, 0.25), darken(c, 0.55)] as const;
 const rgbOf = (c: string): readonly [number, number, number] => {
@@ -317,8 +304,8 @@ export function BannerBlend({
   // canvas did not follow the banner while it moved, leaving the roll's body
   // behind its ends.
   const realistic = false;
-  // Custom theme: the roll shows the back of the cloth in the chosen colour.
-  const custom = useTheme().bannerColors;
+  const { look, cloth } = useTheme();
+  const back = { left: mix(look.flags.left.top, look.flags.left.hem, 0.4), right: mix(look.flags.right.top, look.flags.right.hem, 0.4) };
 
   // Pull a banner DOWN to unroll it (more open on that side).
   const leftDrag = useBlendDrag({ axis: "vertical", setValue: setRight, disabled, map: (f) => (1 - f) * 100 });
@@ -343,24 +330,24 @@ export function BannerBlend({
           <BlendFlag
             share={left}
             swayDelay={0}
-            rollColors={custom ? rollOf(custom.left) : ROLL_COLORS.left}
-            backRgb={custom ? rgbOf(custom.left) : ROLL_BACK_RGB.left}
-            loopColor={custom ? darken(custom.left, 0.12) : LOOP_COLORS.left}
+            rollColors={rollOf(back.left)}
+            backRgb={rgbOf(back.left)}
+            loopColor={darken(back.left, 0.12)}
             realistic={realistic}
             drag={leftDrag}
           >
-            <LeftBannerArt />
+            <FlagArt side="left" cloth={cloth} hue={look.flags.left} />
           </BlendFlag>
           <BlendFlag
             share={right}
             swayDelay={1300}
-            rollColors={custom ? rollOf(custom.right) : ROLL_COLORS.right}
-            backRgb={custom ? rgbOf(custom.right) : ROLL_BACK_RGB.right}
-            loopColor={custom ? darken(custom.right, 0.12) : LOOP_COLORS.right}
+            rollColors={rollOf(back.right)}
+            backRgb={rgbOf(back.right)}
+            loopColor={darken(back.right, 0.12)}
             realistic={realistic}
             drag={rightDrag}
           >
-            <RightBannerArt />
+            <FlagArt side="right" cloth={cloth} hue={look.flags.right} />
           </BlendFlag>
         </View>
       </View>

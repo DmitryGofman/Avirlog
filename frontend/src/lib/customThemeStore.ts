@@ -31,10 +31,6 @@ export async function setCustomTheme(patch: Partial<CustomTheme>): Promise<Custo
   return current;
 }
 
-export function resetCustomTheme(): Promise<CustomTheme> {
-  return setCustomTheme(DEFAULT_CUSTOM);
-}
-
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);

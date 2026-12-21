@@ -12,8 +12,8 @@ export function paper(
   right: string,
   dark = false,
 ) {
-  // Text on a lens: dark ink on a pale lens, cream on a deep one — decided per
-  // lens, because one theme can have both (Frost and ember does).
+  // Text on a side's colour: dark ink on a pale one, cream on a deep one, decided
+  // for each, because one theme can have both.
   const on = (c: string) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
     return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#1B1E26" : "#FFFDF4";
@@ -58,7 +58,8 @@ export type Palette = ReturnType<typeof paper>;
 // Each paper pairs a soft, low-glare surface with charcoal (not black) ink and
 // state colours that share one lightness, so no side shouts over the others.
 export const papers = {
-  // Frost and ember: an ice-blue moon lens and a copper sun lens on charcoal.
+  // The original: ice-blue moon and copper sun on charcoal. Shown as "Original"
+  // (themeLabel in skins.ts); the key is what is saved on people's phones.
   Prism: paper("#20232B", "#EEF0F3", "#2C303A", "#A4ABB8", "#BFD6E6", "#B89C8C", "#B5652F", true),
   Newsprint: paper("#F6F4EE", "#2A2A27", "#EAE7DF", "#6A6964", "#4A6185", "#77738A", "#B5594C"),
   Grove: paper("#EAF3DF", "#1F3A30", "#D9E8CA", "#5A6F5E", "#3E8571", "#4F7C99", "#B8654E"),

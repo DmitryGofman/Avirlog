@@ -1,4 +1,4 @@
-import { Prism } from "@/src/components/Prism";
+import { SkinArt } from "@/src/components/SkinArt";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -114,7 +114,7 @@ export default function TodayScreen() {
 
         {logs !== null && !error && total === 0 && (
           <View testID="today-empty-state" style={styles.center}>
-            <View style={{width:200,height:116,marginBottom:18}}><Prism /></View>
+            <View style={{marginBottom:18}}><SkinArt height={132} /></View>
             <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>No logs yet today</Text>
             <Text style={[styles.emptyText, { color: colors.onSurfaceTertiary }]}>
               Tap Left, Right, or Both to begin.

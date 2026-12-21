@@ -9,7 +9,7 @@ import { useTheme } from "@/src/context/ThemeContext";
 import { fonts } from "@/src/theme/theme";
 
 const tabs = [
-  ["log", "Log", "circle"],
+  ["log", "Log", "wind"],
   ["today", "Today", "calendar"],
   ["insights", "Insights", "bar-chart-2"],
   ["history", "History", "clock"],

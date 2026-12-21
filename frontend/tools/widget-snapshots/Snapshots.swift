@@ -38,58 +38,74 @@ struct SnapshotTool {
       ("lock-inline", .accessoryInline, CGSize(width: 260, height: 26)),
     ]
 
-    // One folder per paper: the widget takes the colours of the chosen paper.
-    for paperId in ["Newsprint", "Prism", "Grove", "Blush", "Midnight"] {
-      Palette.forcedPaper = paperId
-      try? FileManager.default.createDirectory(atPath: "\(out)/\(paperId)", withIntermediateDirectories: true)
-      for scheme in [ColorScheme.light, .dark] {
-        let mode = scheme == .dark ? "dark" : "light"
-        // Dark renders show Midnight, as the app does in dark mode.
-        Palette.use(scheme)
-        for (stateName, entry) in states {
-          for (name, family, size) in system {
-            save(AvirLogWidgetView(entry: entry, advanced: false, familyOverride: family)
-                   .frame(width: size.width, height: size.height)
-                   .background(Palette.ground(scheme))
-                   .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                   .padding(12)
-                   .environment(\.colorScheme, scheme),
-                 "\(out)/\(paperId)/widget-\(name)-\(stateName)-\(mode).png")
-          }
-        }
-        // Breath Blend (advanced) widget.
+    var looks: [(String, SkinLook)] = []
+    for cloth in ["stitched", "linen", "silk"] {
+      var l = SkinLook()
+      l.cloth = cloth
+      looks.append((cloth, l))
+    }
+    var split = SkinLook()
+    split.skin = "split"
+    looks.append(("split", split))
+    // A theme with pale colours, to check the lettering.
+    var pale = split
+    pale.split = SkinSides(left: "#8DB0F5", both: "#C3A0F0", right: "#F58E82")
+    looks.append(("split-midnight", pale))
+
+    WidgetSkin.forcedDay = WidgetSkin.SkyDay(sun: "↑6:35 ↓16:39", moon: "↑14:51 ↓4:52", phase: 0.44)
+    let justNow = BreathEntry(date: now, due: false, justLogged: true,
+                              summary: BreathSummary(day + [LogPoint(state: "right", at: ago(0.1))], at: now))
+    for (id, look) in looks {
+      WidgetSkin.forced = look
+      let dir = "\(out)/\(id)"
+      try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+      WidgetSkin.forcedTip = nil
+      for (stateName, entry) in states + [("4-just-logged", justNow)] {
+        if stateName == "4-just-logged" { WidgetSkin.forcedTip = "The sun is with you: act, decide, and build." }
         for (name, family, size) in system {
-          save(AvirLogWidgetView(entry: states[1].1, advanced: true, familyOverride: family)
-                 .frame(width: size.width, height: size.height)
-                 .background(Palette.ground(scheme))
-                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                 .padding(12)
-                 .environment(\.colorScheme, scheme),
-               "\(out)/\(paperId)/blend-\(name)-\(mode).png")
+          tile(AvirLogWidgetView(entry: entry, advanced: false, familyOverride: family), look, entry.due, family, size,
+               "\(dir)/widget-\(name)-\(stateName).png")
         }
-        // Live Activity on the Lock Screen.
-        for (stateName, logged) in [("open", false), ("logged", true)] {
-          save(BreathActivityView(endsAt: now.addingTimeInterval(18 * 60 + 32), logged: logged, stale: false, advanced: false)
-                 .frame(width: 370)
-                 .background(Palette.ground(scheme))
-                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                 .padding(12)
-                 .environment(\.colorScheme, scheme),
-               "\(out)/\(paperId)/live-activity-\(stateName)-\(mode).png")
+      }
+      WidgetSkin.forcedTip = nil
+      for (name, family, size) in system {
+        tile(AvirLogWidgetView(entry: states[1].1, advanced: true, familyOverride: family), look, false, family, size,
+             "\(dir)/blend-\(name).png")
+      }
+      for (kind, logged, advanced) in [("open", false, false), ("blend", false, true), ("logged", true, false)] {
+        save(BreathActivityView(endsAt: now.addingTimeInterval(18 * 60 + 32), logged: logged, stale: false, advanced: advanced)
+               .frame(width: 370)
+               .background(look.isSplit ? Color.white : look.nearColor)
+               .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+               .padding(12),
+             "\(dir)/live-activity-\(kind).png")
+      }
+      // Lock Screen widgets: iOS draws them in one colour on the wallpaper.
+      for (name, family, size) in accessory {
+        for advanced in [false, true] where !advanced || family == .accessoryRectangular {
+          save(AvirLogWidgetView(entry: states[1].1, advanced: advanced, familyOverride: family)
+                 .frame(width: size.width, height: size.height)
+                 .padding(14)
+                 .background(LinearGradient(colors: [Color(white: 0.28), Color(white: 0.12)], startPoint: .top, endPoint: .bottom))
+                 .environment(\.colorScheme, .dark),
+               "\(dir)/\(name)\(advanced ? "-blend" : "").png")
         }
       }
     }
-    Palette.forcedPaper = "Newsprint"
-    // Lock Screen widgets: iOS draws them in one colour on the wallpaper.
-    for (name, family, size) in accessory {
-      save(AvirLogWidgetView(entry: states[1].1, advanced: false, familyOverride: family)
-             .frame(width: size.width, height: size.height)
-             .padding(14)
-             .background(LinearGradient(colors: [Color(white: 0.28), Color(white: 0.12)], startPoint: .top, endPoint: .bottom))
-             .environment(\.colorScheme, .dark),
-           "\(out)/\(name).png")
-    }
     print("snapshots written to \(out)")
+  }
+
+  // The renderer leaves out containerBackground, so it is drawn here.
+  @MainActor
+  static func tile<V: View>(_ view: V, _ look: SkinLook, _ due: Bool, _ family: WidgetFamily, _ size: CGSize, _ path: String) {
+    save(view
+           .frame(width: size.width, height: size.height)
+           .background {
+             if look.isSplit { SkinColor.hex(look.split.left) }
+             else { SkinValley(look: look, due: due, ground: family == .systemLarge ? 74 : 12) }
+           }
+           .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+           .padding(12), path)
   }
 
   @MainActor

@@ -2,21 +2,16 @@ import React, { createContext, ReactNode, useCallback, useContext, useEffect, us
 import { buildCustomPalette, customDark } from "@/src/lib/customTheme";
 import { useCustomTheme } from "@/src/lib/customThemeStore";
 import { papers, paperNames, PaperName, Palette } from "@/src/theme/theme";
-import { setWatchTheme } from "@/src/lib/watchBridge";
-import { setWidgetPaper } from "@/src/lib/widgetBridge";
+import { useDevicePrefs } from "@/src/lib/devicePrefs";
+import { customSky, SKY_TINTS } from "@/src/lib/sky";
+import { ClothKind, Look, lookFor, parseSkin, Skin } from "@/src/lib/skins";
+import { setWatchLook } from "@/src/lib/watchBridge";
+import { setWidgetExtras, setWidgetLook } from "@/src/lib/widgetBridge";
 import { storage } from "@/src/utils/storage";
 
 // A built-in paper, or the user's own "Custom" colours.
 export type ThemeName = PaperName | "Custom";
-export interface BannerColors {
-  left: string;
-  both: string;
-  right: string;
-}
 const key = "avirlog_paper";
-// How the Log screen draws its three choices: the Prism lenses, or the Living
-// Banners valley with its cloth flags.
-export type LogStyle = "prism" | "banners";
 const styleKey = "avirlog_log_style";
 const ThemeContext = createContext<{
   colors: Palette;
@@ -26,16 +21,19 @@ const ThemeContext = createContext<{
   // What is actually selected, including "Custom".
   themeName: ThemeName;
   setPaper: (value: ThemeName) => void;
-  // Cloth colours for the banner flags; null unless Custom is selected.
-  bannerColors: BannerColors | null;
-  logStyle: LogStyle;
-  setLogStyle: (value: LogStyle) => void;
+  // Which skin the Log screen, the widgets and the watch wear.
+  skin: Skin;
+  setSkin: (value: Skin) => void;
+  // What the flags are made of (Flags skin).
+  cloth: ClothKind;
+  // Both skins' colours under the chosen theme.
+  look: Look;
 } | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [themeName, select] = useState<ThemeName>("Prism");
   const custom = useCustomTheme();
-  const [logStyle, selectStyle] = useState<LogStyle>("prism");
+  const [skin, selectSkin] = useState<Skin>("banners");
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     storage
@@ -48,11 +46,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       .catch(() => {})
       .finally(() => setLoaded(true));
     storage.getItem<string>(styleKey, "").then((saved) => {
-      if (saved === "banners") selectStyle("banners");
+      selectSkin(parseSkin(saved));
     });
   }, []);
-  const setLogStyle = useCallback((value: LogStyle) => {
-    selectStyle(value);
+  const setSkin = useCallback((value: Skin) => {
+    selectSkin(value);
     void storage.setItem(styleKey, value);
   }, []);
   const setPaper = useCallback((name: ThemeName) => {
@@ -62,21 +60,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const isCustom = themeName === "Custom";
   const paperName: PaperName = isCustom ? "Prism" : themeName;
   const colors = useMemo(() => (isCustom ? buildCustomPalette(custom) : papers[paperName]), [isCustom, custom, paperName]);
-  // The home-screen widget and Live Activity take the same paper (Prism while
-  // Custom is chosen). Wait for the saved choice, so the widget is not
-  // repainted in the default first. The widget never swaps to Midnight by
-  // itself: the app has no such switch.
+  const { flag_cloth: cloth, banner_theme_tint: tinted, home_moon, home_sun, suggest_activity } = useDevicePrefs();
+  const look = useMemo(() => lookFor(themeName, cloth, custom), [themeName, cloth, custom]);
+  // The widgets, the Live Activity and the watch wear the same skin. Wait for
+  // the saved choices, so nothing is repainted in the defaults first.
   useEffect(() => {
-    if (loaded) setWidgetPaper(paperName, false);
-  }, [paperName, loaded]);
-  // The watch shows the lenses in the same colours.
+    if (!loaded) return;
+    const tint = tinted ? (isCustom ? customSky(custom.sky) : SKY_TINTS[paperName]) : SKY_TINTS.Prism;
+    setWidgetLook({ skin, cloth, look, tint });
+    setWatchLook({ skin, cloth, look });
+  }, [paperName, isCustom, custom.sky, loaded, skin, cloth, look, tinted]);
   useEffect(() => {
-    setWatchTheme({ left: colors.stateLeft, both: colors.stateBoth, right: colors.stateRight });
-  }, [colors]);
-  const bannerColors = useMemo<BannerColors | null>(
-    () => (isCustom ? { left: custom.flagLeft, both: custom.flagBoth, right: custom.flagRight } : null),
-    [isCustom, custom],
-  );
+    if (loaded) setWidgetExtras({ moon: home_moon, sun: home_sun, tips: suggest_activity });
+  }, [loaded, home_moon, home_sun, suggest_activity]);
   return (
     <ThemeContext.Provider
       value={{
@@ -85,9 +81,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         paperName,
         themeName,
         setPaper,
-        bannerColors,
-        logStyle,
-        setLogStyle,
+        skin,
+        setSkin,
+        cloth,
+        look,
       }}
     >
       {children}

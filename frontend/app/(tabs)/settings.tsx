@@ -15,7 +15,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FlagArt } from "@/src/components/FlagArt";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
+import { FlagsArt, SplitArt } from "@/src/components/SkinArt";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { useAuth } from "@/src/context/AuthContext";
@@ -36,6 +38,7 @@ import { resetOnboarding } from "@/src/lib/onboarding";
 import { DevicePrefs, setDevicePrefs, useDevicePrefs } from "@/src/lib/devicePrefs";
 import { CustomThemeEditor } from "@/src/components/CustomThemeEditor";
 import { useCustomTheme } from "@/src/lib/customThemeStore";
+import { CLOTHS, lookFor, themeLabel } from "@/src/lib/skins";
 import { resyncWatch } from "@/src/lib/watchBridge";
 import { papers, paperNames , fonts, radius, spacing } from "@/src/theme/theme";
 import { setWidgetAdvanced, setWidgetTapFeedback } from "@/src/lib/widgetBridge";
@@ -114,6 +117,38 @@ function Row({ icon, label, right, onPress, testID, danger }: RowProps) {
 }
 
 // A switch row bound to one on-device preference.
+// One picture to choose, with its name under it.
+function PictureChoice({
+  label,
+  on,
+  onPress,
+  testID,
+  children,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+  testID: string;
+  children: React.ReactNode;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.choice, { borderColor: on ? colors.onSurface : colors.border, borderWidth: on ? 2 : 1, padding: on ? 10 : 11 }]}
+    >
+      <View pointerEvents="none" style={{ height: 116, justifyContent: "center", overflow: "hidden" }}>
+        {children}
+      </View>
+      <Text style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 14, color: colors.onSurface }}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function PrefSwitch({
   icon,
   label,
@@ -215,7 +250,7 @@ function Section({ title, children }: SectionProps) {
 }
 
 export default function SettingsScreen() {
-  const { colors, themeName, setPaper, logStyle, setLogStyle } = useTheme();
+  const { colors, themeName, setPaper, skin, setSkin, cloth, look } = useTheme();
   const customTheme = useCustomTheme();
   const devicePrefs = useDevicePrefs();
   const [editColors, setEditColors] = useState(false);
@@ -512,17 +547,83 @@ export default function SettingsScreen() {
       <ScreenHeader index="05" title="Settings" subtitle="Journal preferences" topInset={insets.top} />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Section title="Skin">
+          <View style={styles.choices}>
+            {(
+              [
+                ["banners", "Flags"],
+                ["split", "Split"],
+              ] as const
+            ).map(([value, name]) => (
+              <PictureChoice key={value} testID={`skin-${value}`} label={name} on={skin === value} onPress={() => setSkin(value)}>
+                {value === "split" ? (
+                  <SplitArt width={132} height={104} look={look} stacked={devicePrefs.split_stacked} />
+                ) : (
+                  <FlagsArt height={104} look={look} cloth={cloth} />
+                )}
+              </PictureChoice>
+            ))}
+          </View>
+          <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary }]}>
+            The widgets, the Lock Screen card and the watch wear the same skin.
+          </Text>
+          {skin === "banners" ? (
+            <>
+              <Text style={[styles.rowLabel, styles.choiceTitle, { color: colors.onSurface }]}>Cloth</Text>
+              <View style={styles.choices}>
+                {CLOTHS.map((c) => (
+                  <PictureChoice
+                    key={c.id}
+                    testID={`cloth-${c.id}`}
+                    label={c.name}
+                    on={cloth === c.id}
+                    onPress={() => void setDevicePrefs({ flag_cloth: c.id })}
+                  >
+                    <View style={{ width: 42, height: 116 }}>
+                      <FlagArt side="left" cloth={c.id} hue={lookFor(themeName, c.id, customTheme).flags.left} words={false} />
+                    </View>
+                  </PictureChoice>
+                ))}
+              </View>
+              <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary }]}>
+                {CLOTHS.find((c) => c.id === cloth)?.about}.
+              </Text>
+              <PrefSwitch icon="color-palette-outline" label="Tint the valley with the colour theme" pref="banner_theme_tint" />
+            </>
+          ) : (
+            <>
+              <Text style={[styles.rowLabel, styles.choiceTitle, { color: colors.onSurface }]}>Layout</Text>
+              <View style={styles.choices}>
+                {([false, true] as const).map((stacked) => (
+                  <PictureChoice
+                    key={String(stacked)}
+                    testID={stacked ? "split-stacked" : "split-beside"}
+                    label={stacked ? "Up and down" : "Side by side"}
+                    on={devicePrefs.split_stacked === stacked}
+                    onPress={() => void setDevicePrefs({ split_stacked: stacked })}
+                  >
+                    <SplitArt width={84} height={104} look={look} stacked={stacked} />
+                  </PictureChoice>
+                ))}
+              </View>
+              <View style={{ height: spacing.lg }} />
+            </>
+          )}
+        </Section>
+
         <Section title="Color theme">
           {paperNames.map((name,i)=>{
             const paper=papers[name];
+            const own=lookFor(name,cloth,customTheme);
+            const three=skin==="split"?own.split:{left:own.flags.left.top,both:own.flags.both.top,right:own.flags.right.top};
             return <Pressable key={name} accessibilityRole="radio" accessibilityState={{checked:themeName===name}}
               testID={`theme-${name}`} onPress={()=>setPaper(name)}
               style={[styles.row,{borderTopWidth:i?1:0,borderColor:colors.divider}]}>
               <View style={{flexDirection:"row",padding:6,backgroundColor:paper.surface,borderColor:colors.border,borderWidth:1,borderRadius:radius.sm}}>
-                {[paper.stateLeft,paper.stateBoth,paper.stateRight].map(color=>
+                {[three.left,three.both,three.right].map(color=>
                   <View key={color} style={{width:19,height:19,borderRadius:10,backgroundColor:color}}/>)}
               </View>
-              <Text style={[styles.rowLabel,{color:colors.onSurface}]}>{name}</Text>
+              <Text style={[styles.rowLabel,{color:colors.onSurface}]}>{themeLabel(name)}</Text>
               <Ionicons name={themeName===name?"checkmark-circle":"ellipse-outline"} size={22} color={colors.onSurface}/>
             </Pressable>;
           })}
@@ -530,7 +631,7 @@ export default function SettingsScreen() {
             testID="theme-Custom" onPress={()=>setPaper("Custom")}
             style={[styles.row,{borderTopWidth:1,borderColor:colors.divider}]}>
             <View style={{flexDirection:"row",padding:6,backgroundColor:customTheme.background,borderColor:colors.border,borderWidth:1,borderRadius:radius.sm}}>
-              {[customTheme.left,customTheme.both,customTheme.right].map((color,i)=>
+              {(skin==="split"?[customTheme.splitLeft,customTheme.splitBoth,customTheme.splitRight]:[customTheme.flagLeft,customTheme.flagBoth,customTheme.flagRight]).map((color,i)=>
                 <View key={i} style={{width:19,height:19,borderRadius:10,backgroundColor:color}}/>)}
             </View>
             <Text style={[styles.rowLabel,{color:colors.onSurface}]}>Custom</Text>
@@ -548,48 +649,12 @@ export default function SettingsScreen() {
           {themeName==="Custom" && editColors && <CustomThemeEditor/>}
         </Section>
 
-        <Section title="Log screen">
-          {(
-            [
-              ["prism", "Prism", "Three overlapping lenses on your colour theme."],
-              ["banners", "Living Banners", "A valley on your real clock, with cloth flags to tap."],
-            ] as const
-          ).map(([value, name, about], i) => (
-            <Pressable
-              key={value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: logStyle === value }}
-              testID={`log-style-${value}`}
-              onPress={() => setLogStyle(value)}
-              style={[styles.row, { borderTopWidth: i ? 1 : 0, borderColor: colors.divider, paddingVertical: 10 }]}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.rowLabel, { color: colors.onSurface, flex: 0 }]}>{name}</Text>
-                <Text style={[styles.providerText, { color: colors.onSurfaceTertiary, marginTop: 2 }]}>
-                  {about}
-                </Text>
-              </View>
-              <Ionicons
-                name={logStyle === value ? "checkmark-circle" : "ellipse-outline"}
-                size={22}
-                color={colors.onSurface}
-              />
-            </Pressable>
-          ))}
-          {logStyle === "banners" && (
-            <PrefSwitch icon="color-palette-outline" label="Tint the scene with the colour theme" pref="banner_theme_tint" />
-          )}
-          {logStyle === "banners" && (
-            <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary }]}>
-              Off shows the valley in its original colours whatever theme is chosen. The
-              flags themselves never change.
-            </Text>
-          )}
+        <Section title="Sky">
           <PrefSwitch icon="moon-outline" label="Moon, moonrise and moonset" pref="home_moon" />
           <PrefSwitch icon="sunny-outline" label="Sunrise and sunset" pref="home_sun" />
           <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary }]}>
             Shown at the top of the Log screen, beside the book. The times are approximate: they are worked out on your device from your time
-            zone&apos;s main city, with no location access. The banner sky follows the same
+            zone&apos;s main city, with no location access. The valley follows the same
             sunrise and sunset.
           </Text>
         </Section>
@@ -760,7 +825,7 @@ export default function SettingsScreen() {
               ? "Off keeps the one-tap Left / Right / Both. The two advanced forms record how open each nostril is instead of just which side leads."
               : settings.advanced_style === "pad"
                 ? "The breath pad: one thumb on a two-axis field. Left–right sets the balance between nostrils, up–down how open your nose is overall — so a congested morning can be logged as, say, 30% left / 40% right. Reminders and widgets use preset percentages."
-                : "The blend control records the balance between the nostrils (e.g. 70% right / 30% left) — a slider, or on Living Banners the two flags unrolling down the pole. Reminders and widgets use preset percentages."}
+                : "The blend control records the balance between the nostrils (e.g. 70% right / 30% left). On Flags you pull one flag down and the other goes up; on Split you drag the line between the sides. Reminders and widgets use preset percentages."}
           </Text>
         </Section>
 
@@ -1330,6 +1395,9 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  choices: { flexDirection: "row", gap: 8, marginTop: spacing.sm },
+  choice: { flex: 1, alignItems: "center", gap: 8, borderRadius: 16 },
+  choiceTitle: { flex: 0, marginTop: spacing.lg },
   root: { flex: 1 },
   header: { paddingHorizontal: 16, paddingBottom: spacing.lg },
   title: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5 },

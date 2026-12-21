@@ -127,7 +127,8 @@ export function nowMinutes(d: Date = new Date()): number {
 // The scene keeps its real-clock palette; the chosen colour theme only leans
 // it: each colour moves part-way toward the theme's hue AT ITS OWN BRIGHTNESS,
 // so dawn is still dawn and night is still night. `dim` darkens the whole
-// scene (Midnight). The flags' own artwork is never tinted.
+// scene (Midnight). The flags take the theme's
+// colours in their own way (skins.ts).
 export interface SkyTint {
   color: string;
   amount: number; // 0 = untouched, 1 = fully the theme hue
@@ -141,6 +142,12 @@ export const SKY_TINTS: Record<string, SkyTint> = {
   Blush: { color: "#D0708F", amount: 0.38, dim: 1 },
   Midnight: { color: "#4A50B0", amount: 0.45, dim: 0.62 },
 };
+
+// A custom theme's sky: its own hue, or the valley's real colours when the hue
+// is the natural one (NATURAL_SKY in skins.ts).
+export function customSky(hue: string): SkyTint {
+  return hue.toUpperCase() === "#5B7187" ? SKY_TINTS.Prism : { color: hue, amount: 0.45, dim: 1 };
+}
 
 const luma = ([r, g, b]: [number, number, number]) => 0.299 * r + 0.587 * g + 0.114 * b;
 

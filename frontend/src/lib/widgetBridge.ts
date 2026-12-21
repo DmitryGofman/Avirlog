@@ -9,6 +9,10 @@ import { createBreathLog } from "@/src/lib/breathLog";
 // Type-only: notifications.ts imports this module, so a value import would
 // close a require cycle.
 import type { ReminderConfig } from "@/src/lib/notifications";
+import { clockLabel, localMoon, localSun } from "@/src/lib/place";
+import { moonPhaseFraction, SkyTint, tintHex } from "@/src/lib/sky";
+import type { ClothKind, Look, Skin } from "@/src/lib/skins";
+import { SWARA } from "@/src/lib/swara";
 import { NostrilState } from "@/src/theme/theme";
 
 interface AppGroupNative {
@@ -86,16 +90,61 @@ export function setWidgetAdvanced(advanced: boolean): void {
   M.reloadWidget();
 }
 
-// The widget and Live Activity take the colours of the app's paper (Settings →
-// Color theme), and switch to Midnight in dark mode when the app does. Only a
-// change reloads the widget, so calling this on launch is cheap.
-export function setWidgetPaper(paper: string, midnightInDark: boolean): void {
+// The skin in use, with every colour already worked out, as one JSON string:
+// the widget only draws. Read by SkinLook in
+// targets/_shared/SkinDrawing.swift.
+// The valley's colours by day, and when a reminder is due (a sunset).
+const VALLEY = { day: ["#5B7187", "#9FB2B8"], due: ["#C9733A", "#F2C27C"], far: "#6E818C", near: "#2F3541", rod: "#6A4527" };
+
+export function setWidgetLook({ skin, cloth, look, tint }: { skin: Skin; cloth: ClothKind; look: Look; tint: SkyTint }): void {
   if (!M) return;
-  const dark = midnightInDark ? 1 : 0;
-  if (M.getString("paper") === paper && M.getNumber("paperDark") === dark) return;
-  M.setString("paper", paper);
-  M.setNumber("paperDark", dark);
+  const t = (hex: string) => tintHex(hex, tint);
+  const next = JSON.stringify({
+    skin: skin === "split" ? "split" : "flags",
+    cloth,
+    flags: look.flags,
+    split: look.split,
+    day: VALLEY.day.map(t),
+    due: VALLEY.due.map(t),
+    far: t(VALLEY.far),
+    near: t(VALLEY.near),
+    rod: t(VALLEY.rod),
+  });
+  if (M.getString("look") === next) return;
+  M.setString("look", next);
   M.reloadWidget();
+}
+
+// What the large widgets also show: sun and moon times, worked out here for the
+// next two weeks because the widget cannot, and the suggestions that follow a
+// log. Each follows its own switch in Settings.
+const DAYS = 14;
+export function setWidgetExtras(show: { moon: boolean; sun: boolean; tips: boolean }): void {
+  if (!M) return;
+  const days: Record<string, { sun?: string; moon?: string; phase?: number }> = {};
+  const now = new Date();
+  const time = (m: number | null) => (m === null ? "–" : clockLabel(m));
+  for (let i = 0; i < DAYS && (show.moon || show.sun); i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
+    const sun = localSun(d);
+    const moon = localMoon(d);
+    days[todayStr(d)] = {
+      ...(show.sun && sun.city ? { sun: `↑${clockLabel(sun.sunriseMin)} ↓${clockLabel(sun.sunsetMin)}` } : {}),
+      ...(show.moon ? { phase: moonPhaseFraction(d) } : {}),
+      ...(show.moon && moon ? { moon: `↑${time(moon.riseMin)} ↓${time(moon.setMin)}` } : {}),
+    };
+  }
+  const tips = show.tips
+    ? { left: SWARA.left.messages, both: SWARA.both.messages, right: SWARA.right.messages }
+    : {};
+  const next = { skyDays: JSON.stringify(days), tips: JSON.stringify(tips) };
+  let changed = false;
+  for (const [key, value] of Object.entries(next)) {
+    if (M.getString(key) === value) continue;
+    M.setString(key, value);
+    changed = true;
+  }
+  if (changed) M.reloadWidget();
 }
 
 // Widget and Live Activity buttons can't fire a haptic directly — their App

@@ -9,6 +9,7 @@ import Svg, { Circle, Path, Polygon, RadialGradient, Stop, Defs } from "react-na
 
 import {
   celestialAt,
+  customSky,
   moonLitPath,
   moonPhaseFraction,
   nowMinutes,
@@ -19,15 +20,18 @@ import {
   tintPalette,
 } from "@/src/lib/sky";
 import { useTheme } from "@/src/context/ThemeContext";
+import { useCustomTheme } from "@/src/lib/customThemeStore";
 import { useDevicePrefs } from "@/src/lib/devicePrefs";
 import { localMoon, localSun, solarMinutes } from "@/src/lib/place";
 
 // How the chosen colour theme leans the scene (see SKY_TINTS in sky.ts).
 export function useSkyTint(): SkyTint {
-  const { paperName } = useTheme();
+  const { paperName, themeName } = useTheme();
+  const custom = useCustomTheme();
   const { banner_theme_tint } = useDevicePrefs();
   // Off = the scene's original colours, whatever the theme.
   if (!banner_theme_tint) return SKY_TINTS.Prism;
+  if (themeName === "Custom") return customSky(custom.sky);
   return SKY_TINTS[paperName] ?? SKY_TINTS.Prism;
 }
 
@@ -59,7 +63,7 @@ const MOON_R = 30;
 
 // `moonY`: the screen keeps a clear strip of sky at this height for the moon
 // to cross (see the Log screen). Without it the moon arcs over the heading.
-export function LivingSky({ moonY }: { moonY?: number } = {}) {
+export function LivingSky({ moonY, moon = true }: { moonY?: number; moon?: boolean } = {}) {
   const { width, height } = useWindowDimensions();
   const [minutes, setMinutes] = useState(nowMinutes);
   useEffect(() => {
@@ -90,7 +94,9 @@ export function LivingSky({ moonY }: { moonY?: number } = {}) {
   // ridge, over the top, down to the right — by day too, when it is paler.
   // Without one it keeps the old fixed night arc.
   const real = crossing !== undefined;
-  const up = real ? crossing !== null : cel.moonOpacity > 0;
+  // A short screen has no clear sky for it (`moon` off): the times beside the
+  // book still show its phase.
+  const up = moon && (real ? crossing !== null : cel.moonOpacity > 0);
   const p = real ? crossing ?? 0 : 0.62;
   const moonCx = real ? W * (0.13 + 0.74 * p) : W * 0.62;
   // The only open sky in this scene is above the rod, so that is where the

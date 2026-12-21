@@ -1,12 +1,13 @@
-// Editor for the "Custom" colour theme: eight colours in three groups, each a
-// swatch that opens a preset grid and a hex field. Changes apply live.
+// Editor for the "Custom" colour theme: start from any built-in theme, then
+// change any of its colours. Each is a swatch that opens a preset grid and a hex field. Changes apply live.
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useTheme } from "@/src/context/ThemeContext";
 import { CustomTheme, lowContrast, normalizeHex } from "@/src/lib/customTheme";
-import { resetCustomTheme, setCustomTheme, useCustomTheme } from "@/src/lib/customThemeStore";
-import { fonts, radius, spacing } from "@/src/theme/theme";
+import { setCustomTheme, useCustomTheme } from "@/src/lib/customThemeStore";
+import { customFrom, themeLabel } from "@/src/lib/skins";
+import { fonts, paperNames, radius, spacing } from "@/src/theme/theme";
 
 const PRESETS = [
   // neutrals, light to dark
@@ -21,8 +22,9 @@ const PRESETS = [
 
 const GROUPS: { title: string; items: [keyof CustomTheme, string][] }[] = [
   { title: "App", items: [["background", "Background"], ["text", "Text"]] },
-  { title: "Lenses", items: [["left", "Left lens"], ["both", "Both lens"], ["right", "Right lens"]] },
-  { title: "Banners", items: [["flagLeft", "Left flag"], ["flagBoth", "Both flag"], ["flagRight", "Right flag"]] },
+  { title: "Flags skin", items: [["flagLeft", "Left flag"], ["flagBoth", "Both flag"], ["flagRight", "Right flag"], ["sky", "Sky"]] },
+  { title: "Split skin", items: [["splitLeft", "Left side"], ["splitBoth", "Both"], ["splitRight", "Right side"]] },
+  { title: "Charts and lists", items: [["left", "Left"], ["both", "Both"], ["right", "Right"]] },
 ];
 
 function HexField({ id, value }: { id: keyof CustomTheme; value: string }) {
@@ -100,6 +102,27 @@ export function CustomThemeEditor() {
   const theme = useCustomTheme();
   return (
     <View testID="custom-theme-editor" style={{ marginTop: spacing.md }}>
+      <Text style={[styles.group, { color: colors.onSurfaceTertiary, marginBottom: spacing.sm }]}>Start from</Text>
+      <View style={[styles.grid, { marginBottom: spacing.lg }]}>
+        {paperNames.map((name) => {
+          const from = customFrom(name);
+          return (
+            <Pressable
+              key={name}
+              testID={`custom-from-${name}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Start from ${themeLabel(name)}`}
+              onPress={() => void setCustomTheme(from)}
+              style={[styles.from, { borderColor: colors.borderStrong }]}
+            >
+              {[from.flagLeft, from.flagRight].map((c) => (
+                <View key={c} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c }} />
+              ))}
+              <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.onSurface }}>{themeLabel(name)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       {GROUPS.map((g) => (
         <View key={g.title} style={{ marginBottom: spacing.md }}>
           <Text style={[styles.group, { color: colors.onSurfaceTertiary }]}>{g.title}</Text>
@@ -113,14 +136,6 @@ export function CustomThemeEditor() {
           Text and background are close in brightness, so reading may be hard.
         </Text>
       )}
-      <Pressable
-        testID="custom-reset"
-        accessibilityRole="button"
-        onPress={() => void resetCustomTheme()}
-        style={[styles.reset, { borderColor: colors.borderStrong }]}
-      >
-        <Text style={[styles.label, { color: colors.onSurface, flex: 0 }]}>Reset to defaults</Text>
-      </Pressable>
     </View>
   );
 }
@@ -143,12 +158,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   hint: { fontFamily: fonts.medium, fontSize: 13, marginTop: 4 },
-  reset: {
-    alignSelf: "flex-start",
+  from: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     borderWidth: 1,
-    borderRadius: radius.sm,
+    borderRadius: 22,
   },
 });

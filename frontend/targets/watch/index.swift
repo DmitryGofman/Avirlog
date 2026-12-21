@@ -3,7 +3,8 @@ import UserNotifications
 import WatchConnectivity
 import WatchKit
 
-// AvirLog on the wrist: one screen, three lenses — press the side that is open.
+// AvirLog on the wrist: one screen in the phone app's skin: press the side that is
+// open.
 //
 // Logging. The watch keeps no log data. A press is handed to the iPhone app
 // over Watch Connectivity (queued by the system, so it arrives even if the
@@ -18,64 +19,27 @@ import WatchKit
 // ("breath-<epoch seconds>"), so a reminder the phone also mirrors is the
 // same notification rather than a second one.
 //
-// The reminder itself is the lenses: press one on the notification and it is
+// The reminder itself is the buttons: press one on the notification and it is
 // logged and dismissed, with nothing to read.
 
-// The lens colours follow the colour theme chosen on the phone, which sends
-// them with the reminder settings. Until it has, the watch uses the app's
-// default theme (Frost and ember: ice-blue moon on the left, copper sun on the
-// right — src/theme/theme.ts → papers.Prism).
+// The skin (Flags or Split) and its colours follow the phone, which sends them
+// with the reminder settings. Until it has, the watch wears the original flags.
 final class WatchTheme: ObservableObject {
   static let shared = WatchTheme()
-  private static let fallback = ["left": "#BFD6E6", "both": "#B89C8C", "right": "#B5652F"]
+  @Published private(set) var look: SkinLook
 
-  @Published private var hex: [String: String]
+  private init() { look = SkinLook.parse(UserDefaults.standard.string(forKey: "look")) }
 
-  private init() {
-    var h = WatchTheme.fallback
-    for key in h.keys {
-      if let saved = UserDefaults.standard.string(forKey: "theme_" + key), WatchTheme.rgb(saved) != nil {
-        h[key] = saved
-      }
-    }
-    hex = h
-  }
-
-  // Colours arrive as "#RRGGBB" under themeLeft / themeBoth / themeRight.
   func store(_ context: [String: Any]) {
-    var next = hex
-    for (key, field) in [("left", "themeLeft"), ("both", "themeBoth"), ("right", "themeRight")] {
-      if let v = context[field] as? String, WatchTheme.rgb(v) != nil {
-        next[key] = v
-        UserDefaults.standard.set(v, forKey: "theme_" + key)
-      }
-    }
-    if next != hex { DispatchQueue.main.async { self.hex = next } }
-  }
-
-  func color(_ state: String) -> Color {
-    let c = WatchTheme.rgb(hex[state] ?? "") ?? (0.5, 0.5, 0.5)
-    return Color(red: c.0, green: c.1, blue: c.2)
-  }
-
-  // Dark ink on a pale lens, cream on a deep one — the same rule as the phone.
-  func label(_ state: String) -> Color {
-    let c = WatchTheme.rgb(hex[state] ?? "") ?? (0.5, 0.5, 0.5)
-    let luma = (0.299 * c.0 + 0.587 * c.1 + 0.114 * c.2) * 255
-    return luma > 150
-      ? Color(red: 0.106, green: 0.118, blue: 0.149)
-      : Color(red: 1.0, green: 0.992, blue: 0.957)
-  }
-
-  private static func rgb(_ s: String) -> (Double, Double, Double)? {
-    let h = s.hasPrefix("#") ? String(s.dropFirst()) : s
-    guard h.count == 6, let v = UInt32(h, radix: 16) else { return nil }
-    return (Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
+    guard let raw = context["look"] as? String else { return }
+    UserDefaults.standard.set(raw, forKey: "look")
+    let next = SkinLook.parse(raw)
+    if next != look { DispatchQueue.main.async { self.look = next } }
   }
 }
 
-// Category of the watch's own reminders. It has no action buttons — the
-// lenses in the notification are the buttons.
+// Category of the watch's own reminders. It has no action buttons: the
+// flags (or the split) in the notification are the buttons.
 let WATCH_CATEGORY = "breath-watch"
 // How many reminders are booked ahead. watchOS keeps at most 64 pending.
 let WATCH_BATCH = 48
@@ -273,47 +237,54 @@ final class PhoneLink: NSObject, WCSessionDelegate, UNUserNotificationCenterDele
   }
 }
 
-// MARK: - The lenses
-
-// Two wide ellipses that overlap in the middle, as on the phone's Log screen.
-struct PrismShape: View {
-  @ObservedObject private var theme = WatchTheme.shared
-  var body: some View {
-    let (leftColor, bothColor, rightColor) = (theme.color("left"), theme.color("both"), theme.color("right"))
-    Canvas { context, size in
-      let rx = size.width * 0.625
-      let left = Path(ellipseIn: CGRect(x: -rx, y: 0, width: rx * 2, height: size.height))
-      let right = Path(ellipseIn: CGRect(x: size.width - rx, y: 0, width: rx * 2, height: size.height))
-      context.fill(left, with: .color(leftColor))
-      context.fill(right, with: .color(rightColor))
-      var overlap = context
-      overlap.clip(to: left)
-      overlap.fill(right, with: .color(bothColor))
-    }
-    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-  }
-}
+// MARK: - The flags, or the split
 
 struct LogPad: View {
   // Called a moment after a press, once "Logged" has been seen.
   var onLogged: (() -> Void)? = nil
   @State private var logged: String?
+  // The side pressed last keeps the wider part of the split.
+  @AppStorage("lastState") private var last = ""
   @ObservedObject private var theme = WatchTheme.shared
 
   var body: some View {
+    let look = theme.look
     GeometryReader { geo in
+      let w = geo.size.width, h = geo.size.height
       ZStack {
-        PrismShape()
-        HStack(spacing: 0) {
-          zone("Left", "left").frame(width: geo.size.width * 0.375)
-          zone("Both", "both").frame(width: geo.size.width * 0.25)
-          zone("Right", "right").frame(width: geo.size.width * 0.375)
+        if look.isSplit {
+          let share = skinShare(last)
+          SkinField(look: look, share: share)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+          HStack(spacing: 0) {
+            press("left") { word("Left", SkinColor.on(look.split.left)) }.frame(width: w * share)
+            press("right") { word("Right", SkinColor.on(look.split.right)) }.frame(width: w * (1 - share))
+          }
+          press("both") {
+            Text("Both")
+              .font(.system(size: 14, weight: .semibold, design: .rounded))
+              .foregroundStyle(SkinColor.ink)
+              .frame(maxWidth: .infinity, maxHeight: .infinity)
+              .background(Circle().fill(.white))
+          }
+          .frame(width: min(62, h * 0.5), height: min(62, h * 0.5))
+          .position(x: w * share, y: h * 0.68)
+        } else {
+          HStack(alignment: .top, spacing: 0) {
+            flag("left", look, 0).frame(width: w * 0.37, height: h - 4)
+            Spacer(minLength: 0)
+            flag("both", look, 0.6).frame(width: w * 0.19, height: (h - 4) * 0.94)
+            Spacer(minLength: 0)
+            flag("right", look, 1).frame(width: w * 0.37, height: h - 4)
+          }
+          .padding(.horizontal, 2)
+          SkinRod(look: look).frame(maxHeight: .infinity, alignment: .top)
         }
         if let logged {
           RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.black.opacity(0.72))
           VStack(spacing: 4) {
             Image(systemName: "checkmark.circle.fill").font(.title2)
-            Text("Logged · \(logged)").font(.system(.footnote, design: .rounded).weight(.semibold))
+            Text("Logged \(logged)").font(.system(.footnote, design: .rounded).weight(.semibold))
           }
           .foregroundStyle(.white)
           .transition(.opacity)
@@ -321,28 +292,40 @@ struct LogPad: View {
       }
     }
     .animation(.easeOut(duration: 0.2), value: logged)
+    .animation(.spring(duration: 0.6, bounce: 0.25), value: last)
   }
 
-  private func zone(_ label: String, _ state: String) -> some View {
-    Button {
+  private func word(_ text: String, _ color: Color) -> some View {
+    Text(text)
+      .font(.system(size: 17, weight: .semibold, design: .rounded))
+      .foregroundStyle(color)
+      .minimumScaleFactor(0.7)
+      .lineLimit(1)
+      .padding(.top, 14)
+      .padding(.horizontal, 6)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+  }
+
+  private func flag(_ state: String, _ look: SkinLook, _ phase: Double) -> some View {
+    press(state) {
+      SkinFlag(state: state, look: look, name: skinSideName(state), nameSize: state == "both" ? 12 : 17, phase: phase)
+    }
+  }
+
+  private func press<V: View>(_ state: String, @ViewBuilder _ label: () -> V) -> some View {
+    let face = label().frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+    return Button {
       guard logged == nil else { return }
       PhoneLink.shared.log(state)
       WKInterfaceDevice.current().play(.success)
-      logged = label
+      logged = skinSideName(state)
+      last = state
       DispatchQueue.main.asyncAfter(deadline: .now() + (onLogged == nil ? 1.6 : 0.9)) {
         if let onLogged { onLogged() } else { logged = nil }
       }
-    } label: {
-      Text(label)
-        .font(.system(size: label == "Both" ? 13 : 16, weight: .semibold, design: .rounded))
-        .foregroundStyle(theme.label(state))
-        .minimumScaleFactor(0.7)
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-    }
+    } label: { face }
     .buttonStyle(.plain)
-    .accessibilityLabel("Log \(label)")
+    .accessibilityLabel("Log \(skinSideName(state))")
   }
 }
 
@@ -362,7 +345,7 @@ struct ContentView: View {
 
 // MARK: - Reminder notification
 
-// What the reminder shows on the wrist: just the lenses. Pressing one logs it
+// What the reminder shows on the wrist: just the flags, or the split. Pressing one logs it
 // and dismisses the notification.
 struct ReminderView: View {
   var dismiss: () -> Void
@@ -372,7 +355,7 @@ struct ReminderView: View {
 }
 
 final class ReminderController: WKUserNotificationHostingController<ReminderView> {
-  // Lets the lenses be pressed inside the notification itself.
+  // Lets them be pressed inside the notification itself.
   override class var isInteractive: Bool { true }
 
   override var body: ReminderView {
@@ -394,7 +377,7 @@ struct AvirLogWatchApp: App {
     WindowGroup { ContentView() }
     WKNotificationScene(controller: ReminderController.self, category: WATCH_CATEGORY)
     // Reminders mirrored from the iPhone (BREATH_CATEGORY / BREATH_BLEND_CATEGORY
-    // in src/lib/notifications.ts) get the same lenses.
+    // in src/lib/notifications.ts) get the same buttons.
     WKNotificationScene(controller: ReminderController.self, category: "breath-log")
     WKNotificationScene(controller: ReminderController.self, category: "breath-blend")
   }

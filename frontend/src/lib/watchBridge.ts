@@ -6,6 +6,7 @@ import { requireOptionalNativeModule } from "expo";
 
 import { getDevicePrefs } from "@/src/lib/devicePrefs";
 import type { ReminderConfig } from "@/src/lib/notifications";
+import type { ClothKind, Look, Skin } from "@/src/lib/skins";
 
 interface WatchNative {
   isWatchAppInstalled(): boolean;
@@ -17,11 +18,19 @@ const HAPTIC = { soft: 0, medium: 1, strong: 2 } as const;
 
 // What the watch was last told about the cadence, so a change to the watch
 // preferences alone can be re-sent without restarting it.
-// The lens colours of the theme in use, so the watch shows the same ones.
-let theme: { left: string; both: string; right: string } | null = null;
+// The skin in use and its colours, so the watch wears the same one. The three
+// plain colours are what an older watch app reads; `look` is the whole skin.
+let theme: { themeLeft: string; themeBoth: string; themeRight: string; look: string } | null = null;
 
-export function setWatchTheme(next: { left: string; both: string; right: string }): void {
-  if (theme && theme.left === next.left && theme.both === next.both && theme.right === next.right) return;
+export function setWatchLook({ skin, cloth, look }: { skin: Skin; cloth: ClothKind; look: Look }): void {
+  const split = skin === "split";
+  const next = {
+    themeLeft: split ? look.split.left : look.flags.left.top,
+    themeBoth: split ? look.split.both : look.flags.both.top,
+    themeRight: split ? look.split.right : look.flags.right.top,
+    look: JSON.stringify({ skin: split ? "split" : "flags", cloth, flags: look.flags, split: look.split }),
+  };
+  if (theme && theme.look === next.look) return;
   theme = next;
   if (synced) {
     void resyncWatch();
@@ -58,7 +67,7 @@ export async function syncWatch(cfg: ReminderConfig | null, fromMs: number = Dat
       sound: prefs.watch_sound ? 1 : 0,
       haptic: HAPTIC[prefs.watch_haptic] ?? 1,
       buzzes: prefs.watch_buzzes,
-      ...(theme ? { themeLeft: theme.left, themeBoth: theme.both, themeRight: theme.right } : null),
+      ...theme,
     });
   } catch {
     // The watch link is best-effort; phone reminders do not depend on it.

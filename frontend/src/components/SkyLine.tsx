@@ -3,11 +3,12 @@
 // tonight's phase. The sun half and the moon half each have a switch in
 // Settings. Everything is worked out on the device.
 import { Feather } from "@expo/vector-icons";
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { useDevicePrefs } from "@/src/lib/devicePrefs";
+import { todayStr } from "@/src/lib/api";
 import { clockLabel, localMoon, localSun } from "@/src/lib/place";
 import { moonLitPath, moonPhaseFraction } from "@/src/lib/sky";
 import { fonts } from "@/src/theme/theme";
@@ -35,11 +36,22 @@ export function MoonGlyph({ size = 18, phase }: { size?: number; phase: number }
 
 const time = (m: number | null) => (m === null ? "–" : clockLabel(m));
 
+function useToday(): string {
+  const [day, setDay] = useState(todayStr);
+  useEffect(() => {
+    const id = setInterval(() => setDay(todayStr()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  return day;
+}
+
 export function SkyBadge({ color, shadow }: { color: string; shadow?: boolean }) {
   const prefs = useDevicePrefs();
-  const phase = useMemo(() => moonPhaseFraction(), []);
-  const sun = useMemo(() => localSun(), []);
-  const moon = useMemo(() => localMoon(), []);
+  // Worked out again when the date changes: the app can stay open past midnight,
+  // and it used to go on showing yesterday's moonrise and moonset.
+  const day = useToday();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { phase, sun, moon } = useMemo(() => ({ phase: moonPhaseFraction(), sun: localSun(), moon: localMoon() }), [day]);
   const showSun = prefs.home_sun && !!sun.city;
   if (!prefs.home_moon && !showSun) return null;
   const text = {

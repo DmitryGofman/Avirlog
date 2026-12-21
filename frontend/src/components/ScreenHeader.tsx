@@ -67,7 +67,7 @@ export function ScreenHeader({
         {(["stateLeft", "stateBoth", "stateRight"] as const).map((k) => (
           <View
             key={k}
-            style={{ backgroundColor: colors[k], width: 13, height: 13, borderRadius: 7, marginRight: -10 }}
+            style={{ backgroundColor: colors[k], width: 6, height: 15, borderRadius: 2, marginRight: -5 }}
           />
         ))}
         <Text

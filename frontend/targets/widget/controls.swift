@@ -18,7 +18,7 @@ struct LogLeftControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "com.avirlog.app.control.left") {
       ControlWidgetButton(action: LogBreathLiveIntent(state: "left")) {
-        Label("Left", systemImage: "l.circle.fill")
+        Label("Left", systemImage: "moon.fill")
       }
     }
     .displayName("Log Left")
@@ -31,7 +31,7 @@ struct LogBothControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "com.avirlog.app.control.both") {
       ControlWidgetButton(action: LogBreathLiveIntent(state: "both")) {
-        Label("Both", systemImage: "b.circle.fill")
+        Label("Both", systemImage: "circle.lefthalf.filled")
       }
     }
     .displayName("Log Both")
@@ -44,7 +44,7 @@ struct LogRightControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "com.avirlog.app.control.right") {
       ControlWidgetButton(action: LogBreathLiveIntent(state: "right")) {
-        Label("Right", systemImage: "r.circle.fill")
+        Label("Right", systemImage: "sun.max.fill")
       }
     }
     .displayName("Log Right")

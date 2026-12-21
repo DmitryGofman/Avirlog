@@ -4,6 +4,7 @@
 // rollPref.ts is) so they need no backend field.
 import { useSyncExternalStore } from "react";
 
+import type { ClothKind } from "@/src/lib/skins";
 import { storage } from "@/src/utils/storage";
 
 export type WatchHaptic = "soft" | "medium" | "strong";
@@ -27,6 +28,10 @@ export interface DevicePrefs {
   // Log screen: a small moon with its phase name, and sunrise / sunset times.
   home_moon: boolean;
   home_sun: boolean;
+  // Flags skin: what the flags are made of.
+  flag_cloth: ClothKind;
+  // Split skin: Left above Right instead of beside it.
+  split_stacked: boolean;
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -40,6 +45,8 @@ export const DEFAULT_PREFS: DevicePrefs = {
   lunar_panel: false,
   home_moon: true,
   home_sun: true,
+  flag_cloth: "stitched",
+  split_stacked: false,
 };
 
 const KEY = "avirlog_device_prefs";

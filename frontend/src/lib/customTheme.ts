@@ -11,18 +11,27 @@ export interface CustomTheme {
   flagLeft: string;
   flagBoth: string;
   flagRight: string;
+  splitLeft: string;
+  splitBoth: string;
+  splitRight: string;
+  // The hue the valley sky leans toward; NATURAL_SKY (skins.ts) leaves it alone.
+  sky: string;
 }
 
-// Start from the Prism paper; flags start as their current art colours.
+// The original theme's colours (the same as customFrom("Prism") in skins.ts).
 export const DEFAULT_CUSTOM: CustomTheme = {
   background: "#20232B",
   text: "#EEF0F3",
   left: "#BFD6E6",
   both: "#B89C8C",
   right: "#B5652F",
-  flagLeft: "#3A3E6E",
-  flagBoth: "#524E5E",
-  flagRight: "#7E4234",
+  flagLeft: "#434891",
+  flagBoth: "#5A5667",
+  flagRight: "#914B3C",
+  splitLeft: "#23507C",
+  splitBoth: "#C9C4D4",
+  splitRight: "#B04F28",
+  sky: "#5B7187",
 };
 
 export const CUSTOM_KEYS = Object.keys(DEFAULT_CUSTOM) as (keyof CustomTheme)[];

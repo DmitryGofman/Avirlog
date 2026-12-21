@@ -33,7 +33,7 @@ jobs:
           xcodebuild -version
           xcrun -sdk iphonesimulator swiftc -parse-as-library -D WIDGET_SNAPSHOT \
             -target arm64-apple-ios18.0-simulator \
-            targets/widget/_shared/*.swift targets/widget/index.swift targets/widget/controls.swift \
+            targets/_shared/*.swift targets/widget/_shared/*.swift targets/widget/*.swift \
             tools/widget-snapshots/Snapshots.swift \
             -o "$RUNNER_TEMP/snapshots"
 
