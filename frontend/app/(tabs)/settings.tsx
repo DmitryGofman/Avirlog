@@ -345,7 +345,7 @@ export default function SettingsScreen() {
     persist({ ...settings, mood_journaling: enabled });
   };
 
-  // Off / blend control / breath pad. Selecting Off keeps the last style, so
+  // Off / linked / each side. Selecting Off keeps the last style, so
   // turning advanced back on restores the control you had.
   const setAdvancedMode = (mode: "off" | "blend" | "pad") => {
     if (!settings) return;
@@ -786,8 +786,8 @@ export default function SettingsScreen() {
               {(
                 [
                   { value: "off", label: "Off" },
-                  { value: "blend", label: "Blend control" },
-                  { value: "pad", label: "Breath pad" },
+                  { value: "blend", label: "Linked" },
+                  { value: "pad", label: "Each side" },
                 ] as const
               ).map((m) => {
                 const current = !settings.advanced_logging
@@ -822,10 +822,10 @@ export default function SettingsScreen() {
           )}
           <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
             {!settings || !settings.advanced_logging
-              ? "Off keeps the one-tap Left / Right / Both. The two advanced forms record how open each nostril is instead of just which side leads."
+              ? "Off keeps the one-tap Left / Right / Both. Linked records the balance between the sides. Each side records how open each one is."
               : settings.advanced_style === "pad"
-                ? "The breath pad: one thumb on a two-axis field. Left–right sets the balance between nostrils, up–down how open your nose is overall — so a congested morning can be logged as, say, 30% left / 40% right. Reminders and widgets use preset percentages."
-                : "The blend control records the balance between the nostrils (e.g. 70% right / 30% left). On Flags you pull one flag down and the other goes up; on Split you drag the line between the sides. Reminders and widgets use preset percentages."}
+                ? "The sides come apart, so a blocked nose can be logged as 20% left, 30% right. On Flags you pull each flag by itself. On Split you also drag the disc the other way, for how open your nose is overall. Reminders and widgets use preset percentages."
+                : "The two sides always add up to 100%, for example 70% right, 30% left. On Flags you pull one flag down and the other goes up; on Split you drag the line between the sides. Reminders and widgets use preset percentages."}
           </Text>
         </Section>
 

@@ -5,6 +5,7 @@ import React from "react";
 import { BannerBlend } from "@/src/components/BannerBlend";
 import { BannerButtons } from "@/src/components/BannerButtons";
 import { FlagRig, flagRigAvailable } from "@/src/components/FlagRig";
+import type { SidesLog } from "@/src/lib/blend";
 import type { NostrilState } from "@/src/theme/theme";
 
 export function Flags(props: {
@@ -12,6 +13,9 @@ export function Flags(props: {
   disabled?: boolean;
   onLog: (state: NostrilState) => void;
   onLogBlend: (rightPct: number) => void;
+  /** Each flag by itself. The web fallback has no such thing: there they stay linked. */
+  free?: boolean;
+  onLogSides: (log: SidesLog) => void;
 }) {
   if (flagRigAvailable()) return <FlagRig {...props} />;
   return props.pull ? (

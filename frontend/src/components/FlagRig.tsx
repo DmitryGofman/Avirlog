@@ -2,7 +2,8 @@
 // wind, drawn in one Skia canvas (see clothShader.ts).
 //
 // Tap: press a flag to log that side. Pull: draw one flag down and the other
-// rolls up, always adding to 100%; then press Log.
+// rolls up, always adding to 100%; then press Log. `free` parts them: each flag
+// is pulled by itself, so a blocked nose can read 20% and 30%.
 //
 // Everything that moves is in the one canvas, roll included, and driven by
 // shared values, so nothing can lag behind the cloth.
@@ -41,7 +42,7 @@ import Animated, {
 import { useSkyTint } from "@/src/components/LivingSky";
 import { useTheme } from "@/src/context/ThemeContext";
 import { useBlendDrag } from "@/src/hooks/use-blend-drag";
-import { blendToState } from "@/src/lib/blend";
+import { blendToState, sidesLog, type SidesLog } from "@/src/lib/blend";
 import { CLOTH_MOTION, CLOTH_SKSL, FLAG_BOX, ROW, SWING } from "@/src/lib/clothShader";
 import { mix, parseHex } from "@/src/lib/customTheme";
 import { flagArt } from "@/src/lib/flagArt";
@@ -198,9 +199,12 @@ interface RigProps {
   disabled?: boolean;
   onLog: (state: NostrilState) => void;
   onLogBlend: (rightPct: number) => void;
+  /** Pull each flag by itself. */
+  free?: boolean;
+  onLogSides: (log: SidesLog) => void;
 }
 
-export function FlagRig({ pull, disabled, onLog, onLogBlend }: RigProps) {
+export function FlagRig({ pull, disabled, onLog, onLogBlend, free = false, onLogSides }: RigProps) {
   const { look, cloth } = useTheme();
   const tint = useSkyTint();
   const reduced = useReducedMotion();
@@ -208,7 +212,11 @@ export function FlagRig({ pull, disabled, onLog, onLogBlend }: RigProps) {
   const semibold = useTypeface(require("../../assets/fonts/Geist-SemiBold.ttf"));
   const medium = useTypeface(require("../../assets/fonts/Geist-Medium.ttf"));
   const [area, setArea] = useState({ w: 0, h: 0 });
+  // Linked, the two always add up to 100; free, each keeps its own.
   const [right, setRight] = useState(50);
+  const [sides, setSides] = useState({ left: 50, right: 50 });
+  const leftPct = free ? sides.left : 100 - right;
+  const rightPct = free ? sides.right : right;
 
   // Fit the row to the space: as wide as the screen, unless that is too tall.
   const scale = area.w && area.h ? Math.min(area.w / ROW, (area.h - 4) / (TOP + FLAG_BOX.left.h + 12), 1.35) : 0;
@@ -244,11 +252,11 @@ export function FlagRig({ pull, disabled, onLog, onLogBlend }: RigProps) {
     const to = (v: SharedValue<number>, x: number) => {
       v.value = reduced ? x : withSpring(x, spring);
     };
-    to(left.open, pull ? (100 - right) / 100 : 1);
-    to(rightV.open, pull ? right / 100 : 1);
+    to(left.open, pull ? leftPct / 100 : 1);
+    to(rightV.open, pull ? rightPct / 100 : 1);
     to(both.open, pull ? 0 : 1);
     both.fade.value = withTiming(pull ? 0 : 1, { duration: reduced ? 0 : 260 });
-  }, [pull, right, reduced, left, both, rightV]);
+  }, [pull, leftPct, rightPct, reduced, left, both, rightV]);
 
   const press = (side: NostrilState, x: number, y: number) => {
     const f = flags[side];
@@ -262,11 +270,13 @@ export function FlagRig({ pull, disabled, onLog, onLogBlend }: RigProps) {
     onLog(side);
   };
 
-  const leftDrag = useBlendDrag({ axis: "vertical", setValue: setRight, disabled, map: (f) => (1 - f) * 100 });
-  const rightDrag = useBlendDrag({ axis: "vertical", setValue: setRight, disabled, map: (f) => f * 100 });
+  const leftDrag = useBlendDrag({ axis: "vertical", setValue: (v) => (free ? setSides((s) => ({ ...s, left: v })) : setRight(100 - v)), disabled, map: (f) => f * 100 });
+  const rightDrag = useBlendDrag({ axis: "vertical", setValue: (v) => (free ? setSides((s) => ({ ...s, right: v })) : setRight(v)), disabled, map: (f) => f * 100 });
 
   const state = blendToState(right);
-  const label = state === "both" ? `Log Both, ${100 - right} / ${right}` : `Log ${STATE_META[state].label} ${Math.max(right, 100 - right)}%`;
+  const label = free
+    ? `Log Left ${leftPct}%, Right ${rightPct}%`
+    : state === "both" ? `Log Both, ${100 - right} / ${right}` : `Log ${STATE_META[state].label} ${Math.max(right, 100 - right)}%`;
   const backOf = (s: NostrilState) => rgb01(mix(look.flags[s].top, look.flags[s].hem, 0.35));
 
   return (
@@ -309,7 +319,7 @@ export function FlagRig({ pull, disabled, onLog, onLogBlend }: RigProps) {
         {scale > 0 &&
           pull &&
           (["left", "right"] as const).map((s) => {
-            const share = s === "left" ? 100 - right : right;
+            const share = s === "left" ? leftPct : rightPct;
             const drag = s === "left" ? leftDrag : rightDrag;
             const w = FLAG_BOX[s].w * scale;
             return (
@@ -325,8 +335,9 @@ export function FlagRig({ pull, disabled, onLog, onLogBlend }: RigProps) {
                   accessibilityValue={{ min: 0, max: 100, now: share }}
                   accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
                   onAccessibilityAction={(e) => {
-                    const up = (e.nativeEvent.actionName === "increment") === (s === "right");
-                    setRight((r) => Math.max(0, Math.min(100, r + (up ? 10 : -10))));
+                    const next = Math.max(0, Math.min(100, share + (e.nativeEvent.actionName === "increment" ? 10 : -10)));
+                    if (free) setSides((v) => ({ ...v, [s]: next }));
+                    else setRight(s === "right" ? next : 100 - next);
                   }}
                   style={{ position: "absolute", left: xs[s] * scale - 8, top: TOP, width: w + 16, height: FLAG_BOX[s].h * scale }}
                 />
@@ -341,7 +352,7 @@ export function FlagRig({ pull, disabled, onLog, onLogBlend }: RigProps) {
           accessibilityRole="button"
           accessibilityLabel={label}
           disabled={disabled}
-          onPress={() => onLogBlend(right)}
+          onPress={() => (free ? onLogSides(sidesLog(leftPct, rightPct)) : onLogBlend(right))}
           style={({ pressed }) => [styles.log, { opacity: disabled ? 0.6 : pressed ? 0.85 : 1 }]}
         >
           <Text style={styles.logText}>{label}</Text>

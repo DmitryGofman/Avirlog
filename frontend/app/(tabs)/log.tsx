@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated as RNAnimated, Pressable, StyleSheet, StyleProp, Text, TextStyle, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { BreathPad, BreathPadLog } from "@/src/components/BreathPad";
 import { LivingSky, useSkyPalette } from "@/src/components/LivingSky";
 import { IceFireEffect, IceFireEffectHandle } from "@/src/components/IceFireEffect";
 import { SkyBadge } from "@/src/components/SkyLine";
@@ -17,7 +16,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api, todayStr } from "@/src/lib/api";
-import { blendToState } from "@/src/lib/blend";
+import { blendToState, type SidesLog } from "@/src/lib/blend";
 import { afterLog, ReminderConfig } from "@/src/lib/notifications";
 import { setWidgetAdvanced } from "@/src/lib/widgetBridge";
 import { lighten } from "@/src/lib/customTheme";
@@ -109,7 +108,7 @@ export default function QuickLogScreen() {
           setAdvancedStyle(s.advanced_style ?? "blend");
           // Keep the widget + Live Activity in sync with Advanced logging.
           // Both advanced forms map to the widget's preset-blend buttons — a
-          // two-axis pad has no home-screen equivalent.
+          // each-side form has no home-screen equivalent.
           setWidgetAdvanced(s.advanced_logging ?? false);
         })
         .catch(() => {});
@@ -119,7 +118,7 @@ export default function QuickLogScreen() {
   const logState = async (
     state: NostrilState,
     blend?: number,
-    // Breath-pad logs carry how open each nostril is, on top of the balance.
+    // Logs of each side by itself carry how open each nostril is, on top of the balance.
     sides?: { left_open: number; right_open: number },
   ) => {
     // The effect answers the tap at once, and switches at once on the next
@@ -198,7 +197,7 @@ export default function QuickLogScreen() {
     }
   };
 
-  // Tap or Pull (or the breath pad, for whoever chose it): the same choice as
+  // Tap or Pull: the same choice as
   // Settings → Advanced logging, one press away.
   const chooseMode = (next: boolean) => {
     if (next === advanced) return;
@@ -226,9 +225,10 @@ export default function QuickLogScreen() {
     }
   };
 
-  const logPad = (p: BreathPadLog) =>
+  const logSides = (p: SidesLog) =>
     logState(blendToState(p.blend), p.blend, { left_open: p.left_open, right_open: p.right_open });
-  const pad = advanced && advancedStyle === "pad";
+  // Each side by itself, rather than a balance that adds up to 100.
+  const free = advanced && advancedStyle === "pad";
   const dateLine = `${date.toLocaleDateString(undefined, { weekday: "long" })}, ${date.toLocaleDateString(
     undefined,
     { day: "numeric", month: "long" },
@@ -253,15 +253,14 @@ export default function QuickLogScreen() {
 
   const split = skin === "split";
   // Text over the picture: the sky's own on Flags, whatever reads on the left
-  // field on Split, the theme's on the plain page the breath pad uses there.
-  const plain = split && pad;
-  const ink = !split ? sky.text : plain ? colors.onSurface : inkOn(look.split.left);
-  const shaded = !plain && !(split && ink === INK_DARK);
+  // field on Split.
+  const ink = !split ? sky.text : inkOn(look.split.left);
+  const shaded = !(split && ink === INK_DARK);
   const over = [{ color: ink }, shaded && shadow];
   // On all but the shortest phones, Flags leaves a strip of open sky between
   // the heading and the rod: that is where the moon crosses.
   const tall = !split && height >= 740;
-  const title = pad ? "How open is each?" : !advanced ? "Which side is open?" : dragging ? "Let go to log" : split ? "Drag to balance" : "Pull a flag down";
+  const title = !advanced ? "Which side is open?" : dragging ? "Let go to log" : free ? "How open is each?" : split ? "Drag to balance" : "Pull a flag down";
   const last = logs.length ? logs[logs.length - 1] : null;
 
   const header = (
@@ -270,10 +269,10 @@ export default function QuickLogScreen() {
         <Text style={[scene.date, over]} numberOfLines={1} adjustsFontSizeToFit>
           {dateLine}
         </Text>
-        <View accessibilityRole="tablist" style={[scene.mode, plain && { backgroundColor: colors.surfaceTertiary }]}>
+        <View accessibilityRole="tablist" style={scene.mode}>
           {([false, true] as const).map((value) => {
             const on = advanced === value;
-            const name = !value ? "Tap" : advancedStyle === "pad" ? "Pad" : "Pull";
+            const name = value ? "Pull" : "Tap";
             return (
               <Pressable
                 key={name}
@@ -285,7 +284,7 @@ export default function QuickLogScreen() {
                 onPress={() => chooseMode(value)}
                 style={[scene.modeItem, on && scene.modeOn]}
               >
-                <Text style={[scene.modeText, { color: on ? INK_DARK : plain ? colors.onSurface : "#FFFFFF" }]}>{name}</Text>
+                <Text style={[scene.modeText, { color: on ? INK_DARK : "#FFFFFF" }]}>{name}</Text>
               </Pressable>
             );
           })}
@@ -296,9 +295,9 @@ export default function QuickLogScreen() {
           accessibilityLabel="Breath guide"
           hitSlop={6}
           onPress={() => router.push("/learn")}
-          style={[scene.round, plain && { backgroundColor: colors.surfaceTertiary }]}
+          style={scene.round}
         >
-          <Feather name="book-open" size={17} color={plain ? colors.onSurface : "#FFFFFF"} />
+          <Feather name="book-open" size={17} color="#FFFFFF" />
         </Pressable>
       </View>
       <View style={scene.titleLine}>
@@ -370,21 +369,17 @@ export default function QuickLogScreen() {
     return (
       <View testID="quick-log-screen" style={{ flex: 1, backgroundColor: colors.surface }}>
         <View style={{ flex: 1 }}>
-          {pad ? (
-            <View style={{ flex: 1, paddingTop: insets.top + 12 + head, paddingHorizontal: 24 }}>
-              <BreathPad disabled={!!creating} onLog={logPad} />
-            </View>
-          ) : (
-            <SplitLog
-              pull={advanced}
-              stacked={prefs.split_stacked}
-              open={last?.nostril_state ?? null}
-              headroom={insets.top + 12 + head}
-              onLog={logState}
-              onLogBlend={(r) => logState(blendToState(r), r)}
-              onDragging={setDragging}
-            />
-          )}
+          <SplitLog
+            pull={advanced}
+            free={free}
+            stacked={prefs.split_stacked}
+            open={last?.nostril_state ?? null}
+            headroom={insets.top + 12 + head}
+            onLog={logState}
+            onLogBlend={(r) => logState(blendToState(r), r)}
+            onLogSides={logSides}
+            onDragging={setDragging}
+          />
           <View pointerEvents="box-none" style={[scene.overlay, { paddingTop: insets.top + 12 }]}>
             {header}
           </View>
@@ -406,11 +401,14 @@ export default function QuickLogScreen() {
       <LivingSky moonY={tall ? insets.top + 12 + head + 41 : undefined} moon={tall} />
       {header}
       <View style={[scene.buttons, { marginTop: tall ? 78 : 16 }]}>
-        {pad ? (
-          <BreathPad disabled={!!creating} onScene onLog={logPad} />
-        ) : (
-          <Flags pull={advanced} disabled={advanced && !!creating} onLog={logState} onLogBlend={(r) => logState(blendToState(r), r)} />
-        )}
+        <Flags
+          pull={advanced}
+          free={free}
+          disabled={advanced && !!creating}
+          onLog={logState}
+          onLogBlend={(r) => logState(blendToState(r), r)}
+          onLogSides={logSides}
+        />
       </View>
       {status(sky.text, true)}
       {today(sky.text, true, "rgba(255,255,255,0.18)")}

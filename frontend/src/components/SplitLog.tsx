@@ -5,6 +5,9 @@
 // Pull: drag the disc; letting go logs that balance, 0 to 100. A row of
 // ready-made splits sits below for an exact value in one tap.
 //
+// `free` adds a second direction: the same drag, up and down (sideways when
+// stacked), sets how open the nose is overall, and the colour fills to there.
+//
 // Left and Right can also sit one above the other (`stacked`).
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -12,6 +15,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { useTheme } from "@/src/context/ThemeContext";
+import { sidesFrom, type SidesLog } from "@/src/lib/blend";
 import { darken, lighten, mix } from "@/src/lib/customTheme";
 import { hapticTick } from "@/src/lib/haptics";
 import { INK_DARK, INK_LIGHT, inkOn } from "@/src/lib/skins";
@@ -53,9 +57,11 @@ interface Props {
   onLog: (state: NostrilState) => void;
   onLogBlend: (rightPct: number) => void;
   onDragging?: (dragging: boolean) => void;
+  free?: boolean;
+  onLogSides: (log: SidesLog) => void;
 }
 
-export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onDragging }: Props) {
+export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onDragging, free = false, onLogSides }: Props) {
   const { look } = useTheme();
   const reduced = useReducedMotion();
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -64,6 +70,8 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
   const flow = useRef(new Animated.Value(0)).current;
   const [pct, setPct] = useState(restingShare(open));
   const [dragging, setDragging] = useState(false);
+  const [level, setLevel] = useState(50); // how open the more open side is
+  const levelAt = useRef(new Animated.Value(50)).current;
 
   const glide = (to: number, bounce = 7) =>
     reduced
@@ -109,21 +117,29 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
       Animated.spring(share, { toValue: rest, useNativeDriver: NATIVE, speed: 7, bounciness: 7 }),
     ]).start();
   };
-  const logBlend = (left: number) => {
+  const logBlend = (left: number, open: number = level) => {
     held.current = true;
     setPct(left);
     glide(left, 4);
-    onLogBlend(100 - left);
+    if (free) onLogSides(sidesFrom(100 - left, open));
+    else onLogBlend(100 - left);
     // If the state did not change there is no effect run to clear this.
     setTimeout(() => (held.current = false), 1500);
   };
 
   // Always the latest values inside the one PanResponder.
-  const now = useRef({ size, stacked, pull, pct, logBlend, onDragging });
-  now.current = { size, stacked, pull, pct, logBlend, onDragging };
+  // Pull keeps a row of ready-made splits at the foot of the field.
+  // The disc's run across the edge, for `level`: from its 0 to its 100.
+  const foot = pull ? 76 : 12;
+  const run = stacked
+    ? { from: DISC / 2 + 16, to: Math.max(DISC, box.w - DISC / 2 - 16) }
+    : { from: Math.max(headroom + DISC, box.h - foot - DISC / 2 - 10), to: headroom + DISC / 2 };
+  const latest = { size, stacked, pull, pct, logBlend, onDragging, free, level, run };
+  const now = useRef(latest);
+  now.current = latest;
   // A browser also sends the disc a press when a drag ends on it.
   const droppedAt = useRef(0);
-  const grab = useRef({ from: 50, moved: false, at: 50 });
+  const grab = useRef({ from: 50, moved: false, at: 50, level: 50, fromLevel: 50 });
   const pan = useMemo(() => {
     const drop = (log: boolean) => {
       const g = grab.current;
@@ -131,18 +147,20 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
       now.current.onDragging?.(false);
       if (!g.moved) return;
       droppedAt.current = Date.now();
-      if (log) now.current.logBlend(g.at);
+      if (log) now.current.logBlend(g.at, g.level);
       else {
         setPct(g.from);
         share.setValue(g.from);
+        setLevel(g.fromLevel);
+        levelAt.setValue(g.fromLevel);
       }
     };
     return PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, s) => now.current.pull && Math.abs(now.current.stacked ? s.dy : s.dx) > 5,
+      onMoveShouldSetPanResponder: (_e, s) => now.current.pull && (now.current.free ? Math.hypot(s.dx, s.dy) : Math.abs(now.current.stacked ? s.dy : s.dx)) > 5,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         share.stopAnimation();
-        grab.current = { from: now.current.pct, moved: false, at: now.current.pct };
+        grab.current = { from: now.current.pct, moved: false, at: now.current.pct, level: now.current.level, fromLevel: now.current.level };
         setDragging(true);
         now.current.onDragging?.(true);
       },
@@ -159,11 +177,21 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
           setPct(at);
           hapticTick();
         }
+        if (!n.free) return;
+        const raw = g.fromLevel + ((n.stacked ? s.dx : s.dy) / (n.run.to - n.run.from)) * 100;
+        const next = Math.max(0, Math.min(100, raw));
+        levelAt.setValue(next);
+        const step = Math.round(next / 5) * 5;
+        if (step !== g.level) {
+          g.level = step;
+          setLevel(step);
+          hapticTick();
+        }
       },
       onPanResponderRelease: () => drop(true),
       onPanResponderTerminate: () => drop(false),
     });
-  }, [share]);
+  }, [share, levelAt]);
 
   const { left: blue, right: rust } = look.split;
   const [inkL, inkR] = [inkOn(blue), inkOn(rust)];
@@ -174,8 +202,6 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
 
   const stops = edgeStops(size);
   const edge = share.interpolate({ inputRange: stops.at, outputRange: stops.to, extrapolate: "clamp" });
-  // Pull keeps a row of ready-made splits at the foot of the field.
-  const foot = pull ? 76 : 12;
   const period = 420;
   const across = stacked ? box.h : box.w;
   const along = stacked ? box.w : box.h;
@@ -226,11 +252,17 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
   const hi = size - (stacked ? foot : 0) - DISC / 2 - 6;
   const discPos = size > 0 ? discAt.interpolate({ inputRange: [lo, Math.max(lo + 1, hi)], outputRange: [lo, Math.max(lo + 1, hi)], extrapolate: "clamp" }) : discAt;
 
+  const each = sidesFrom(100 - pct, level);
+  const crossAt = levelAt.interpolate({ inputRange: [0, 100], outputRange: [run.from, run.to], extrapolate: "clamp" });
+  const parted = pull && free;
+  // What is not filled goes quieter: toward white where the names are dark.
+  const veil = inkL === INK_DARK && inkR === INK_DARK ? "rgba(255,255,255,0.42)" : inkL === inkR ? "rgba(8,12,20,0.42)" : "rgba(8,12,20,0.2)";
+
   const label = (side: "left" | "right") => {
     const isLeft = side === "left";
     const { move, fade } = room(isLeft);
     const ink = isLeft ? inkL : inkR;
-    const value = isLeft ? pct : 100 - pct;
+    const value = free ? (isLeft ? each.left_open : each.right_open) : isLeft ? pct : 100 - pct;
     return (
       <Animated.View
         pointerEvents="none"
@@ -312,6 +344,17 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
             </Svg>
           </Animated.View>
 
+          {parted && (
+            <Animated.View
+              pointerEvents="none"
+              style={
+                stacked
+                  ? { position: "absolute", top: 0, bottom: 0, left: 0, width: box.w, backgroundColor: veil, transform: [{ translateX: crossAt }] }
+                  : { position: "absolute", left: 0, right: 0, top: -box.h, height: box.h, backgroundColor: veil, transform: [{ translateY: crossAt }] }
+              }
+            />
+          )}
+
           {label("left")}
           {label("right")}
 
@@ -334,7 +377,13 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
             {...pan.panHandlers}
             style={[
               styles.disc,
-              stacked
+              parted
+                ? {
+                    left: -DISC / 2,
+                    top: -DISC / 2,
+                    transform: [{ translateX: stacked ? crossAt : discPos }, { translateY: stacked ? discPos : crossAt }, { scale: dragging ? 1.1 : 1 }],
+                  }
+                : stacked
                 ? { right: 22, top: -DISC / 2, transform: [{ translateY: discPos }, { scale: dragging ? 1.1 : 1 }] }
                 : { left: -DISC / 2, top: headroom + (box.h - headroom - foot) * 0.6 - DISC / 2, transform: [{ translateX: discPos }, { scale: dragging ? 1.1 : 1 }] },
             ]}
@@ -350,8 +399,12 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
               }}
               style={({ pressed }) => [styles.discFace, { opacity: pressed ? 0.8 : 1 }]}
             >
-              <Text style={styles.discText}>{dragging ? `${pct} / ${100 - pct}` : "Both"}</Text>
-              {pull ? (
+              <Text style={styles.discText}>{dragging ? (free ? `${each.left_open} / ${each.right_open}` : `${pct} / ${100 - pct}`) : "Both"}</Text>
+              {parted ? (
+                <Svg width={34} height={34} viewBox="0 0 34 34" style={{ marginTop: 2 }}>
+                  <Path d="M7 13l-4 4 4 4M27 13l4 4-4 4M13 7l4-4 4 4M13 27l4 4 4-4M4 17h26M17 4v26" stroke="#5B6776" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                </Svg>
+              ) : pull ? (
                 <Svg width={44} height={14} viewBox="0 0 44 14" style={{ marginTop: stacked ? 14 : 4, transform: [{ rotate: stacked ? "90deg" : "0deg" }] }}>
                   <Path d="M8 2L3 7l5 5M36 2l5 5-5 5M4 7h36" stroke="#5B6776" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 </Svg>

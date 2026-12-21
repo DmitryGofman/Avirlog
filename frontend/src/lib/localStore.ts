@@ -29,7 +29,7 @@ export interface LocalSettings {
   // slider that records how open each nostril is.
   advanced_logging: boolean;
   // Which advanced control the Log screen shows: the one-axis blend control
-  // ("blend") or the two-axis breath pad ("pad"). Kept while advanced_logging
+  // ("blend") or each side by itself ("pad"). Kept while advanced_logging
   // is off so toggling advanced off and on restores the last choice.
   advanced_style: "blend" | "pad";
   // Which alert a due reminder uses: the classic notification, the Live

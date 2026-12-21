@@ -1,3 +1,4 @@
+import { sidesFrom, sidesLog } from "../src/lib/blend.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -58,4 +59,11 @@ test("how long the open side has been open", () => {
   ];
   assert.equal(sinceText(logs, 185 * 60000), "Right for 2 h 5 min");
   assert.equal(sinceText(logs.slice(0, 2), 60.5 * 60000), "Right, just now");
+});
+
+test("each side by itself: the balance and both openings", () => {
+  assert.deepEqual(sidesLog(20, 50), { blend: 70, left_open: 20, right_open: 50 });
+  assert.deepEqual(sidesLog(0, 0), { blend: 50, left_open: 0, right_open: 0 });
+  assert.deepEqual(sidesFrom(50, 40), { blend: 50, left_open: 40, right_open: 40 });
+  assert.deepEqual(sidesFrom(100, 80), { blend: 100, left_open: 0, right_open: 80 });
 });
