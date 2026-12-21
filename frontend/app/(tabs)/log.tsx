@@ -59,7 +59,7 @@ export default function QuickLogScreen() {
   const [date, setDate] = useState(new Date());
   const [head, setHead] = useState(120);
   const [dragging, setDragging] = useState(false);
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const barSpace = useTabBarSpace();
@@ -303,7 +303,7 @@ export default function QuickLogScreen() {
         </Pressable>
       </View>
       <View style={scene.titleLine}>
-        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[scene.title, over]}>
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[scene.title, width < 385 && { fontSize: width < 350 ? 16 : 20 }, over]}>
           {title}
         </Text>
         <SkyBadge color={ink} shadow={shaded} />

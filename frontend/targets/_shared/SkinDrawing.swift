@@ -94,14 +94,29 @@ func skinSideName(_ state: String) -> String {
 
 // MARK: - Emblems
 
+/// A disc with a smaller one taken out of it. Drawn as two arcs, because
+/// `Path.subtracting` needs iOS 17 and this file is in the app target too.
 struct SkinMoon: Shape {
   func path(in rect: CGRect) -> Path {
     let r = min(rect.width, rect.height) / 2
     let c = CGPoint(x: rect.midX, y: rect.midY)
-    let whole = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
     let bite = r * 0.82
-    let cut = Path(ellipseIn: CGRect(x: c.x + r * 0.42 - bite, y: c.y - r * 0.16 - bite, width: 2 * bite, height: 2 * bite))
-    return whole.subtracting(cut)
+    let dx = r * 0.42
+    let dy = r * -0.16
+    let away = Double((dx * dx + dy * dy).squareRoot())
+    guard away > 0 else { return Path() }
+    let (R, B) = (Double(r), Double(bite))
+    let toward = atan2(Double(dy), Double(dx))
+    // Half the angle between the two horns, seen from each centre.
+    let outer = acos((R * R + away * away - B * B) / (2 * R * away))
+    let inner = acos((B * B + away * away - R * R) / (2 * B * away))
+    var p = Path()
+    p.addRelativeArc(center: c, radius: r, startAngle: .radians(toward + outer), delta: .radians(2 * .pi - 2 * outer))
+    p.addRelativeArc(
+      center: CGPoint(x: c.x + dx, y: c.y + dy), radius: bite,
+      startAngle: .radians(toward + .pi + inner), delta: .radians(-2 * inner))
+    p.closeSubpath()
+    return p
   }
 }
 

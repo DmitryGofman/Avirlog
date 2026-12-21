@@ -199,7 +199,7 @@ export default function HistoryScreen() {
       <ScreenHeader
         index="04"
         title={selectedDate ? formatDate(selectedDate) : "History"}
-        subtitle={selectedDate ? undefined : "Journal archive"}
+        subtitle={selectedDate ? undefined : undefined}
         topInset={insets.top}
         above={
           selectedDate ? (
