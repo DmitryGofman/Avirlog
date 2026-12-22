@@ -6,6 +6,7 @@
 // run inside the app), so the words are copied from what ships:
 //   · notification         → reminderContent() in src/lib/notifications.ts
 //   · "Notice your breath" → BreathActivityView in targets/widget/index.swift
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -126,7 +127,37 @@ export function HomeScreenPreview({ width }: { width: number }) {
   );
 }
 
+/** Control Center with AvirLog's four buttons (targets/widget/controls.swift). */
+export function ControlCenterPreview({ width }: { width: number }) {
+  const buttons: { name: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
+    { name: "Left", icon: "moon" },
+    { name: "Both", icon: "contrast" },
+    { name: "Right", icon: "sunny" },
+    { name: "Breath check", icon: "leaf" },
+  ];
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel="Control Center with four AvirLog buttons: Left, Both, Right and Breath check">
+      <Phone width={width}>
+        <View style={styles.controls}>
+          {buttons.map((b) => (
+            <View key={b.name} style={styles.control}>
+              <View style={styles.controlDisc}>
+                <Ionicons name={b.icon} size={24} color="#FFFFFF" />
+              </View>
+              <Text style={styles.controlName}>{b.name}</Text>
+            </View>
+          ))}
+        </View>
+      </Phone>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  controls: { flexDirection: "row", paddingVertical: 8 },
+  control: { flex: 1, alignItems: "center", gap: 6 },
+  controlDisc: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.24)" },
+  controlName: { fontFamily: fonts.medium, fontSize: 12, color: "#FFFFFF" },
   rod: { position: "absolute", top: 4, left: 4, right: 4, height: 4, borderRadius: 2, backgroundColor: "#5C3D21" },
   phone: { alignSelf: "center", borderRadius: 30, overflow: "hidden", padding: 12, gap: 10 },
   clock: { fontFamily: fonts.semibold, fontSize: 46, color: "#FFFFFF", textAlign: "center", letterSpacing: -1, marginVertical: 2 },

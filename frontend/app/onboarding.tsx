@@ -1,9 +1,10 @@
-// The welcome pages, nine in three runs:
-//   1–4  what this is, why it exists, what the sides mean, how to check
-//   5–7  set up: how often, what a reminder looks like, the widget
-//   8–9  what you get to see, then the research question
+// The welcome pages, ten in three runs:
+//   1–5  what this is, why it exists, what the sides mean, how to check, every
+//        way to log
+//   6–8  set up: how often, what a reminder looks like, the widget
+//   9–10 what you get to see, then the research question
 //
-// Page 5 and the last one write real settings. "Skip setup" jumps to 8 rather
+// Page 6 and the last one write real settings. "Skip setup" jumps to 9 rather
 // than the end, because the research question must never be skipped past.
 //
 // The claims are hedged to match src/lib/research.ts: the cycle is irregular and
@@ -37,7 +38,7 @@ import {
   PrimaryButton,
   Small,
 } from "@/src/components/onboarding/OnboardingChrome";
-import { HomeScreenPreview, LockScreenPreview } from "@/src/components/onboarding/Previews";
+import { ControlCenterPreview, HomeScreenPreview, LockScreenPreview } from "@/src/components/onboarding/Previews";
 import { ExampleDay } from "@/src/components/theory/Diagrams";
 import { MoonMark, SunMark } from "@/src/components/SplitLog";
 import { SkinArt } from "@/src/components/SkinArt";
@@ -49,12 +50,12 @@ import { markOnboardingSeen } from "@/src/lib/onboarding";
 import { ensurePermission, scheduleNextReminder } from "@/src/lib/notifications";
 import { fonts, radius, spacing } from "@/src/theme/theme";
 
-const PAGES = 9;
+const PAGES = 10;
 // Zero-based. The three pages that get their own footer are named so the
 // footer's branches can't drift out of step with the page order.
-const REMINDER_PAGE = 4;
-const BENEFITS_PAGE = 7;
-const CONSENT_PAGE = 8;
+const REMINDER_PAGE = 5;
+const BENEFITS_PAGE = 8;
+const CONSENT_PAGE = 9;
 
 // Mirrors INTERVALS in app/(tabs)/settings.tsx. An hour is preselected.
 const INTERVALS = [
@@ -210,7 +211,23 @@ export default function Onboarding() {
           />
         </Page>
 
-        {/* 5 — reminders (writes settings) */}
+        {/* 5 — every way to log */}
+        <Page title="Log the way that is easiest for you" width={width} centered>
+          <ControlCenterPreview width={art} />
+          <View style={{ height: 18 }} />
+          <Points
+            items={[
+              { mark: icon("apps-outline"), title: "Widget", text: "On your Home Screen or Lock Screen. One tap, without opening the app." },
+              { mark: icon("options-outline"), title: "Control Center", text: "The small buttons above. Swipe down from the top right, hold an empty spot, tap Add a Control and search for AvirLog. Needs iOS 18." },
+              { mark: icon("notifications-outline"), title: "Reminder", text: "Answer from the card or the notification." },
+              { mark: icon("watch-outline"), title: "Apple Watch", text: "Tap a side on your wrist." },
+              { mark: icon("phone-portrait-outline"), title: "In the app", text: "Tap a side, or pull it to show how open it is." },
+            ]}
+          />
+          <Small>Use one or all of them. Every log ends up in the same place.</Small>
+        </Page>
+
+        {/* 6 — reminders (writes settings) */}
         <Page eyebrow="Set up · 1 of 3" title="How often should we ask?" width={width}>
           <Body>
             A gentle reminder, on a steady rhythm. Skip one and the next still comes. Each log starts
@@ -269,7 +286,7 @@ export default function Onboarding() {
           </View>
         </Page>
 
-        {/* 6 — what a reminder looks like */}
+        {/* 7 — what a reminder looks like */}
         <Page eyebrow="Set up · 2 of 3" title="Answer from the Lock Screen" width={width}>
           <LockScreenPreview width={art} />
           <View style={{ height: 18 }} />
@@ -282,8 +299,8 @@ export default function Onboarding() {
           <Small>Choose one or both in Settings, under Reminders.</Small>
         </Page>
 
-        {/* 7 — the widget */}
-        <Page eyebrow="Set up · 3 of 3" title="Log in one tap" width={width}>
+        {/* 8 — the widget */}
+        <Page eyebrow="Set up · 3 of 3" title="Add the widget" width={width}>
           <HomeScreenPreview width={art} />
           <View style={{ height: 18 }} />
           <Points
@@ -296,7 +313,7 @@ export default function Onboarding() {
           <Small>There is one for the Lock Screen and for Apple Watch too.</Small>
         </Page>
 
-        {/* 8 — what you get to see */}
+        {/* 9 — what you get to see */}
         <Page title="What you will see" width={width} centered>
           <ExampleDay />
           <View style={{ height: 22 }} />
@@ -309,7 +326,7 @@ export default function Onboarding() {
           />
         </Page>
 
-        {/* 9 — research consent */}
+        {/* 10 — research consent */}
         <Page eyebrow="One question before you start" title="Together, we can map how people breathe" width={width}>
           <Body>
             AvirLog is also a research project. If you make an account and say yes, some fields of your
