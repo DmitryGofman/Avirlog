@@ -22,6 +22,7 @@ concurrency:
 jobs:
   check:
     runs-on: macos-26
+    name: phone ${{ matrix.part }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -31,6 +32,12 @@ jobs:
             only: -only-testing:UITests/PhoneTests/test1WidgetTap
           - part: card
             only: -skip-testing:UITests/PhoneTests/test1WidgetTap
+          - part: shimmer
+            only: -only-testing:UITests/PhoneTests/test1WidgetTap
+            patch: s|// INNER-A|.invalidatableContent()|
+          - part: label
+            only: -only-testing:UITests/PhoneTests/test1WidgetTap
+            patch: s|// OUTER-A|.accessibilityLabel("Log")|
     defaults:
       run:
         working-directory: frontend/tools/phone-check
@@ -39,6 +46,7 @@ jobs:
 
       - name: Make the project
         run: |
+          if [ -n '${{ matrix.patch }}' ]; then sed -i '' '${{ matrix.patch }}' ../../targets/widget/pads.swift; git diff --stat; fi
           sudo xcode-select -s /Applications/Xcode_26.2.app
           brew install xcodegen
           xcodegen

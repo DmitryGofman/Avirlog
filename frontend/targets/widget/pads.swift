@@ -59,15 +59,15 @@ struct SideButton<Label: View>: View {
       }
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("Log \(skinSideName(state))")
+    // OUTER-A
   }
   private var face: some View {
     label()
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .contentShape(Rectangle())
-      // Shows iOS's "working" shimmer from the moment of the tap until the log
-      // is saved, so a press is visible straight away.
-      .invalidatableContent()
+      // INNER-A
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Log \(skinSideName(state))")
   }
 }
 
@@ -84,10 +84,11 @@ struct BlendButton<Label: View>: View {
       }
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(right == 50 ? "Log Both, 50 / 50" : "Log \(right > 50 ? "Right" : "Left") \(max(right, 100 - right))%")
   }
   private var face: some View {
-    label().frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle()).invalidatableContent()
+    label().frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(right == 50 ? "Log Both, 50 / 50" : "Log \(right > 50 ? "Right" : "Left") \(max(right, 100 - right))%")
   }
 }
 

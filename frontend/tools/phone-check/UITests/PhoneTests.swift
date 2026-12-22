@@ -70,10 +70,12 @@ final class PhoneTests: XCTestCase {
   }
 
   func tapWidget(_ label: String, _ name: String) {
-    let b = home.buttons[label].firstMatch
+    let side = label.replacingOccurrences(of: "Log ", with: "")
+    let b = home.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, side)).firstMatch
     guard b.waitForExistence(timeout: 5) else {
       say("\(name): no button \(label)")
       print(home.debugDescription)
+      shot("missing")
       XCTFail("no \(label) on the widget")
       return
     }
