@@ -11,6 +11,9 @@ interface LiveActivityModule {
   startWindow(windowSeconds: number, leadSeconds: number): boolean;
   endAll(): void;
   status?(): string;
+  showTest?(): string;
+  endTest?(): void;
+  lastError?(): string;
 }
 
 const LA = requireOptionalNativeModule<LiveActivityModule>("LiveActivity");
@@ -68,5 +71,34 @@ export function liveActivityStatus(): CardStatus {
     return LA.status() as CardStatus;
   } catch {
     return "unsupported";
+  }
+}
+
+/** Put a test card on the Lock Screen now. "" when it is up, else the reason. */
+export function showTestCard(): string {
+  if (Platform.OS !== "ios" || !LA?.showTest) return "This build has no Live Activity card.";
+  try {
+    return LA.showTest();
+  } catch (e) {
+    return e instanceof Error ? e.message : "iOS did not say why.";
+  }
+}
+
+export function endTestCard(): void {
+  if (Platform.OS !== "ios") return;
+  try {
+    LA?.endTest?.();
+  } catch {
+    // it closes with the next log anyway
+  }
+}
+
+/** Why iOS refused the last card, or "". */
+export function cardError(): string {
+  if (Platform.OS !== "ios") return "";
+  try {
+    return LA?.lastError?.() ?? "";
+  } catch {
+    return "";
   }
 }

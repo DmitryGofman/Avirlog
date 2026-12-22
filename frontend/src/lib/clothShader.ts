@@ -61,17 +61,23 @@ half4 main(float2 p) {
     if (rolled) { col.rgb *= 1.0 - 0.4 * smoothstep(18.0, 0.0, open - c.y); }
   }
 
-  // The part still wound up: a cylinder of plain cloth, thicker the more is on it.
+  // The part still wound up. The roll is the flag's own cloth, wound from the
+  // hem: the picture says how wide the cloth is at each place around the roll.
+  // So a swallowtail rolls up as two tails and a point as a point, and there is
+  // never a roll where there is no cloth. It gets thinner as cloth leaves it.
   if (rolled && c.y > open) {
-    float rr = 3.5 + 9.5 * sqrt(1.0 - open / size.y);
-    float y = (c.y - open) / (2.0 * rr);
-    float hw = size.x * 0.473 * clamp((size.y * 0.98 - open) / (size.y * 0.089), 0.0, 1.0) + 2.5;
-    if (y < 1.0) {
+    float rest = max(0.0, size.y * 0.98 - open);
+    float rr = min(3.5 + 9.5 * sqrt(1.0 - open / size.y), rest / 3.1416);
+    float y = (c.y - open) / max(2.0 * rr, 0.01);
+    if (y < 1.0 && c.x > 0.0 && c.x < size.x) {
       float n = y * 2.0 - 1.0;
+      float turn = acos(clamp(-n, -1.0, 1.0)); // 0 at the top of the roll, PI at its foot
+      float2 at = float2(c.x, open + rr * turn);
+      float shape = art.eval(at / size * texSize).a;
       float m = (n + 0.3) / 1.3;
       float lit = 0.3 + 0.95 * sqrt(max(0.0, 1.0 - m * m));
-      float seam = 1.0 - 0.3 * smoothstep(0.8, 1.0, sin(acos(clamp(n, -1.0, 1.0)) * 9.0));
-      float a = clamp(hw - abs(c.x - size.x * 0.5) + 0.5, 0.0, 1.0) * clamp((1.0 - y) * 2.0 * rr, 0.0, 1.0);
+      float seam = 1.0 - 0.3 * smoothstep(0.8, 1.0, sin(turn * 9.0)) * smoothstep(3.0, 6.0, rr);
+      float a = shape * clamp((1.0 - y) * 2.0 * rr, 0.0, 1.0);
       col = float4(back * lit * seam * glow, 1.0) * a;
     }
   }

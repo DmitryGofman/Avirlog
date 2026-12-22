@@ -18,6 +18,19 @@ struct BreathActivityAttributes: ActivityAttributes {
   var title: String
 }
 
+private let testTitle = "Breath check (test)"
+private let cardErrorKey = "avirlog.card.error"
+
+@available(iOS 16.2, *)
+private func isTest(_ activity: Activity<BreathActivityAttributes>) -> Bool { activity.attributes.title == testTitle }
+
+@available(iOS 16.2, *)
+private func endTestCards() {
+  for activity in Activity<BreathActivityAttributes>.activities where isTest(activity) {
+    Task { await activity.end(nil, dismissalPolicy: .immediate) }
+  }
+}
+
 public class LiveActivityModule: Module {
   public func definition() -> ModuleDefinition {
     Name("LiveActivity")
@@ -43,7 +56,7 @@ public class LiveActivityModule: Module {
           case .ended, .dismissed:
             continue
           default:
-            if !activity.content.state.logged { return true }
+            if !activity.content.state.logged && !isTest(activity) { return true }
           }
         }
       }
@@ -105,11 +118,43 @@ public class LiveActivityModule: Module {
         booked = true
       } catch {
         NSLog("[LiveActivity] start failed: \(error.localizedDescription)")
+        UserDefaults.standard.set(error.localizedDescription, forKey: cardErrorKey)
       }
+      if booked { UserDefaults.standard.removeObject(forKey: cardErrorKey) }
       for activity in old where activity.id != freshId {
         Task { await activity.end(nil, dismissalPolicy: .immediate) }
       }
       return booked
+    }
+
+    // "Send a test" in Settings: a card on the Lock Screen now, beside the booked
+    // one, which stays booked. Returns "" when it is up, or iOS's own reason.
+    Function("showTest") { () -> String in
+      guard #available(iOS 16.2, *) else { return "This iPhone needs iOS 16.2 or later." }
+      guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+        return "Live Activities are off for AvirLog in iOS Settings."
+      }
+      endTestCards()
+      do {
+        _ = try Activity.request(
+          attributes: BreathActivityAttributes(title: testTitle),
+          content: ActivityContent(state: BreathActivityAttributes.ContentState(endsAt: Date(), logged: false), staleDate: nil),
+          pushType: nil
+        )
+        return ""
+      } catch {
+        return error.localizedDescription
+      }
+    }
+
+    // Close the test card, once the app is open again.
+    Function("endTest") {
+      if #available(iOS 16.2, *) { endTestCards() }
+    }
+
+    // Why the last card could not be booked, or "".
+    Function("lastError") { () -> String in
+      UserDefaults.standard.string(forKey: cardErrorKey) ?? ""
     }
 
     // For the in-app reminder check: what the card is doing right now.
@@ -119,7 +164,7 @@ public class LiveActivityModule: Module {
       guard #available(iOS 16.2, *) else { return "unsupported" }
       guard ActivityAuthorizationInfo().areActivitiesEnabled else { return "off" }
       var best = "none"
-      for activity in Activity<BreathActivityAttributes>.activities {
+      for activity in Activity<BreathActivityAttributes>.activities where !isTest(activity) {
         switch activity.activityState {
         case .active, .stale:
           best = activity.content.state.endsAt > Date() ? "counting" : "due"

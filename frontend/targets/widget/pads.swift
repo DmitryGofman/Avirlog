@@ -160,7 +160,10 @@ struct TapPad: View {
     GeometryReader { g in
       let w = g.size.width, h = g.size.height
       let share = skinShare(open)
-      let disc = min(92, h * 0.46, w * 0.34)
+      // The Lock Screen is only about 60 points high: a bigger disc there, so
+      // "Both" is not cut short.
+      let low = h < 80
+      let disc = low ? min(h * 0.62, w * 0.3) : min(92, h * 0.46, w * 0.34)
       ZStack {
         SkinField(look: look, share: share, mono: mono).animation(.spring(duration: 0.6, bounce: 0.25), value: share)
         HStack(spacing: 0) {
@@ -177,12 +180,15 @@ struct TapPad: View {
               Image(systemName: "checkmark").font(.system(size: disc * 0.34, weight: .heavy)).foregroundColor(mono ? .white : SkinColor.ink)
             } else {
               Text("Both").font(.system(size: max(12, min(19, disc * 0.27)), weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, 2)
                 .foregroundColor(mono ? .white : SkinColor.ink)
             }
           }
         }
         .frame(width: disc, height: disc)
-        .position(x: w * share, y: h * (emblems && h > 150 ? 0.74 : 0.62))
+        .position(x: w * share, y: h * (emblems && h > 150 ? 0.74 : (low ? 0.66 : 0.62)))
       }
     }
   }

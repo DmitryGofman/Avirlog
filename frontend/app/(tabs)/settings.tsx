@@ -79,7 +79,7 @@ function checkLines(c: ReminderCheck): string[] {
     unsupported: "not available in this build",
     off: "turned off for AvirLog in iOS Settings",
     none: "none booked",
-    waiting: "booked, waiting to appear",
+    waiting: c.cardAt ? `booked, appears at ${clock(c.cardAt)}` : "booked, waiting to appear",
     counting: "showing, counting down",
     due: "showing, due now",
   };
@@ -89,9 +89,16 @@ function checkLines(c: ReminderCheck): string[] {
       ? `Booked: ${c.booked} · next ${clock(c.nextAt)} · last ${clock(c.lastAt)}`
       : "Booked: none",
     `Live Activity card: ${card[c.card]}`,
+    ...(c.cardError ? [`iOS refused the last card: ${c.cardError}`] : []),
     `Checked at ${clock(Date.now())}`,
   ];
 }
+
+const TEST_NOTES: Record<ReminderStyle, string> = {
+  banner: "A notification, in 5 seconds.",
+  live: "The card, on your Lock Screen now.",
+  both: "The card now, and a notification in 5 seconds.",
+};
 
 const LIVE_LEADS: Option<DevicePrefs["live_lead_minutes"]>[] = [
   { label: "When due", value: 0 },
@@ -303,16 +310,29 @@ export default function SettingsScreen() {
   // Reminder check: what iOS says is booked on this phone, read on demand.
   const [check, setCheck] = useState<ReminderCheck | null>(null);
   const runCheck = async () => {
+    if (!settings) return;
     try {
-      setCheck(await reminderCheck());
+      setCheck(await reminderCheck(settings));
     } catch {
       showToast("Could not read the reminders", "error");
     }
   };
   const testReminder = async () => {
     if (!settings) return;
-    await sendTestReminder(settings).catch(() => {});
-    showToast("Test reminder in 5 seconds. Leave the app to see it as you normally would.");
+    try {
+      const problem = await sendTestReminder(settings);
+      if (problem) return showToast(`The card could not be shown. ${problem}`, "error");
+      const style = settings.reminder_style;
+      showToast(
+        style === "live"
+          ? "The card is up. Lock your phone to see it."
+          : style === "both"
+            ? "The card is up, and a notification follows in 5 seconds. Lock your phone to see both."
+            : "Test notification in 5 seconds. Lock your phone to see it as you normally would.",
+      );
+    } catch {
+      showToast("Could not send the test", "error");
+    }
   };
 
   // How long before a reminder the Live Activity card appears.
@@ -773,7 +793,7 @@ export default function SettingsScreen() {
           </Card>
           {Platform.OS !== "web" ? (
             <Card>
-              <Line label="Send a test" sub="It arrives in 5 seconds." testID="settings-reminder-test" onPress={testReminder} />
+              <Line label="Send a test" sub={TEST_NOTES[settings.reminder_style]} testID="settings-reminder-test" onPress={testReminder} />
               <Line label="Check reminders on this phone" testID="settings-reminder-check" onPress={runCheck} />
               {check ? (
                 <View style={styles.block}>

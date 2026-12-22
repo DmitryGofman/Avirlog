@@ -4,6 +4,7 @@ import React, { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { OrderToggle, useNewestFirst } from "@/src/components/NewestFirst";
 import { LogRow } from "@/src/components/LogRow";
 import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
@@ -27,6 +28,7 @@ export default function TodayScreen() {
   const [logs, setLogs] = useState<BreathLog[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [newestFirst, toggleOrder] = useNewestFirst();
 
   const load = useCallback(async () => {
     try {
@@ -49,6 +51,10 @@ export default function TodayScreen() {
     await load();
     setRefreshing(false);
   };
+
+  const timeline = [...(logs ?? [])].sort(
+    (a, b) => (Date.parse(a.created_at) - Date.parse(b.created_at)) * (newestFirst ? -1 : 1),
+  );
 
   const total = logs?.length ?? 0;
   // Distribution is weighted by *time in each state*, not the number of logs:
@@ -216,8 +222,11 @@ export default function TodayScreen() {
               </View>
             )}
 
-            <Text style={[styles.sectionTitle,  { color: colors.onSurfaceTertiary }]}>Timeline</Text>
-            {logs.map((log) => (
+            <View style={styles.timelineHead}>
+              <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>Timeline</Text>
+              <OrderToggle testID="today-order-toggle" newestFirst={newestFirst} onPress={toggleOrder} />
+            </View>
+            {timeline.map((log) => (
               <LogRow key={log.id} log={log} />
             ))}
           </>
@@ -292,10 +301,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   topTagText: { fontFamily: fonts.medium, fontSize: 12 },
-  sectionTitle: {
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    marginBottom: spacing.md,
+  timelineHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginTop: spacing.sm,
+    marginBottom: spacing.md,
   },
+  sectionTitle: { fontFamily: fonts.semibold, fontSize: 16 },
 });

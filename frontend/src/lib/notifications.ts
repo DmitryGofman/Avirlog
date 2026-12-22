@@ -12,10 +12,13 @@ import { syncWatch } from "@/src/lib/watchBridge";
 import { Platform } from "react-native";
 
 import {
+  cardError,
   CardStatus,
   endBreathWindow,
+  endTestCard,
   liveActivityRunning,
   liveActivityStatus,
+  showTestCard,
   startBreathWindow,
 } from "@/src/lib/liveActivityBridge";
 import { storage } from "@/src/utils/storage";
@@ -327,6 +330,7 @@ async function currentDueAt(cfg: ReminderConfig): Promise<number> {
 // and ActivityKit refused it. Safe to call on every foreground: it starts an
 // activity only when there genuinely isn't one.
 export async function ensureLiveWindow(cfg: ReminderConfig): Promise<void> {
+  endTestCard(); // the app is open again, so a test card has been seen
   if (Platform.OS !== "ios" || !cfg.reminder_enabled) return;
   const style = reminderStyle(cfg);
   if (style === "banner") return;
@@ -473,9 +477,13 @@ export interface ReminderCheck {
   nextAt: number;
   lastAt: number;
   card: CardStatus;
+  // When a waiting card is due to appear, epoch ms (0 = unknown).
+  cardAt: number;
+  // Why iOS refused the last card, or "".
+  cardError: string;
 }
 
-export async function reminderCheck(): Promise<ReminderCheck> {
+export async function reminderCheck(cfg: ReminderConfig): Promise<ReminderCheck> {
   const p = await Notifications.getPermissionsAsync();
   const ios = p.ios;
   const S = Notifications.IosAuthorizationStatus;
@@ -497,13 +505,21 @@ export async function reminderCheck(): Promise<ReminderCheck> {
     nextAt: nextUpcoming(times, Date.now()),
     lastAt: times.length ? Math.max(...times) : 0,
     card: liveActivityStatus(),
+    cardAt: await currentDueAt(cfg).then(async (due) => (due ? due - (await liveLeadSeconds()) * 1000 : 0)),
+    cardError: cardError(),
   };
 }
 
-// One reminder, five seconds from now, outside the booked batch: the quickest
-// way to see whether this phone shows AvirLog's reminders at all.
-export async function sendTestReminder(cfg: ReminderConfig): Promise<void> {
-  if (Platform.OS === "web") return;
+// "Send a test": what a reminder will really look like in the chosen style. It
+// used to send a notification whatever the style, so with "Card" chosen it
+// looked as if the card did not work. The card goes up at once (iOS only starts
+// one while the app is open), the notification follows in five seconds; neither
+// touches what is booked. Returns "" or the reason the card could not be shown.
+export async function sendTestReminder(cfg: ReminderConfig): Promise<string> {
+  if (Platform.OS === "web") return "";
+  const style = reminderStyle(cfg);
+  const problem = style === "banner" || Platform.OS !== "ios" ? "" : showTestCard();
+  if (style === "live" && Platform.OS === "ios") return problem;
   await configureNotifications();
   await Notifications.scheduleNotificationAsync({
     identifier: "test-reminder",
@@ -514,4 +530,5 @@ export async function sendTestReminder(cfg: ReminderConfig): Promise<void> {
       channelId: Platform.OS === "android" ? CHANNEL_ID : undefined,
     },
   });
+  return problem;
 }

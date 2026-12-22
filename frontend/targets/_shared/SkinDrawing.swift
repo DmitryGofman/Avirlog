@@ -362,6 +362,8 @@ struct SkinField: View {
   var body: some View {
     ZStack {
       if mono {
+        // Left has a ground of its own, so both sides read as buttons.
+        Color.white.opacity(0.12)
         SkinWave(share: share).fill(Color.white.opacity(0.34))
         SkinWave(share: share).stroke(Color.white, lineWidth: 1.5)
       } else {
