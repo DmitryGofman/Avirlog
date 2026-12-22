@@ -23,7 +23,7 @@ final class PhoneTests: XCTestCase {
     say("pending \(app.staticTexts["pending"].label)")
   }
 
-  func addWidget() {
+  func openGallery() {
     XCUIDevice.shared.press(.home)
     sleep(2)
     home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
@@ -35,23 +35,27 @@ final class PhoneTests: XCTestCase {
     if add.waitForExistence(timeout: 3) { add.tap() }
     sleep(2)
     shot("add-2")
-    // A fresh simulator needs a while before it lists any widgets.
+  }
+
+  func addWidget() {
+    // A fresh simulator needs a while before it lists our widget, and an open
+    // gallery keeps the list it started with: leave it and open it again.
+    sleep(20)
     let found = NSPredicate(format: "label CONTAINS 'AvirLog'")
-    var row = home.cells.matching(found).firstMatch
-    for i in 0..<10 {
+    var row = home.collectionViews.cells.matching(found).firstMatch
+    for i in 0..<8 {
+      openGallery()
       let search = home.searchFields.firstMatch
       if search.waitForExistence(timeout: 5) { search.tap(); search.typeText("AvirLog") }
-      sleep(2)
+      sleep(3)
       row = home.collectionViews.cells.matching(found).firstMatch
       if row.exists { break }
       say("gallery try \(i): not listed yet")
-      if home.buttons["close"].exists { home.buttons["close"].tap() } else if home.buttons["Close"].exists { home.buttons["Close"].tap() }
+      XCUIDevice.shared.press(.home)
+      sleep(1)
+      XCUIDevice.shared.press(.home)
+      app.activate()
       sleep(12)
-      if !home.searchFields.firstMatch.exists {
-        if home.buttons["Edit"].waitForExistence(timeout: 3) { home.buttons["Edit"].tap(); sleep(1) }
-        if home.buttons["Add Widget"].waitForExistence(timeout: 3) { home.buttons["Add Widget"].tap() }
-        sleep(2)
-      }
     }
     shot("add-3")
     if !row.exists { print(home.debugDescription); XCTFail("AvirLog is not in the widget gallery"); return }
@@ -88,8 +92,10 @@ final class PhoneTests: XCTestCase {
     XCTAssertFalse(opened, "the tap opened the app")
   }
 
-  func test1WidgetTap() {
-    start(["RESET": "1"])
+  func test1WidgetTap() { widget("split") }
+  func test5WidgetTapFlags() { widget("flags") }
+  func widget(_ skin: String) {
+    start(["RESET": "1", "SKIN": skin])
     addWidget()
     for (i, side) in ["Log Left", "Log Right", "Log Both"].enumerated() {
       tapWidget(side, "tap-\(i)")
@@ -100,7 +106,9 @@ final class PhoneTests: XCTestCase {
     sleep(2)
     say("pending after taps \(app.staticTexts["pending"].label)")
     say("cards after taps \(app.staticTexts["cards"].label)")
-    XCTAssertTrue(app.staticTexts["pending"].label.contains("left"))
+    for side in ["left", "right", "both"] {
+      XCTAssertTrue(app.staticTexts["pending"].label.contains(side), "\(side) was not logged")
+    }
   }
 
   func live(_ env: [String: String], _ name: String, wait: Int, close: Bool = false) {
@@ -121,11 +129,11 @@ final class PhoneTests: XCTestCase {
     say("\(name) card on Lock Screen: \(b.exists)")
     XCTAssertTrue(b.exists, "no card")
     if b.exists {
-      if home.buttons["Allow"].exists { home.buttons["Allow"].tap(); sleep(1) }
+      for n in ["Allow", "Always Allow"] where home.buttons[n].exists { home.buttons[n].tap(); sleep(2) }
       say("\(name): Left at \(b.frame), hittable \(b.isHittable)")
       b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
       for i in 1...3 { usleep(700_000); shot("\(name)-pressed-\(i)") }
-      sleep(1)
+      sleep(4)
       let opened = app.state == .runningForeground
       say("\(name): app opened = \(opened)")
       XCTAssertFalse(opened, "pressing the card opened the app")
@@ -140,5 +148,6 @@ final class PhoneTests: XCTestCase {
   }
   func test2LiveWhenDue() { live(["INTERVAL": "60", "LEAD": "0"], "due", wait: 78) }
   func test4LiveAppClosed() { live(["INTERVAL": "60", "LEAD": "0"], "closed", wait: 78, close: true) }
-  func test3LiveBefore() { live(["INTERVAL": "90", "LEAD": "60", "SKIN": "flags"], "before", wait: 60) }
+  func test6LiveFlags() { live(["INTERVAL": "60", "LEAD": "0", "SKIN": "flags"], "flags", wait: 78) }
+  func test3LiveBefore() { live(["INTERVAL": "90", "LEAD": "60"], "before", wait: 60) }
 }

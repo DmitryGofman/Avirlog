@@ -59,13 +59,13 @@ struct SideButton<Label: View>: View {
       }
     }
     .buttonStyle(.plain)
-    // OUTER-A
   }
   private var face: some View {
     label()
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .contentShape(Rectangle())
-      // INNER-A
+      // No .invalidatableContent() here: with it iOS no longer sees a button, and
+      // every press opens the app instead (tools/phone-check catches this).
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("Log \(skinSideName(state))")
   }
