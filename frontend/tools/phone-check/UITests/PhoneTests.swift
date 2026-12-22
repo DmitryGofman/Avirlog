@@ -117,14 +117,26 @@ final class PhoneTests: XCTestCase {
     shot("\(name)-lock")
     let b = home.buttons["Log Left"].firstMatch
     say("\(name) card on Lock Screen: \(b.exists)")
+    XCTAssertTrue(b.exists, "no card")
+    if b.exists {
+      if home.buttons["Allow"].exists { home.buttons["Allow"].tap(); sleep(1) }
+      say("\(name): Left at \(b.frame), hittable \(b.isHittable)")
+      b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+      for i in 1...3 { usleep(700_000); shot("\(name)-pressed-\(i)") }
+      sleep(1)
+      let opened = app.state == .runningForeground
+      say("\(name): app opened = \(opened)")
+      XCTAssertFalse(opened, "pressing the card opened the app")
+    }
     XCUIDevice.shared.press(.home)
     sleep(1)
-    XCTAssertTrue(b.exists, "no card on the Lock Screen")
     app.activate()
     sleep(2)
     say("\(name) after: \(app.staticTexts["cards"].label)")
+    say("\(name) logs: \(app.staticTexts["pending"].label)")
+    XCTAssertTrue(app.staticTexts["pending"].label.contains("left"), "the press was not logged")
   }
   func test2LiveWhenDue() { live(["INTERVAL": "60", "LEAD": "0"], "due", wait: 78) }
   func test4LiveAppClosed() { live(["INTERVAL": "60", "LEAD": "0"], "closed", wait: 78, close: true) }
-  func test3LiveBefore() { live(["INTERVAL": "90", "LEAD": "60"], "before", wait: 60) }
+  func test3LiveBefore() { live(["INTERVAL": "90", "LEAD": "60", "SKIN": "flags"], "before", wait: 60) }
 }
