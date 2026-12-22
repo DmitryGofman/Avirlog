@@ -1,0 +1,112 @@
+import XCTest
+
+final class PhoneTests: XCTestCase {
+  let app = XCUIApplication()
+  let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+  override func setUp() { continueAfterFailure = true }
+
+  func shot(_ name: String) {
+    let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    a.name = name
+    a.lifetime = .keepAlways
+    add(a)
+  }
+  func say(_ s: String) { print("CHECK \(s)") }
+
+  func start(_ env: [String: String]) {
+    app.launchEnvironment = env
+    app.launch()
+    let allow = home.buttons["Allow"]
+    if allow.waitForExistence(timeout: 4) { allow.tap() }
+    say("cards \(app.staticTexts["cards"].label)")
+    say("pending \(app.staticTexts["pending"].label)")
+  }
+
+  func addWidget() {
+    XCUIDevice.shared.press(.home)
+    sleep(2)
+    home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+    sleep(1)
+    shot("add-1")
+    if home.buttons["Edit"].waitForExistence(timeout: 3) { home.buttons["Edit"].tap() }
+    sleep(1)
+    let add = home.buttons["Add Widget"]
+    if add.waitForExistence(timeout: 3) { add.tap() }
+    sleep(2)
+    shot("add-2")
+    let search = home.searchFields.firstMatch
+    if search.waitForExistence(timeout: 5) { search.tap(); search.typeText("AvirLog") }
+    sleep(2)
+    shot("add-3")
+    let row = home.cells.matching(NSPredicate(format: "label CONTAINS 'AvirLog'")).firstMatch
+    if row.waitForExistence(timeout: 4) { row.tap() } else { home.staticTexts["AvirLog"].firstMatch.tap() }
+    sleep(3)
+    shot("add-4")
+    // The second page is the medium size.
+    home.swipeLeft()
+    sleep(1)
+    let place = home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch
+    if place.waitForExistence(timeout: 4) { place.tap() }
+    sleep(2)
+    if home.buttons["Done"].exists { home.buttons["Done"].tap() } else { XCUIDevice.shared.press(.home) }
+    sleep(2)
+    shot("add-5")
+  }
+
+  func tapWidget(_ label: String, _ name: String) {
+    let b = home.buttons[label].firstMatch
+    guard b.waitForExistence(timeout: 5) else {
+      say("\(name): no button \(label)")
+      print(home.debugDescription)
+      XCTFail("no \(label) on the widget")
+      return
+    }
+    say("\(name): \(label) at \(b.frame)")
+    b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    for i in 1...3 { usleep(700_000); shot("\(name)-\(i)") }
+    sleep(1)
+    let opened = app.state == .runningForeground
+    say("\(name): app opened = \(opened)")
+    XCTAssertFalse(opened, "the tap opened the app")
+  }
+
+  func test1WidgetTap() {
+    start(["RESET": "1"])
+    addWidget()
+    for (i, side) in ["Log Left", "Log Right", "Log Both"].enumerated() {
+      tapWidget(side, "tap-\(i)")
+      XCUIDevice.shared.press(.home)
+      sleep(2)
+    }
+    app.activate()
+    sleep(2)
+    say("pending after taps \(app.staticTexts["pending"].label)")
+    say("cards after taps \(app.staticTexts["cards"].label)")
+    XCTAssertTrue(app.staticTexts["pending"].label.contains("left"))
+  }
+
+  func live(_ env: [String: String], _ name: String, wait: Int) {
+    start(env.merging(["RESET": "1"]) { a, _ in a })
+    sleep(2)
+    app.buttons["Book"].tap()
+    sleep(2)
+    say("\(name) booked: \(app.staticTexts["cards"].label)")
+    XCUIDevice.shared.press(.home)
+    for i in 1...(wait / 6) { sleep(6); if i % 2 == 0 { shot("\(name)-\(i * 6)s") } }
+    XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+    sleep(2)
+    XCUIDevice.shared.press(.home)
+    sleep(2)
+    shot("\(name)-lock")
+    let b = home.buttons["Log Left"].firstMatch
+    say("\(name) card on Lock Screen: \(b.exists)")
+    XCUIDevice.shared.press(.home)
+    sleep(1)
+    app.activate()
+    sleep(2)
+    say("\(name) after: \(app.staticTexts["cards"].label)")
+  }
+  func test2LiveWhenDue() { live(["INTERVAL": "60", "LEAD": "0"], "due", wait: 78) }
+  func test3LiveBefore() { live(["INTERVAL": "90", "LEAD": "60"], "before", wait: 60) }
+}

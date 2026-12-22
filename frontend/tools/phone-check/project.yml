@@ -1,0 +1,61 @@
+# A small stand-in for the app with the real widget extension in it, so taps on
+# a placed widget and the Live Activity can be tried in a simulator in minutes.
+# Built by .github/workflows/phone-check.yml with XcodeGen.
+name: PhoneCheck
+options:
+  bundleIdPrefix: com.avirlog
+  deploymentTarget: { iOS: "18.0" }
+settings:
+  base:
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  PhoneCheck:
+    type: application
+    platform: iOS
+    sources:
+      - Host
+      - ../../targets/_shared
+      - ../../targets/widget/_shared
+    entitlements:
+      path: Host.entitlements
+      properties: { com.apple.security.application-groups: [group.com.avirlog.app] }
+    info:
+      path: Host.plist
+      properties:
+        CFBundleDisplayName: AvirLog
+        NSSupportsLiveActivities: true
+        UILaunchScreen: {}
+        CFBundleURLTypes: [{ CFBundleURLSchemes: [avirlog] }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.avirlog.app } }
+    dependencies: [{ target: AvirLogWidget }]
+  AvirLogWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ../../targets/widget
+        includes: ["*.swift", "_shared/*.swift"]
+      - ../../targets/_shared
+    entitlements:
+      path: Widget.entitlements
+      properties: { com.apple.security.application-groups: [group.com.avirlog.app] }
+    info:
+      path: Widget.plist
+      properties:
+        CFBundleDisplayName: AvirLog
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.avirlog.app.widget } }
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.avirlog.uitests, TEST_TARGET_NAME: PhoneCheck } }
+    dependencies: [{ target: PhoneCheck }]
+schemes:
+  PhoneCheck:
+    build: { targets: { PhoneCheck: all, UITests: [test] } }
+    test: { targets: [UITests] }
