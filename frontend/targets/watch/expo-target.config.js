@@ -4,7 +4,7 @@ module.exports = {
   name: "AvirLogWatch",
   // Shown under the icon on the watch.
   displayName: "AvirLog",
-  icon: "../../assets/images/prism-icon.png",
+  icon: "../../assets/images/watch-icon.png",
   deploymentTarget: "10.0",
   frameworks: ["SwiftUI", "WatchConnectivity", "UserNotifications"],
 };
