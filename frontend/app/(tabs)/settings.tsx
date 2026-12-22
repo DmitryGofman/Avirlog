@@ -382,18 +382,17 @@ export default function SettingsScreen() {
     persist({ ...settings, mood_journaling: enabled });
   };
 
-  // Off / linked / each side. Selecting Off keeps the last style, so
-  // turning advanced back on restores the control you had.
-  const setAdvancedMode = (mode: "off" | "blend" | "pad") => {
+  // Pull on the Log screen keeps the sides adding to 100; Advanced parts them.
+  // Turning it on also moves the Log screen to Pull, where it shows.
+  const setAdvancedLogging = (on: boolean) => {
     if (!settings) return;
     persist({
       ...settings,
-      advanced_logging: mode !== "off",
-      ...(mode !== "off" ? { advanced_style: mode } : {}),
+      advanced_style: on ? "pad" : "blend",
+      ...(on ? { advanced_logging: true } : {}),
     });
-    // Flip the widget + Live Activity between preset-blend and Left/Right/Both.
-    // Both advanced forms use the presets there — a pad needs a full screen.
-    setWidgetAdvanced(mode !== "off");
+    // The widgets and the Live Activity offer ready-made blends with Pull.
+    if (on) setWidgetAdvanced(true);
   };
 
   const toggleWidgetTapFeedback = (enabled: boolean) => {
@@ -617,7 +616,7 @@ export default function SettingsScreen() {
             ).map(([value, name]) => (
               <PictureChoice key={value} testID={`skin-${value}`} label={name} on={skin === value} onPress={() => setSkin(value)}>
                 {value === "split" ? (
-                  <SplitArt width={132} height={104} look={look} stacked={devicePrefs.split_stacked} />
+                  <SplitArt width={132} height={104} look={look} />
                 ) : (
                   <FlagsArt height={104} look={look} cloth={cloth} />
                 )}
@@ -650,25 +649,7 @@ export default function SettingsScreen() {
               </Text>
               <PrefSwitch icon="color-palette-outline" label="Tint the valley with the colour theme" pref="banner_theme_tint" />
             </>
-          ) : (
-            <>
-              <Text style={[styles.rowLabel, styles.choiceTitle, { color: colors.onSurface }]}>Layout</Text>
-              <View style={styles.choices}>
-                {([false, true] as const).map((stacked) => (
-                  <PictureChoice
-                    key={String(stacked)}
-                    testID={stacked ? "split-stacked" : "split-beside"}
-                    label={stacked ? "Up and down" : "Side by side"}
-                    on={devicePrefs.split_stacked === stacked}
-                    onPress={() => void setDevicePrefs({ split_stacked: stacked })}
-                  >
-                    <SplitArt width={84} height={104} look={look} stacked={stacked} />
-                  </PictureChoice>
-                ))}
-              </View>
-              <View style={{ height: spacing.lg }} />
-            </>
-          )}
+          ) : null}
         </Section>
 
         <Section title="Color theme">
@@ -839,53 +820,25 @@ export default function SettingsScreen() {
             icon="swap-horizontal-outline"
             label="Advanced logging"
             testID="settings-advanced-logging-row"
-            right={!settings ? <ActivityIndicator size="small" color={colors.brand} /> : undefined}
+            right={
+              settings ? (
+                <Switch
+                  testID="settings-advanced-switch"
+                  accessibilityLabel="Advanced logging"
+                  value={settings.advanced_style === "pad"}
+                  onValueChange={setAdvancedLogging}
+                  trackColor={{ false: colors.border, true: colors.brand }}
+                  thumbColor="#FFFFFF"
+                />
+              ) : (
+                <ActivityIndicator size="small" color={colors.brand} />
+              )
+            }
           />
-          {settings && (
-            <View style={styles.intervalRow}>
-              {(
-                [
-                  { value: "off", label: "Off" },
-                  { value: "blend", label: "Linked" },
-                  { value: "pad", label: "Each side" },
-                ] as const
-              ).map((m) => {
-                const current = !settings.advanced_logging
-                  ? "off"
-                  : (settings.advanced_style ?? "blend");
-                const selected = current === m.value;
-                return (
-                  <Pressable
-                    key={m.value}
-                    testID={`settings-advanced-${m.value}`}
-                    onPress={() => setAdvancedMode(m.value)}
-                    style={[
-                      styles.intervalPill,
-                      {
-                        backgroundColor: selected ? colors.surfaceInverse : colors.surfaceTertiary,
-                        borderColor: selected ? colors.surfaceInverse : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.intervalText,
-                        { color: selected ? colors.onSurfaceInverse : colors.onSurfaceTertiary },
-                      ]}
-                    >
-                      {m.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
           <Text style={[styles.reminderHint, { color: colors.onSurfaceTertiary, paddingBottom: spacing.lg }]}>
-            {!settings || !settings.advanced_logging
-              ? "Off keeps the one-tap Left / Right / Both. Linked records the balance between the sides. Each side records how open each one is."
-              : settings.advanced_style === "pad"
-                ? "The sides come apart, so a blocked nose can be logged as 20% left, 30% right. On Flags you pull each flag by itself. On Split you also drag the disc the other way, for how open your nose is overall. Reminders and widgets use preset percentages."
-                : "The two sides always add up to 100%, for example 70% right, 30% left. On Flags you pull one flag down and the other goes up; on Split you drag the line between the sides. Reminders and widgets use preset percentages."}
+            {settings?.advanced_style === "pad"
+              ? "With Pull on the Log screen, each side moves by itself, so a blocked nose can be 20% left, 30% right. On Flags, pull each flag. On Split, drag the disc sideways for the balance and up or down for how open your nose is."
+              : "With Pull on the Log screen, one side goes up as the other goes down, always adding to 100%. Turn this on to set each side by itself."}
           </Text>
         </Section>
 

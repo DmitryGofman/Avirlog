@@ -64,7 +64,7 @@ export function SwitchCard({ logs, periodLabel }: { logs: StatLog[]; periodLabel
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg, marginBottom: spacing.md },
   kicker: { fontFamily: fonts.medium, fontSize: 13 },
-  value: { fontFamily: fonts.bold, fontSize: 36, letterSpacing: -0.8, marginTop: spacing.xs },
+  value: { fontFamily: fonts.bold, fontSize: 52, lineHeight: 58, letterSpacing: -1.6, marginTop: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", marginTop: spacing.md },
   stat: { flex: 1 },
   sep: { width: 1, alignSelf: "stretch", marginHorizontal: spacing.md },

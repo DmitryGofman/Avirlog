@@ -374,7 +374,6 @@ export default function QuickLogScreen() {
           <SplitLog
             pull={advanced}
             free={free}
-            stacked={prefs.split_stacked}
             open={last?.nostril_state ?? null}
             headroom={insets.top + 12 + head}
             onLog={logState}

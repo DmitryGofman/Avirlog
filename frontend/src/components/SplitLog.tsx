@@ -5,10 +5,8 @@
 // Pull: drag the disc; letting go logs that balance, 0 to 100. A row of
 // ready-made splits sits below for an exact value in one tap.
 //
-// `free` adds a second direction: the same drag, up and down (sideways when
-// stacked), sets how open the nose is overall, and the colour fills to there.
-//
-// Left and Right can also sit one above the other (`stacked`).
+// `free` adds a second direction: the same drag, up and down, sets how open the
+// nose is overall, and the colour fills to there.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
@@ -49,7 +47,6 @@ export function SunMark({ color, size = 56 }: { color: string; size?: number }) 
 
 interface Props {
   pull: boolean;
-  stacked: boolean;
   /** The side logged last: it keeps the most room. */
   open: NostrilState | null;
   /** Height at the top taken by the date, times and heading. */
@@ -61,11 +58,11 @@ interface Props {
   onLogSides: (log: SidesLog) => void;
 }
 
-export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onDragging, free = false, onLogSides }: Props) {
+export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, free = false, onLogSides }: Props) {
   const { look } = useTheme();
   const reduced = useReducedMotion();
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const size = stacked ? box.h : box.w;
+  const size = box.w;
   const share = useRef(new Animated.Value(restingShare(open))).current;
   const flow = useRef(new Animated.Value(0)).current;
   const [pct, setPct] = useState(restingShare(open));
@@ -90,7 +87,7 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
     setPct(to);
     glide(to);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, pull, stacked]);
+  }, [open, pull]);
 
   useEffect(() => {
     if (reduced) return;
@@ -131,10 +128,8 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
   // Pull keeps a row of ready-made splits at the foot of the field.
   // The disc's run across the edge, for `level`: from its 0 to its 100.
   const foot = pull ? 76 : 12;
-  const run = stacked
-    ? { from: DISC / 2 + 16, to: Math.max(DISC, box.w - DISC / 2 - 16) }
-    : { from: Math.max(headroom + DISC, box.h - foot - DISC / 2 - 10), to: headroom + DISC / 2 };
-  const latest = { size, stacked, pull, pct, logBlend, onDragging, free, level, run };
+  const run = { from: Math.max(headroom + DISC, box.h - foot - DISC / 2 - 10), to: headroom + DISC / 2 };
+  const latest = { size, pull, pct, logBlend, onDragging, free, level, run };
   const now = useRef(latest);
   now.current = latest;
   // A browser also sends the disc a press when a drag ends on it.
@@ -156,7 +151,7 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
       }
     };
     return PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, s) => now.current.pull && (now.current.free ? Math.hypot(s.dx, s.dy) : Math.abs(now.current.stacked ? s.dy : s.dx)) > 5,
+      onMoveShouldSetPanResponder: (_e, s) => now.current.pull && (now.current.free ? Math.hypot(s.dx, s.dy) : Math.abs(s.dx)) > 5,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         share.stopAnimation();
@@ -168,7 +163,7 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
         const n = now.current;
         const g = grab.current;
         const start = (g.from / 100) * n.size;
-        const pos = start + (n.stacked ? s.dy : s.dx);
+        const pos = start + s.dx;
         g.moved = true;
         share.setValue(Math.max(0, Math.min(100, (pos / Math.max(1, n.size)) * 100)));
         const at = shareAt(pos, n.size);
@@ -178,7 +173,7 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
           hapticTick();
         }
         if (!n.free) return;
-        const raw = g.fromLevel + ((n.stacked ? s.dx : s.dy) / (n.run.to - n.run.from)) * 100;
+        const raw = g.fromLevel + (s.dy / (n.run.to - n.run.from)) * 100;
         const next = Math.max(0, Math.min(100, raw));
         levelAt.setValue(next);
         const step = Math.round(next / 5) * 5;
@@ -203,23 +198,21 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
   const stops = edgeStops(size);
   const edge = share.interpolate({ inputRange: stops.at, outputRange: stops.to, extrapolate: "clamp" });
   const period = 420;
-  const across = stacked ? box.h : box.w;
-  const along = stacked ? box.w : box.h;
+  const across = box.w;
+  const along = box.h;
   const waves = useMemo(
-    () => (along && across ? wavePath(along, period, across + 60, stacked) : ""),
-    [along, across, stacked],
+    () => (along && across ? wavePath(along, period, across + 60) : ""),
+    [along, across],
   );
 
   // Each side's name sits in the middle of the room it has, and fades when
   // there is not enough of it.
-  const need = stacked ? 74 : 104;
+  const need = 104;
   const room = (left: boolean) => {
-    const lo = stacked && left ? headroom : 0;
-    const hi = stacked && !left ? foot : 0;
     const inRange = [0, 8, 92, 100];
-    const k = (need - (stops.to[1] - lo)) / Math.max(1, stops.to[2] - stops.to[1]);
+    const k = (need - stops.to[1]) / Math.max(1, stops.to[2] - stops.to[1]);
     const from = left ? 8 + 84 * k : 0;
-    const kr = (stops.to[2] - (size - hi - need)) / Math.max(1, stops.to[2] - stops.to[1]);
+    const kr = (stops.to[2] - (size - need)) / Math.max(1, stops.to[2] - stops.to[1]);
     const till = left ? 100 : 92 - 84 * kr;
     // The centre is not linear where `need` takes over, so add that corner.
     const corner = left ? from : till;
@@ -229,9 +222,9 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
       return stops.to[i] + ((x - inRange[i]) / (inRange[i + 1] - inRange[i])) * (stops.to[i + 1] - stops.to[i]);
     };
     const to = at.map((x) => {
-      const s = left ? edgeAt(x) - lo : size - edgeAt(x) - hi;
+      const s = left ? edgeAt(x) : size - edgeAt(x);
       const half = Math.max(s, need) / 2;
-      return left ? lo + half : size - hi - half;
+      return left ? half : size - half;
     });
     const move = share.interpolate({ inputRange: at, outputRange: to, extrapolate: "clamp" });
     const fade = share.interpolate({
@@ -248,8 +241,8 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
     extrapolate: "clamp",
   });
   // The disc stays fully on the screen while the edge runs off it.
-  const lo = (stacked ? headroom - 20 : 0) + DISC / 2 + 6;
-  const hi = size - (stacked ? foot : 0) - DISC / 2 - 6;
+  const lo = DISC / 2 + 6;
+  const hi = size - DISC / 2 - 6;
   const discPos = size > 0 ? discAt.interpolate({ inputRange: [lo, Math.max(lo + 1, hi)], outputRange: [lo, Math.max(lo + 1, hi)], extrapolate: "clamp" }) : discAt;
 
   const each = sidesFrom(100 - pct, level);
@@ -266,23 +259,19 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
     return (
       <Animated.View
         pointerEvents="none"
-        style={
-          stacked
-            ? { position: "absolute", left: 24, right: 140, top: -36, height: 72, flexDirection: "row", alignItems: "center", gap: 14, opacity: fade, transform: [{ translateY: move }] }
-            : { position: "absolute", left: -75, width: 150, top: headroom + 14, alignItems: "center", opacity: fade, transform: [{ translateX: move }] }
-        }
+        style={{ position: "absolute", left: -75, width: 150, top: headroom + 14, alignItems: "center", opacity: fade, transform: [{ translateX: move }] }}
       >
-        {isLeft ? <MoonMark color={markL} size={stacked ? 46 : 64} /> : <SunMark color={markR} size={stacked ? 46 : 64} />}
-        <View style={{ alignItems: stacked ? "flex-start" : "center", marginTop: stacked ? 0 : 12 }}>
+        {isLeft ? <MoonMark color={markL} size={64} /> : <SunMark color={markR} size={64} />}
+        <View style={{ alignItems: "center", marginTop: 12 }}>
           <Text style={[styles.name, { color: ink }]}>{isLeft ? "Left" : "Right"}</Text>
-          {(stacked ? [isLeft ? "Ida · Calming" : "Pingala · Active"] : isLeft ? ["Ida", "Calming"] : ["Pingala", "Active"]).map((line) => (
+          {/* The disc climbs up here when the sides are apart: keep the figure clear of it. */}
+          {!parted && (isLeft ? ["Ida", "Calming"] : ["Pingala", "Active"]).map((line) => (
             <Text key={line} numberOfLines={1} style={[styles.sub, { color: ink }]}>
               {line}
             </Text>
           ))}
-          {pull && !stacked && <Text style={[styles.pct, { color: ink }]}>{value}%</Text>}
+          {pull && <Text style={[styles.pct, { color: ink }]}>{value}%</Text>}
         </View>
-        {pull && stacked && <Text style={[styles.pct, { color: ink, marginTop: 0, marginLeft: "auto", fontSize: 32 }]}>{value}%</Text>}
       </Animated.View>
     );
   };
@@ -303,12 +292,11 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
             {[0, 38].map((dy) => (
               <Path
                 key={dy}
-                d={`M-20 ${(stacked ? headroom + (box.h - headroom) * 0.1 : box.h * 0.72) + dy}` + "q32 -24 64 0" + "t64 0".repeat(13)}
+                d={`M-20 ${box.h * 0.72 + dy}` + "q32 -24 64 0" + "t64 0".repeat(13)}
                 stroke={water}
                 strokeWidth={9}
                 strokeLinecap="round"
                 fill="none"
-                opacity={stacked ? 0.55 : 1}
               />
             ))}
           </Svg>
@@ -316,22 +304,17 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
           {/* Right's field slides over Left's; its edge flows along itself. */}
           <Animated.View
             pointerEvents="none"
-            style={
-              stacked
-                ? { position: "absolute", left: 0, right: 0, top: -WAVE, height: box.h + 60, overflow: "hidden", transform: [{ translateY: edge }] }
-                : { position: "absolute", top: 0, bottom: 0, left: -WAVE, width: box.w + 60, overflow: "hidden", transform: [{ translateX: edge }] }
-            }
+            style={{ position: "absolute", top: 0, bottom: 0, left: -WAVE, width: box.w + 60, overflow: "hidden", transform: [{ translateX: edge }] }}
           >
-            <Animated.View style={{ transform: stacked ? [{ translateX: slide }] : [{ translateY: slide }] }}>
-              <Svg width={stacked ? along + period : across + 60} height={stacked ? across + 60 : along + period}>
+            <Animated.View style={{ transform: [{ translateY: slide }] }}>
+              <Svg width={across + 60} height={along + period}>
                 <Path d={waves} fill={rust} />
               </Svg>
             </Animated.View>
             <Svg
               width={box.w + 60}
               height={120}
-              style={{ position: "absolute", left: 3 * WAVE, top: stacked ? 2 * WAVE + 24 : box.h * 0.7 }}
-              opacity={stacked ? 0.55 : 1}
+              style={{ position: "absolute", left: 3 * WAVE, top: box.h * 0.7 }}
             >
               <Path
                 d={"M6 98" + "l30 -72l30 60l30 -80l30 92".repeat(5)}
@@ -347,11 +330,7 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
           {parted && (
             <Animated.View
               pointerEvents="none"
-              style={
-                stacked
-                  ? { position: "absolute", top: 0, bottom: 0, left: 0, width: box.w, backgroundColor: veil, transform: [{ translateX: crossAt }] }
-                  : { position: "absolute", left: 0, right: 0, top: -box.h, height: box.h, backgroundColor: veil, transform: [{ translateY: crossAt }] }
-              }
+              style={{ position: "absolute", left: 0, right: 0, top: -box.h, height: box.h, backgroundColor: veil, transform: [{ translateY: crossAt }] }}
             />
           )}
 
@@ -363,14 +342,14 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
             accessibilityRole="button"
             accessibilityLabel="Log Left. Ida, calming"
             onPress={() => (pull ? logBlend(100) : tap("left"))}
-            style={stacked ? { position: "absolute", left: 0, right: 0, top: headroom, height: `${Math.max(1, Math.min(88, pct) - (headroom / box.h) * 100)}%` } : { position: "absolute", left: 0, top: headroom, bottom: foot, width: line }}
+            style={{ position: "absolute", left: 0, top: headroom, bottom: foot, width: line }}
           />
           <Pressable
             testID="quick-log-right-button"
             accessibilityRole="button"
             accessibilityLabel="Log Right. Pingala, active"
             onPress={() => (pull ? logBlend(0) : tap("right"))}
-            style={stacked ? { position: "absolute", left: 0, right: 0, top: line, bottom: foot } : { position: "absolute", left: line, right: 0, top: headroom, bottom: foot }}
+            style={{ position: "absolute", left: line, right: 0, top: headroom, bottom: foot }}
           />
 
           <Animated.View
@@ -381,10 +360,8 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
                 ? {
                     left: -DISC / 2,
                     top: -DISC / 2,
-                    transform: [{ translateX: stacked ? crossAt : discPos }, { translateY: stacked ? discPos : crossAt }, { scale: dragging ? 1.1 : 1 }],
+                    transform: [{ translateX: discPos }, { translateY: crossAt }, { scale: dragging ? 1.1 : 1 }],
                   }
-                : stacked
-                ? { right: 22, top: -DISC / 2, transform: [{ translateY: discPos }, { scale: dragging ? 1.1 : 1 }] }
                 : { left: -DISC / 2, top: headroom + (box.h - headroom - foot) * 0.6 - DISC / 2, transform: [{ translateX: discPos }, { scale: dragging ? 1.1 : 1 }] },
             ]}
           >
@@ -405,7 +382,7 @@ export function SplitLog({ pull, stacked, open, headroom, onLog, onLogBlend, onD
                   <Path d="M7 13l-4 4 4 4M27 13l4 4-4 4M13 7l4-4 4 4M13 27l4 4 4-4M4 17h26M17 4v26" stroke="#5B6776" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 </Svg>
               ) : pull ? (
-                <Svg width={44} height={14} viewBox="0 0 44 14" style={{ marginTop: stacked ? 14 : 4, transform: [{ rotate: stacked ? "90deg" : "0deg" }] }}>
+                <Svg width={44} height={14} viewBox="0 0 44 14" style={{ marginTop: 4 }}>
                   <Path d="M8 2L3 7l5 5M36 2l5 5-5 5M4 7h36" stroke="#5B6776" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 </Svg>
               ) : (

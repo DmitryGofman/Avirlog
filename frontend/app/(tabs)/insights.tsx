@@ -213,13 +213,12 @@ export default function InsightsScreen() {
           </View>
         )}
 
+        {logs !== null && !error && totalLogs > 0 && <SwitchCard logs={logs} periodLabel="last 30 days" />}
         {logs !== null && !error && (totalLogs > 0 || older) && <CalendarView refresh={pulls} />}
 
         {logs !== null && !error && totalLogs > 0 && (
           <>
             <Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: fonts.semibold, fontSize: 18 }]}>Last 30 days</Text>
-            <SwitchCard logs={logs} periodLabel="last 30 days" />
-
             <View
               testID="insights-dominance-chart"
               style={[styles.card,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}

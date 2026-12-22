@@ -28,8 +28,8 @@ export function shareAt(pos: number, size: number): number {
  * The wavy side of the right-hand field: a shape `length + period` long whose
  * edge repeats every `period`, so sliding it by one period loops unseen.
  */
-export function wavePath(length: number, period: number, depth: number, stacked: boolean): string {
-  const p = (along: number, across: number) => (stacked ? `${along} ${across}` : `${across} ${along}`);
+export function wavePath(length: number, period: number, depth: number): string {
+  const p = (along: number, across: number) => `${across} ${along}`;
   const q = period / 4;
   // A cubic whose handles are 0.3642 of the quarter-to-quarter span follows a sine closely.
   const k = period * 0.1821;

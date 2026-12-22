@@ -33,7 +33,7 @@ export function FlagsArt({ height, look, cloth }: { height: number; look: Look; 
   );
 }
 
-export function SplitArt({ width, height, look, stacked = false, words = false }: { width: number; height: number; look: Look; stacked?: boolean; words?: boolean }) {
+export function SplitArt({ width, height, look, words = false }: { width: number; height: number; look: Look; words?: boolean }) {
   const { left, right } = look.split;
   const [inkL, inkR] = [inkOn(left), inkOn(right)];
   const mark = (c: string, ink: string) => (ink === "#FFFFFF" ? mix(c, c === right ? "#FBEBCB" : "#FFFFFF", 0.88) : darken(c, 0.7));
@@ -42,17 +42,17 @@ export function SplitArt({ width, height, look, stacked = false, words = false }
   const disc = Math.min(width, height) * 0.2;
   // Marks sit a little outward, clear of the disc.
   const out = disc * 0.35;
-  const away = (by: number) => ({ transform: stacked ? [{ translateY: by }] : [{ translateX: by }] });
+  const away = (by: number) => ({ transform: [{ translateX: by }] });
   return (
     <View accessible={false} style={{ width, height, borderRadius: 16, overflow: "hidden", backgroundColor: left }}>
       <Svg
         width={width}
         height={height}
-        style={{ position: "absolute", left: stacked ? 0 : width / 2 - 8, top: stacked ? height / 2 - 8 : 0 }}
+        style={{ position: "absolute", left: width / 2 - 8, top: 0 }}
       >
-        <Path d={wavePath(stacked ? width : height, 110, stacked ? height : width, stacked)} fill={right} />
+        <Path d={wavePath(height, 110, width)} fill={right} />
       </Svg>
-      <View style={{ flex: 1, flexDirection: stacked ? "column" : "row" }}>
+      <View style={{ flex: 1, flexDirection: "row" }}>
         <View style={[cell, away(-out)]}>
           <MoonMark color={mark(left, inkL)} size={s} />
           {words && <Text style={[styles.word, { color: inkL }]}>Left</Text>}

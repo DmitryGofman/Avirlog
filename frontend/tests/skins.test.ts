@@ -46,7 +46,7 @@ test("split: the open side is wider, and 0 and 100 are really full", () => {
   assert.ok(to[0] <= -WAVE && to[3] >= 390 + WAVE);
   assert.deepEqual([-40, 0, 195, 390, 900].map((x) => shareAt(x, 390)), [0, 0, 50, 100, 100]);
   assert.equal(shareAt(390 * 0.83, 390), 85);
-  assert.ok(!wavePath(600, 420, 400, false).includes("NaN"));
+  assert.ok(!wavePath(600, 420, 400).includes("NaN"));
 });
 
 test("how long the open side has been open", () => {
