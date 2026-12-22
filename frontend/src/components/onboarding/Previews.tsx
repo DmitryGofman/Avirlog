@@ -19,6 +19,9 @@ import { fonts, STATE_META } from "@/src/theme/theme";
 
 const INK = "#1D2733";
 
+// A full-size Svg goes inside an absolute-fill View, never straight in a padded
+// one: on iPhone "100%" is then measured without the padding and falls short.
+
 /** The three buttons as a widget draws them, in the skin in use. */
 function Pad({ width, height, round = 14 }: { width: number; height: number; round?: number }) {
   const { skin, look } = useTheme();
@@ -32,15 +35,17 @@ function Pad({ width, height, round = 14 }: { width: number; height: number; rou
           const mark = Math.min(26, height * 0.26);
           return (
             <View key={side} style={{ flex: side === "both" ? 0.6 : 1, height: height - 12, alignItems: "center", justifyContent: "center", paddingBottom: height * 0.1, gap: 4 }}>
-              <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
-                <Defs>
-                  <LinearGradient id={`pad-${side}`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={hue.top} />
-                    <Stop offset="1" stopColor={hue.hem} />
-                  </LinearGradient>
-                </Defs>
-                <Path d="M0 0H100V86L50 100L0 86Z" fill={`url(#pad-${side})`} />
-              </Svg>
+              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <Defs>
+                    <LinearGradient id={`pad-${side}`} x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor={hue.top} />
+                      <Stop offset="1" stopColor={hue.hem} />
+                    </LinearGradient>
+                  </Defs>
+                  <Path d="M0 0H100V86L50 100L0 86Z" fill={`url(#pad-${side})`} />
+                </Svg>
+              </View>
               {side === "both" ? null : (
                 <View>{side === "left" ? <MoonMark color={hue.ink} size={mark} /> : <SunMark color={hue.ink} size={mark} />}</View>
               )}
@@ -58,16 +63,18 @@ function Pad({ width, height, round = 14 }: { width: number; height: number; rou
 function Phone({ children, width }: { children: ReactNode; width: number }) {
   return (
     <View style={[styles.phone, { width }]}>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id="wallpaper" x1="0" y1="0" x2="0.4" y2="1">
-            <Stop offset="0" stopColor="#2A3352" />
-            <Stop offset="0.6" stopColor="#5B5478" />
-            <Stop offset="1" stopColor="#A8717A" />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#wallpaper)" />
-      </Svg>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="wallpaper" x1="0" y1="0" x2="0.4" y2="1">
+              <Stop offset="0" stopColor="#2A3352" />
+              <Stop offset="0.6" stopColor="#5B5478" />
+              <Stop offset="1" stopColor="#A8717A" />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#wallpaper)" />
+        </Svg>
+      </View>
       {children}
     </View>
   );
