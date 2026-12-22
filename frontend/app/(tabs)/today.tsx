@@ -9,6 +9,7 @@ import { LogRow } from "@/src/components/LogRow";
 import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { useTheme } from "@/src/context/ThemeContext";
+import { settle } from "@/src/lib/insightsStats";
 import { api, todayStr } from "@/src/lib/api";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
@@ -25,7 +26,7 @@ export default function TodayScreen() {
 
   const insets = useSafeAreaInsets();
   const barSpace = useTabBarSpace();
-  const [logs, setLogs] = useState<BreathLog[] | null>(null);
+  const [all, setLogs] = useState<BreathLog[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [newestFirst, toggleOrder] = useNewestFirst();
@@ -52,7 +53,10 @@ export default function TodayScreen() {
     setRefreshing(false);
   };
 
-  const timeline = [...(logs ?? [])].sort(
+  // Figures use the settled logs; the list shows every tap.
+  const settled = all ? settle(all) : null;
+  const logs = settled?.logs ?? null;
+  const timeline = [...(all ?? [])].sort(
     (a, b) => (Date.parse(a.created_at) - Date.parse(b.created_at)) * (newestFirst ? -1 : 1),
   );
 
@@ -166,7 +170,7 @@ export default function TodayScreen() {
                 ))}
               </View>
               <Text style={[styles.distCaption, { color: colors.onSurfaceTertiary }]}>
-                Share of time in each state — each log holds until the next.
+                Share of time on each side. Each log holds until the next.
               </Text>
 
               {avgRight != null && (
@@ -227,7 +231,7 @@ export default function TodayScreen() {
               <OrderToggle testID="today-order-toggle" newestFirst={newestFirst} onPress={toggleOrder} />
             </View>
             {timeline.map((log) => (
-              <LogRow key={log.id} log={log} />
+              <LogRow key={log.id} log={log} retapped={settled?.skipped.has(log)} />
             ))}
           </>
         )}

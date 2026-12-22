@@ -7,7 +7,7 @@ import { fonts, radius, spacing } from "@/src/theme/theme";
 
 // Headline card: how long the dominant nostril usually lasts before it
 // changes. Recomputed from `logs` on every render, so it follows each refresh.
-export function SwitchCard({ logs, periodLabel }: { logs: StatLog[]; periodLabel: string }) {
+export function SwitchCard({ logs, periodLabel, retaps = 0 }: { logs: StatLog[]; periodLabel: string; retaps?: number }) {
   const { colors } = useTheme();
   const s = switchStats(logs);
   const has = s.avgMs != null && s.medianMs != null;
@@ -56,6 +56,12 @@ export function SwitchCard({ logs, periodLabel }: { logs: StatLog[]; periodLabel
             changes. It needs at least two switches within a day of logging.
           </Text>
         </>
+      )}
+      {retaps > 0 && (
+        <Text testID="insights-retaps" style={[styles.caveat, { color: colors.onSurface }]}>
+          {retaps} quick {retaps === 1 ? "re-tap" : "re-taps"} left out. When you tap again within a
+          minute, only the last tap counts.
+        </Text>
       )}
     </View>
   );

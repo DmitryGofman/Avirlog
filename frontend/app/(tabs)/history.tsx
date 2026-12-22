@@ -20,6 +20,7 @@ import { LogRow } from "@/src/components/LogRow";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
+import { settle } from "@/src/lib/insightsStats";
 import { api } from "@/src/lib/api";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
@@ -74,6 +75,8 @@ export default function HistoryScreen() {
     const out = [...dayLogs].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     return newestFirst ? out.reverse() : out;
   }, [dayLogs, newestFirst]);
+
+  const retapped = useMemo(() => settle(dayLogs ?? []).skipped, [dayLogs]);
 
   const orderToggle = <OrderToggle testID="history-order-toggle" newestFirst={newestFirst} onPress={toggleOrder} />;
 
@@ -280,6 +283,7 @@ export default function HistoryScreen() {
             )}
             {sortedLogs?.map((log) => (
               <LogRow
+                retapped={retapped.has(log)}
                 key={log.id}
                 log={log}
                 onEdit={(l) => setEditLog(l)}

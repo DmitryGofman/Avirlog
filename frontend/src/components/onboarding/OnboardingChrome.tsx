@@ -15,7 +15,7 @@ export function Page({
   width,
   centered,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   children?: React.ReactNode;
   width: number;
@@ -28,10 +28,28 @@ export function Page({
         contentContainerStyle={[styles.pageScroll, centered && styles.pageCentered]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.eyebrow, { color: colors.brand }]}>{eyebrow}</Text>
+        {eyebrow ? <Text style={[styles.eyebrow, { color: colors.onSurfaceTertiary }]}>{eyebrow}</Text> : null}
         <Text style={[styles.title, { ...journalTitle, fontSize: 32, lineHeight: 38 }, { color: colors.onSurface }]}>{title}</Text>
         {children}
       </ScrollView>
+    </View>
+  );
+}
+
+/** A short list of points: a mark, what it is, and one line about it. */
+export function Points({ items }: { items: { mark: React.ReactNode; title: string; text: string }[] }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.points}>
+      {items.map((p) => (
+        <View key={p.title} style={styles.point}>
+          <View style={styles.mark}>{p.mark}</View>
+          <View style={styles.cardText}>
+            <Text style={[styles.pointTitle, { color: colors.onSurface }]}>{p.title}</Text>
+            <Text style={[styles.pointText, { color: colors.onSurfaceSecondary }]}>{p.text}</Text>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -149,8 +167,8 @@ export const styles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.md,
   },
-  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, marginBottom: spacing.md },
-  small: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, marginTop: spacing.sm },
+  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, marginBottom: spacing.md },
+  small: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, marginTop: spacing.sm },
   card: {
     flexDirection: "row",
     gap: spacing.sm,
@@ -161,8 +179,13 @@ export const styles = StyleSheet.create({
   },
   pip: { width: 10, height: 10, borderRadius: 5, marginTop: 4 },
   cardText: { flex: 1 },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 14, marginBottom: 2 },
-  cardBody: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17 },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: 15, marginBottom: 2 },
+  cardBody: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19 },
+  points: { gap: 20, marginTop: spacing.sm },
+  point: { flexDirection: "row", gap: 14 },
+  mark: { width: 30, alignItems: "center", paddingTop: 1 },
+  pointTitle: { fontFamily: fonts.semibold, fontSize: 17, marginBottom: 2 },
+  pointText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },
   dots: { flexDirection: "row", gap: 5, justifyContent: "center", marginBottom: spacing.md },
   dot: { width: 5, height: 5, borderRadius: 3 },
   dotOn: { width: 16 },
@@ -174,5 +197,5 @@ export const styles = StyleSheet.create({
   },
   primaryText: { fontFamily: fonts.semibold, fontSize: 16 },
   ghost: { height: 40, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
-  ghostText: { fontFamily: fonts.medium, fontSize: 13 },
+  ghostText: { fontFamily: fonts.medium, fontSize: 14 },
 });

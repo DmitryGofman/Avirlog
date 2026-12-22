@@ -7,13 +7,14 @@
 // to let you test the idea, not to confirm it.
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { journalTitle , fonts, radius, spacing } from "@/src/theme/theme";
+import { TopicFigures } from "@/src/components/theory/Diagrams";
 import { useTheme } from "@/src/context/ThemeContext";
-import { Paper, PAPER_COUNT, THESIS, Tier, TIER_NOTE, TOPICS } from "@/src/lib/research";
+import { Paper, PAPER_COUNT, SHORT, THESIS, Tier, TIER_NOTE, TOPICS } from "@/src/lib/research";
 
 export default function TheoryScreen() {
   const { colors } = useTheme();
@@ -30,6 +31,9 @@ export default function TheoryScreen() {
         : tier === "Preliminary"
           ? colors.onSurfaceTertiary
           : colors.stateBoth;
+
+  // Studies stay folded away until asked for: the idea first, then its sources.
+  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const openPaper = (p: Paper) => {
     if (p.url) Linking.openURL(p.url).catch(() => {});
@@ -52,12 +56,18 @@ export default function TheoryScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* the honest thesis, up front */}
         <View style={[styles.thesis, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
-          <Text style={[styles.thesisText, { color: colors.onSurfaceSecondary }]}>{THESIS}</Text>
+          <Text style={[styles.topicTitle, { color: colors.onSurface, marginBottom: 12 }]}>In short</Text>
+          {SHORT.map((line) => (
+            <View key={line.head} style={{ marginBottom: 12 }}>
+              <Text style={[styles.shortHead, { color: colors.onSurface }]}>{line.head}</Text>
+              <Text style={[styles.thesisText, { color: colors.onSurfaceSecondary }]}>{line.text}</Text>
+            </View>
+          ))}
+          <Text style={[styles.thesisText, { color: colors.onSurface }]}>{THESIS}</Text>
         </View>
 
         <Text style={[styles.lead, { color: colors.onSurfaceTertiary }]}>
-          {PAPER_COUNT} sources, each checked against PubMed or the publisher. Tap any
-          study to open it.
+          {PAPER_COUNT} sources. The studies were checked against PubMed or the publisher.
         </Text>
 
         {/* what the grades mean */}
@@ -84,13 +94,27 @@ export default function TheoryScreen() {
             <Text style={[styles.topicTitle, { color: colors.onSurface }]}>{topic.title}</Text>
             <Text style={[styles.body, { color: colors.onSurfaceSecondary }]}>{topic.summary}</Text>
 
+            <TopicFigures topic={topic} />
+
             {topic.caveat ? (
               <View style={[styles.caveat, { borderLeftColor: tierColor(topic.tier), backgroundColor: colors.surfaceTertiary }]}>
                 <Text style={[styles.caveatText, { color: colors.onSurfaceSecondary }]}>{topic.caveat}</Text>
               </View>
             ) : null}
 
-            <View style={[styles.papers, { borderTopColor: colors.divider }]}>
+            <Pressable
+              testID={`theory-sources-${topic.key}`}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: !!open[topic.key] }}
+              onPress={() => setOpen((o) => ({ ...o, [topic.key]: !o[topic.key] }))}
+              style={({ pressed }) => [styles.sources, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Text style={[styles.sourcesText, { color: colors.onSurface }]}>
+                {topic.papers.length === 1 ? "The source" : `The ${topic.papers.length} sources`}
+              </Text>
+              <Ionicons name={open[topic.key] ? "chevron-up" : "chevron-down"} size={18} color={colors.onSurface} />
+            </Pressable>
+            {open[topic.key] ? <View style={[styles.papers, { borderTopColor: colors.divider }]}>
               {topic.papers.map((p) => (
                 <Pressable
                   key={p.title}
@@ -121,12 +145,12 @@ export default function TheoryScreen() {
                   ) : null}
                 </Pressable>
               ))}
-            </View>
+            </View> : null}
           </View>
         ))}
 
         <Text style={[styles.disclaimer, { color: colors.onSurfaceTertiary }]}>
-          Educational only — not medical advice. Nothing here is a treatment for any
+          For learning only, not medical advice. Nothing here is a treatment for any
           condition, and breathing practices are not a substitute for care from a
           clinician.
         </Text>
@@ -148,7 +172,10 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.semibold, fontSize: 24, letterSpacing: -0.5 },
   scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
   thesis: { borderRadius: radius.md, borderWidth: 1, padding: spacing.lg },
-  thesisText: { fontFamily: fonts.regular, fontSize: 14.5, lineHeight: 22, fontStyle: "italic" },
+  thesisText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
+  shortHead: { fontFamily: fonts.semibold, fontSize: 15, marginBottom: 2 },
+  sources: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44, marginTop: spacing.sm },
+  sourcesText: { fontFamily: fonts.semibold, fontSize: 15 },
   lead: {
     fontFamily: fonts.regular,
     fontSize: 13,
@@ -159,8 +186,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontFamily: fonts.medium,
     fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
     marginTop: spacing.sm,
     marginBottom: spacing.sm,
   },
@@ -177,22 +202,22 @@ const styles = StyleSheet.create({
     color: "#12140F",
   },
   topicTitle: { fontFamily: fonts.semibold, fontSize: 18, letterSpacing: -0.3 },
-  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, marginTop: spacing.sm },
+  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, marginTop: spacing.sm },
   caveat: {
     marginTop: spacing.md,
     padding: spacing.md,
     borderLeftWidth: 3,
     borderRadius: radius.sm,
   },
-  caveatText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 20 },
-  papers: { marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, gap: spacing.md },
+  caveatText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
+  papers: { marginTop: 0, paddingTop: spacing.md, borderTopWidth: 1, gap: spacing.md },
   paper: { gap: 2 },
   paperHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   paperCite: { fontFamily: fonts.semibold, fontSize: 13.5 },
   paperTitle: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19 },
-  paperJournal: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 17 },
+  paperJournal: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17 },
   paperFinding: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, marginTop: 3 },
-  skeptic: { fontFamily: fonts.medium, fontSize: 11.5, marginTop: 3 },
+  skeptic: { fontFamily: fonts.medium, fontSize: 13, marginTop: 3 },
   disclaimer: {
     fontFamily: fonts.regular,
     fontSize: 12,

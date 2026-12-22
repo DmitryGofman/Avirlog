@@ -8,6 +8,8 @@ import { BreathLog, fonts, radius, spacing, STATE_META } from "@/src/theme/theme
 
 interface LogRowProps {
   log: BreathLog;
+  /** Tapped again within a minute, so the figures leave this one out. */
+  retapped?: boolean;
   onEdit?: (log: BreathLog) => void;
   onDelete?: (log: BreathLog) => void;
 }
@@ -21,7 +23,7 @@ export function formatTime(iso: string): string {
   return `${hh}:${m} ${ampm}`;
 }
 
-export function LogRow({ log, onEdit, onDelete }: LogRowProps) {
+export function LogRow({ log, retapped, onEdit, onDelete }: LogRowProps) {
   const { colors } = useTheme();
 
   const meta = STATE_META[log.nostril_state];
@@ -39,7 +41,7 @@ export function LogRow({ log, onEdit, onDelete }: LogRowProps) {
   return (
     <View
       testID={`log-row-${log.id}`}
-      style={[styles.row,  { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+      style={[styles.row, retapped && { opacity: 0.6 }, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
     >
       <View style={[styles.stateDot, { backgroundColor: colors[meta.colorKey] }]} />
       <View style={styles.body}>
@@ -47,6 +49,9 @@ export function LogRow({ log, onEdit, onDelete }: LogRowProps) {
           <Text style={[styles.stateLabel, { color: colors.onSurface }]}>{meta.label}</Text>
           <Text style={[styles.time,  { color: colors.onSurfaceTertiary }]}>{formatTime(log.created_at)}</Text>
         </View>
+        {retapped ? (
+          <Text style={[styles.scores, { color: colors.onSurfaceTertiary }]}>Tapped again within a minute, not counted</Text>
+        ) : null}
         {scores.length > 0 && (
           <Text style={[styles.scores, { color: colors.onSurfaceTertiary }]}>{scores.join(" · ")}</Text>
         )}

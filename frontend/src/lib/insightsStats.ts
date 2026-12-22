@@ -31,6 +31,38 @@ function sortedByTime<T extends { created_at: string }>(logs: T[]): T[] {
   return [...logs].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
 
+export const RETAP_MS = 60 * 1000;
+
+/**
+ * Taps within a minute of each other are one reading, corrected: a nose does not
+ * change sides that fast. The last tap counts, at its own time. The minute runs
+ * from the first tap, so steady logging is never swallowed whole. Scores and
+ * tags given to an earlier tap are kept when the last one has none.
+ * `skipped` holds the taps that do not count; nothing is deleted.
+ */
+export function settle<T extends { created_at: string }>(logs: T[]): { logs: T[]; skipped: Set<T> } {
+  const out: T[] = [];
+  const skipped = new Set<T>();
+  let first = 0;
+  let last: T | null = null;
+  for (const l of sortedByTime(logs)) {
+    const t = Date.parse(l.created_at);
+    if (last && t - first < RETAP_MS) {
+      skipped.add(last);
+      const was = out[out.length - 1] as Record<string, unknown>;
+      const now = { ...l } as Record<string, unknown>;
+      for (const k of ["mood_score", "energy_score", "focus_score"]) now[k] = now[k] ?? was[k];
+      if (Array.isArray(was.tags) && Array.isArray(now.tags)) now.tags = [...new Set([...was.tags, ...now.tags])];
+      out[out.length - 1] = now as T;
+    } else {
+      first = t;
+      out.push(l);
+    }
+    last = l;
+  }
+  return { logs: out, skipped };
+}
+
 export interface SwitchStats {
   switches: number;
   intervals: number;

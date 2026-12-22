@@ -8,11 +8,11 @@
 import Constants from "expo-constants";
 
 // Bump this with each shipped batch, and note what it contains.
-export const CODE_REVISION = "r27";
+export const CODE_REVISION = "r28";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "widget and Live Activity buttons log without opening the app; Split is the default skin, with a new icon; Settings as a short list; time between switches first in Insights";
+  "flags roll up as real cloth, reminder test shows the card, new welcome pages, drawings in Theory, newest first in Today, quick re-taps count once";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {

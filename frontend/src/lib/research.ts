@@ -35,17 +35,21 @@ export interface Topic {
 }
 
 export const TIER_NOTE: Record<Tier, string> = {
-  Established: "Well replicated across independent studies.",
-  Emerging: "Several studies, but mixed or heterogeneous results.",
-  Preliminary: "Small or single studies — treat as a lead, not a fact.",
-  Traditional: "Heritage teaching, not an empirical finding.",
+  Established: "Found again and again by separate teams.",
+  Emerging: "Several studies, but the results differ.",
+  Preliminary: "Small or single studies. A lead, not a fact.",
+  Traditional: "Handed down, not measured.",
 };
 
+// The three things to take away, above everything else on the screen.
+export const SHORT: { head: string; text: string }[] = [
+  { head: "The side changes. That is measured.", text: "Air flows more through one nostril, then the other, over hours. Most people have a cycle and no two are the same." },
+  { head: "Slow breathing calms. That is well supported.", text: "It works through either nostril." },
+  { head: "What a side means is still open.", text: "Tradition says left rests and right acts. Some studies agree, others find no difference." },
+];
+
 export const THESIS =
-  "We reliably measure which nostril is open, and the nasal cycle is real physiology. " +
-  "The meaning of a given side — active vs. calming, Pingala vs. Ida — is a hypothesis " +
-  "from tradition with only preliminary and partly contradicted scientific support. " +
-  "AvirLog helps you test it on yourself.";
+  "AvirLog does not ask you to believe any of it. Log which side is open and how you feel, and see what holds for you.";
 
 export const TOPICS: Topic[] = [
   {
@@ -53,9 +57,9 @@ export const TOPICS: Topic[] = [
     title: "The nasal cycle is real",
     tier: "Established",
     summary:
-      "Healthy people alternate which nostril carries most airflow, driven by autonomic control of the venous sinusoids in the nose.",
+      "Inside each side of the nose, soft folds fill with blood and shrink again. When one side swells, the other opens. The autonomic nervous system, which also runs heartbeat and digestion, controls it.",
     caveat:
-      "It is far less tidy than popular accounts claim: only about 72% show a clearly defined cycle, the period is hours (mean ~2.6 h) rather than minutes, and it is irregular — not a clock.",
+      "It is not a clock. You may read that the side changes every 40 to 90 minutes; measured averages are longer, around two hours and more. In one study about 72% of people had a clearly defined cycle.",
     papers: [
       {
         authors: "Hasegawa, M. & Kern, E.B.",
@@ -108,9 +112,9 @@ export const TOPICS: Topic[] = [
     title: "Slow breathing changes physiology",
     tier: "Established",
     summary:
-      "Breathing slowly — under about 10 breaths a minute — raises heart-rate variability and shifts autonomic balance toward the calming, parasympathetic side.",
+      "Below about ten breaths a minute, the heart speeds up and slows down more with each breath. That is a sign of the calming, parasympathetic side at work.",
     caveat:
-      "This is the app's most defensible claim, and it does not depend on which nostril you breathe through.",
+      "This is the best supported idea in the app, and it does not depend on which nostril is open.",
     papers: [
       {
         authors: "Laborde, S. et al.",
@@ -155,7 +159,7 @@ export const TOPICS: Topic[] = [
     title: "Nasal breathing reaches the brain",
     tier: "Established",
     summary:
-      "Breathing through the nose — not the mouth — synchronises rhythms in brain regions tied to memory and emotion, and the nose is the body's main source of airway nitric oxide.",
+      "Breathing through the nose, not the mouth, sets a rhythm in brain areas for memory and emotion. The sinuses also make nitric oxide, a gas that nasal breathing carries down to the lungs.",
     papers: [
       {
         authors: "Zelano, C. et al.",
@@ -201,9 +205,9 @@ export const TOPICS: Topic[] = [
     title: "Does the side mean anything?",
     tier: "Emerging",
     summary:
-      "Some studies link right-nostril breathing to more activating effects and left-nostril to more calming ones. Others find nothing of the sort. This is the tradition's central claim, and it is the least settled part of the app.",
+      "The old claim: right wakes you up, left calms you down. Some studies find it, others find nothing of the kind. It is the least settled part of the app.",
     caveat:
-      "Read the two studies marked below: they found no laterality effect, or found the benefit came from breathing slowly rather than from the nostril. AvirLog labels side-based guidance as a suggestion to test, never as fact.",
+      "Most of these studies had people breathe through one nostril on purpose. That is not the same as the side that happens to be open. So take the tips after a log as things to try, not as facts.",
     papers: [
       {
         authors: "Telles, S. et al.",
@@ -282,9 +286,9 @@ export const TOPICS: Topic[] = [
     title: "Alternate-nostril breathing",
     tier: "Emerging",
     summary:
-      "Trials of alternate-nostril breathing report lower blood pressure and better vigilance, but the pooled evidence is heterogeneous.",
+      "Breathing in through one side and out through the other, in turn. Trials report lower blood pressure and better alertness, but their results differ a lot.",
     caveat:
-      "The meta-analysis found heterogeneity above 75%. Treat this as a promising adjunct, never as a replacement for medical treatment.",
+      "Promising, not proven, and never a replacement for medical treatment.",
     papers: [
       {
         authors: "Nam, T.G. et al.",
@@ -320,7 +324,7 @@ export const TOPICS: Topic[] = [
     title: "Effects on cognition and mood",
     tier: "Preliminary",
     summary:
-      "A handful of small studies suggest nostril side may nudge spatial versus verbal performance. The effects are small and inconsistently significant.",
+      "A few small studies suggest that the side may slightly favour spatial or verbal tasks. The effects are small and do not always show up.",
     papers: [
       {
         authors: "Jella, S.A. & Shannahoff-Khalsa, D.S.",
@@ -357,9 +361,9 @@ export const TOPICS: Topic[] = [
     title: "Where the tradition comes from",
     tier: "Traditional",
     summary:
-      "Swara Yoga is systematised in the Shiva Svarodaya, a Sanskrit text of roughly 395 sutras. It names breath flowing through ida (left, cooling/lunar), pingala (right, warming/solar) and sushumna (central), and prescribes actions by which is dominant.",
+      "Swara Yoga, the yoga of the flowing breath, is set out in the Shiva Svarodaya, a Sanskrit text of about 395 verses told as a talk between Shiva and Parvati. It names three flows: Ida on the left, Pingala on the right, Sushumna when both are even. For each one it lists what to do, and what to leave.",
     caveat:
-      "This is an interpretive framework and heritage teaching. AvirLog uses its vocabulary because it is the origin of the practice — not as evidence.",
+      "This is teaching, not evidence. AvirLog uses its words because the practice comes from here.",
     papers: [
       {
         authors: "Shiva Svarodaya",
@@ -368,6 +372,30 @@ export const TOPICS: Topic[] = [
         journal: "Traditional source, ~395 sutras",
         finding: "A dialogue of Shiva and Parvati systematising swara yoga and its prescriptions by nostril dominance.",
         url: "https://en.wikipedia.org/wiki/Shiva_Swarodaya",
+      },
+      {
+        authors: "Ram Kumar Rai (translator)",
+        year: 1980,
+        title: "Shiva Svarodaya, text with English translation",
+        journal: "Free scan, Internet Archive",
+        finding: "The text itself. Verses 62 to 63 give the side at sunrise and the hour each side is said to last.",
+        url: "https://archive.org/details/yshivasvarodayatextwithenglishtranslationramkumarrai",
+      },
+      {
+        authors: "Swami Sivananda",
+        year: 1954,
+        title: "Svara Yoga",
+        journal: "Free scan, Internet Archive",
+        finding: "A short, clear guide. Spells out the timetable for every day of the moon, and says that Ida and Pingala are not the nerves themselves.",
+        url: "https://archive.org/details/svara-yoga",
+      },
+      {
+        authors: "A. S. Rangacharya",
+        year: 1965,
+        title: "Swara Sastra: The Key to Correct Breathing",
+        journal: "Pocket book, Eluru, India. Free scan",
+        finding: "A small booklet with a chart of the side said to be open in every hour of every lunar day.",
+        url: "https://archive.org/details/swara-sastra-key-to-correct-breathing-1",
       },
     ],
   },

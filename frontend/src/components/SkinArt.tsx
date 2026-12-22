@@ -39,7 +39,8 @@ export function SplitArt({ width, height, look, words = false, round = 16 }: { w
   const mark = (c: string, ink: string) => (ink === "#FFFFFF" ? mix(c, c === right ? "#FBEBCB" : "#FFFFFF", 0.88) : darken(c, 0.7));
   const s = Math.min(width, height) * (words ? 0.26 : 0.32);
   const cell = { flex: 1, alignItems: "center" as const, justifyContent: "center" as const, gap: 6 };
-  const disc = Math.min(width, height) * 0.2;
+  // Small pads still name Both, as the real widgets do.
+  const disc = Math.min(width, height) * (words && height < 150 ? 0.4 : 0.2);
   // Marks sit a little outward, clear of the disc.
   const out = disc * 0.35;
   const away = (by: number) => ({ transform: [{ translateX: by }] });
@@ -63,7 +64,7 @@ export function SplitArt({ width, height, look, words = false, round = 16 }: { w
         </View>
       </View>
       <View style={[styles.disc, { width: disc, height: disc, borderRadius: disc / 2, left: (width - disc) / 2, top: (height - disc) / 2 }]}>
-        {words && disc > 34 && <Text style={styles.both}>Both</Text>}
+        {words && disc > 32 && <Text style={[styles.both, disc < 42 && { fontSize: 11 }]}>Both</Text>}
       </View>
     </View>
   );

@@ -24,9 +24,9 @@ export interface SwaraInfo {
 export const SWARA: Record<NostrilState, SwaraInfo> = {
   left: {
     sanskrit: "Ida",
-    essence: "Cooling · parasympathetic · introspective",
+    essence: "Cooling · restful · inward",
     description:
-      "Left-nostril (Ida) flow engages the parasympathetic “rest and digest” system — calming and cooling, and biased toward the creative right brain. A good window for reflection and recovery.",
+      "The moon’s side: cool, inward and receptive. Tradition calls it a time to rest, reflect, read and create. It is often linked with the “rest and digest” side of the nervous system; studies on that are mixed.",
     activities: [
       { label: "Physical", text: "Gentle movement — yoga, stretching, a slow walk" },
       { label: "Mental", text: "Reading, creative writing, meditation" },
@@ -89,9 +89,9 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
   },
   right: {
     sanskrit: "Pingala",
-    essence: "Heating · sympathetic · energizing",
+    essence: "Warming · active · outward",
     description:
-      "Right-nostril (Pingala) flow engages the sympathetic “fight or flight” system — heating and energizing, biased toward the logical left brain. A good window for action and output.",
+      "The sun’s side: warm, outward and active. Tradition calls it a time to exercise, plan, decide and lead. It is often linked with the “fight or flight” side of the nervous system; studies on that are mixed.",
     activities: [
       { label: "Physical", text: "Intensive exercise — running, HIIT, sports" },
       { label: "Mental", text: "Analytical tasks, strategic planning, debate" },
@@ -156,7 +156,7 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
     sanskrit: "Sushumna",
     essence: "Balanced · meditative · harmonious",
     description:
-      "When both nostrils flow equally (Sushumna), the autonomic system is balanced — an auspicious window for meditation, study, and creative focus.",
+      "Both sides flow evenly, often for a short while as one side hands over to the other. Tradition keeps this time for meditation and stillness.",
     activities: [
       { label: "Physical", text: "Moderate exercise or yoga; flexibility work" },
       { label: "Mental", text: "Deep concentration, study, creative brainstorming" },

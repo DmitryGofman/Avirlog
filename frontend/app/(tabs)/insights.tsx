@@ -15,6 +15,7 @@ import { LunarPanel } from "@/src/components/insights/LunarPanel";
 import { BalanceLine } from "@/src/components/insights/BalanceLine";
 import { SwitchCard } from "@/src/components/insights/SwitchCard";
 import { WeekdayBars } from "@/src/components/insights/WeekdayBars";
+import { settle } from "@/src/lib/insightsStats";
 import { api, daysAgoStr, todayStr } from "@/src/lib/api";
 import { useDevicePrefs } from "@/src/lib/devicePrefs";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
@@ -35,6 +36,7 @@ export default function InsightsScreen() {
   const insets = useSafeAreaInsets();
   const barSpace = useTabBarSpace();
   const [logs, setLogs] = useState<BreathLog[] | null>(null);
+  const [retaps, setRetaps] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [pulls, setPulls] = useState(0);
@@ -46,7 +48,9 @@ export default function InsightsScreen() {
       setError(null);
       const data = await api<BreathLog[]>(`/logs?start=${daysAgoStr(29)}&end=${todayStr()}`);
       if (!data.length) setOlder((await api<unknown[]>("/logs/dates")).length > 0);
-      setLogs(data);
+      const settled = settle(data);
+      setLogs(settled.logs);
+      setRetaps(settled.skipped.size);
     } catch (e: any) {
       setError(e.message ?? "Could not load insights");
     }
@@ -213,7 +217,7 @@ export default function InsightsScreen() {
           </View>
         )}
 
-        {logs !== null && !error && totalLogs > 0 && <SwitchCard logs={logs} periodLabel="last 30 days" />}
+        {logs !== null && !error && totalLogs > 0 && <SwitchCard logs={logs} periodLabel="last 30 days" retaps={retaps} />}
         {logs !== null && !error && (totalLogs > 0 || older) && <CalendarView refresh={pulls} />}
 
         {logs !== null && !error && totalLogs > 0 && (

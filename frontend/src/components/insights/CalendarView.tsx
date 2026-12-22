@@ -11,6 +11,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import Svg, { Path } from "react-native-svg";
 
 import { useTheme } from "@/src/context/ThemeContext";
+import { settle } from "@/src/lib/insightsStats";
 import { api, todayStr } from "@/src/lib/api";
 import {
   byDay,
@@ -70,7 +71,7 @@ export function CalendarView({ refresh }: { refresh: number }) {
     try {
       const data = await api<CalendarLog[]>(`/logs?start=${start}&end=${end}`);
       if (mine !== turn.current) return;
-      setLogs(data);
+      setLogs(settle(data).logs);
       setFailed(false);
     } catch {
       if (mine === turn.current) setFailed(true);

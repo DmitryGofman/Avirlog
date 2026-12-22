@@ -1,163 +1,144 @@
-// Static previews of the surfaces the welcome flow describes: the reminder
-// notification, the Live Activity card, and the two widget shapes.
+// The pictures of the welcome pages: a Lock Screen with the reminder card and a
+// notification, and a Home Screen with the widget. They follow the skin and
+// colours in use, because the real ones do.
 //
-// These are mock-ups, not the real components — the real ones are a WidgetKit
-// extension and an ActivityKit activity, neither of which can render inside the
-// app. The strings here are copied from the shipping surfaces on purpose, so
-// what a new user is shown is what they will actually see:
-//   · title/body          → scheduleNextReminder() in src/lib/notifications.ts
-//   · "LOG YOUR BREATH"   → BreathLiveActivity in targets/widget/index.swift
-//   · "BREATH", Both bar  → AvirLogWidgetView in the same file
-// If those change, change these.
-import React from "react";
+// Drawings, not the real surfaces (those are WidgetKit and ActivityKit and cannot
+// run inside the app), so the words are copied from what ships:
+//   · notification         → reminderContent() in src/lib/notifications.ts
+//   · "Notice your breath" → BreathActivityView in targets/widget/index.swift
+import { Image } from "expo-image";
+import React, { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
+import { SplitArt } from "@/src/components/SkinArt";
+import { MoonMark, SunMark } from "@/src/components/SplitLog";
 import { useTheme } from "@/src/context/ThemeContext";
-import { fonts, radius, spacing } from "@/src/theme/theme";
+import { fonts, STATE_META } from "@/src/theme/theme";
 
-export function NotificationPreview() {
-  const { colors } = useTheme();
-  return (
-    <View
-      style={[styles.notif, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
-    >
-      <View style={styles.notifHead}>
-        <View style={styles.notifIcon}>
-          <View style={[styles.iconHalf, { backgroundColor: colors.stateLeft }]} />
-          <View style={[styles.iconHalf, { backgroundColor: colors.stateRight }]} />
-        </View>
-        <Text style={[styles.notifApp, { color: colors.onSurfaceTertiary }]}>AVIRLOG</Text>
-        <Text style={[styles.notifWhen, { color: colors.onSurfaceTertiary }]}>now</Text>
+const INK = "#1D2733";
+
+/** The three buttons as a widget draws them, in the skin in use. */
+function Pad({ width, height, round = 14 }: { width: number; height: number; round?: number }) {
+  const { skin, look } = useTheme();
+  return skin === "split" ? (
+    <SplitArt width={width} height={height} look={look} round={round} words />
+  ) : (
+    <View style={{ width, height, borderRadius: round, overflow: "hidden", backgroundColor: "#2B2E47", paddingHorizontal: 10, paddingTop: 6 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {(["left", "both", "right"] as const).map((side) => {
+          const hue = look.flags[side];
+          const mark = Math.min(26, height * 0.26);
+          return (
+            <View key={side} style={{ flex: side === "both" ? 0.6 : 1, height: height - 12, alignItems: "center", justifyContent: "center", paddingBottom: height * 0.1, gap: 4 }}>
+              <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+                <Defs>
+                  <LinearGradient id={`pad-${side}`} x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0" stopColor={hue.top} />
+                    <Stop offset="1" stopColor={hue.hem} />
+                  </LinearGradient>
+                </Defs>
+                <Path d="M0 0H100V86L50 100L0 86Z" fill={`url(#pad-${side})`} />
+              </Svg>
+              {side === "both" ? null : (
+                <View>{side === "left" ? <MoonMark color={hue.ink} size={mark} /> : <SunMark color={hue.ink} size={mark} />}</View>
+              )}
+              <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: hue.ink }}>{STATE_META[side].label}</Text>
+            </View>
+          );
+        })}
       </View>
-      <Text style={[styles.notifTitle, { color: colors.onSurface }]}>Breath check</Text>
-      <Text style={[styles.notifBody, { color: colors.onSurfaceSecondary }]}>
-        Which nostril is active? Hold to log · Left / Both / Right
-      </Text>
-      <View style={styles.actions}>
-        <Action label="Left" color={colors.stateLeft} ink={colors.onStateLeft} />
-        <Action label="Both" color={colors.stateBoth} ink={colors.onStateBoth} />
-        <Action label="Right" color={colors.stateRight} ink={colors.onStateRight} />
-      </View>
+      <View style={styles.rod} />
     </View>
   );
 }
 
-export function LiveActivityPreview() {
-  const { colors } = useTheme();
+/** A phone's screen, on a soft evening wallpaper. */
+function Phone({ children, width }: { children: ReactNode; width: number }) {
   return (
-    <View style={[styles.la, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}>
-      <View style={styles.laHead}>
-        <Text style={[styles.laTitle, { color: colors.onSurfaceTertiary }]}>LOG YOUR BREATH</Text>
-        <Text style={[styles.laTimer, { color: colors.onSurface }]}>12:04</Text>
-      </View>
-      <View style={styles.actions}>
-        <Action label="Left" color={colors.stateLeft} ink={colors.onStateLeft} />
-        <Action label="Both" color={colors.stateBoth} ink={colors.onStateBoth} />
-        <Action label="Right" color={colors.stateRight} ink={colors.onStateRight} />
-      </View>
+    <View style={[styles.phone, { width }]}>
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id="wallpaper" x1="0" y1="0" x2="0.4" y2="1">
+            <Stop offset="0" stopColor="#2A3352" />
+            <Stop offset="0.6" stopColor="#5B5478" />
+            <Stop offset="1" stopColor="#A8717A" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#wallpaper)" />
+      </Svg>
+      {children}
     </View>
   );
 }
 
-// The home-screen tile in its shipped layout: two big side buttons over a slim
-// Both bar.
-export function WidgetPreview() {
-  const { colors } = useTheme();
+/** The Lock Screen when a reminder is due: the card, and a notification. */
+export function LockScreenPreview({ width }: { width: number }) {
+  const { skin } = useTheme();
+  const inner = width - 24;
+  const light = skin === "split";
   return (
-    <View style={styles.tiles}>
-      <View style={[styles.tile, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}>
-        <Text style={[styles.tileTitle, { color: colors.onSurfaceTertiary }]}>BREATH</Text>
-        <View style={styles.tilePair}>
-          <View style={[styles.tileBtn, { backgroundColor: colors.stateLeft }]}>
-            <Text style={[styles.tileBtnText, { color: colors.onStateLeft }]}>Left</Text>
+    <View accessible accessibilityRole="image" accessibilityLabel="A Lock Screen with the AvirLog card and an AvirLog notification">
+      <Phone width={width}>
+        <Text style={styles.clock}>9:41</Text>
+        <View style={[styles.card, { backgroundColor: light ? "#FFFFFF" : "#2B2E47" }]}>
+          <View style={styles.cardHead}>
+            <Text style={[styles.cardTitle, { color: light ? INK : "#FFFFFF" }]}>Notice your breath</Text>
+            <Text style={[styles.cardTime, { color: light ? INK : "#FFFFFF" }]}>Due now</Text>
           </View>
-          <View style={[styles.tileBtn, { backgroundColor: colors.stateRight }]}>
-            <Text style={[styles.tileBtnText, { color: colors.onStateRight }]}>Right</Text>
+          <Pad width={inner - 28} height={84} />
+        </View>
+        <View style={styles.notice}>
+          <Image source={require("../../../assets/images/prism-icon.png")} style={styles.icon} />
+          <View style={{ flex: 1 }}>
+            <View style={styles.cardHead}>
+              <Text style={styles.noticeTitle}>Breath check</Text>
+              <Text style={styles.noticeTime}>now</Text>
+            </View>
+            <Text style={styles.noticeText}>Which nostril is active? Hold to log · Left / Both / Right</Text>
           </View>
         </View>
-        <View style={[styles.tileBoth, { backgroundColor: colors.stateBoth }]}>
-          <Text style={[styles.tileBothText, { color: colors.onStateBoth }]}>Both</Text>
-        </View>
-      </View>
-
-      <View style={[styles.lock, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}>
-        <Text style={[styles.tileTitle, { color: colors.onSurfaceTertiary }]}>BREATH</Text>
-        <View style={styles.lockRow}>
-          <View style={[styles.lockBtn, { backgroundColor: colors.border }]}>
-            <Text style={[styles.lockBtnText, { color: colors.onSurface }]}>L</Text>
-          </View>
-          <View style={[styles.lockBtn, styles.lockBoth, { backgroundColor: colors.border }]}>
-            <Text style={[styles.lockBtnText, { color: colors.onSurface }]}>B</Text>
-          </View>
-          <View style={[styles.lockBtn, { backgroundColor: colors.border }]}>
-            <Text style={[styles.lockBtnText, { color: colors.onSurface }]}>R</Text>
-          </View>
-        </View>
-        <Text style={[styles.lockCaption, { color: colors.onSurfaceTertiary }]}>LOCK SCREEN</Text>
-      </View>
+      </Phone>
     </View>
   );
 }
 
-function Action({ label, color, ink }: { label: string; color: string; ink: string }) {
+/** The Home Screen with the widget among other apps. */
+export function HomeScreenPreview({ width }: { width: number }) {
+  const gap = 14;
+  const cell = (width - 32 - gap * 3) / 4;
+  const icon = (key: string) => <View key={key} style={{ width: cell, height: cell, borderRadius: cell * 0.24, backgroundColor: "rgba(255,255,255,0.2)" }} />;
+  const wide = width - 32;
   return (
-    <View style={[styles.action, { backgroundColor: color }]}>
-      <Text style={[styles.actionText, { color: ink }]}>{label}</Text>
+    <View accessible accessibilityRole="image" accessibilityLabel="A Home Screen with the AvirLog widget above the other apps">
+      <Phone width={width}>
+        <View style={{ gap, paddingHorizontal: 4, paddingVertical: 6 }}>
+          <View>
+            <View style={styles.widget}>
+              <Pad width={wide - 16} height={cell * 2} round={16} />
+            </View>
+            <Text style={styles.widgetName}>AvirLog</Text>
+          </View>
+          <View style={{ flexDirection: "row", gap }}>{["a", "b", "c", "d"].map(icon)}</View>
+        </View>
+      </Phone>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  notif: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
-  notifHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  notifIcon: { width: 16, height: 16, borderRadius: 5, flexDirection: "row", overflow: "hidden" },
-  iconHalf: { flex: 1 },
-  notifApp: { fontFamily: fonts.medium, fontSize: 9, letterSpacing: 1.2 },
-  notifWhen: { fontFamily: fonts.regular, fontSize: 9, marginLeft: "auto" },
-  notifTitle: { fontFamily: fonts.semibold, fontSize: 14, marginTop: spacing.xs },
-  notifBody: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, marginTop: 1 },
-
-  la: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md },
-  laHead: { flexDirection: "row", alignItems: "center" },
-  laTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 10,
-    letterSpacing: 1.6,
-  },
-  laTimer: { fontFamily: fonts.semibold, fontSize: 14, marginLeft: "auto" },
-
-  actions: { flexDirection: "row", gap: 5, marginTop: spacing.sm },
-  action: { flex: 1, borderRadius: 9, paddingVertical: 9, alignItems: "center" },
-  actionText: { fontFamily: fonts.semibold, fontSize: 12 },
-
-  tiles: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
-  tile: { width: 116, borderWidth: 1, borderRadius: 18, padding: 9, gap: 4 },
-  tileTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 7,
-    letterSpacing: 1.6,
-    textAlign: "center",
-  },
-  tilePair: { flexDirection: "row", gap: 4 },
-  tileBtn: { flex: 1, borderRadius: 8, paddingVertical: 22, alignItems: "center" },
-  tileBtnText: { fontFamily: fonts.bold, fontSize: 10 },
-  tileBoth: { borderRadius: 8, paddingVertical: 8, alignItems: "center" },
-  tileBothText: { fontFamily: fonts.bold, fontSize: 9 },
-
-  lock: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: 10 },
-  lockRow: { flexDirection: "row", gap: 4, marginTop: 6 },
-  lockBtn: {
-    flex: 1,
-    borderRadius: 6,
-    paddingVertical: 10,
-    alignItems: "center",
-  },
-  lockBoth: { flex: 0, width: 26 },
-  lockBtnText: { fontFamily: fonts.bold, fontSize: 11 },
-  lockCaption: {
-    fontFamily: fonts.medium,
-    fontSize: 7,
-    letterSpacing: 0.6,
-    marginTop: 6,
-  },
+  rod: { position: "absolute", top: 4, left: 4, right: 4, height: 4, borderRadius: 2, backgroundColor: "#5C3D21" },
+  phone: { alignSelf: "center", borderRadius: 30, overflow: "hidden", padding: 12, gap: 10 },
+  clock: { fontFamily: fonts.semibold, fontSize: 46, color: "#FFFFFF", textAlign: "center", letterSpacing: -1, marginVertical: 2 },
+  card: { borderRadius: 22, padding: 14, gap: 10 },
+  cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: 16 },
+  cardTime: { fontFamily: fonts.semibold, fontSize: 14 },
+  notice: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 20, padding: 12, backgroundColor: "rgba(255,255,255,0.86)" },
+  icon: { width: 36, height: 36, borderRadius: 9 },
+  noticeTitle: { fontFamily: fonts.semibold, fontSize: 14, color: INK },
+  noticeTime: { fontFamily: fonts.regular, fontSize: 12, color: "#5A6472" },
+  noticeText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: INK },
+  widget: { borderRadius: 22, padding: 8, backgroundColor: "#FFFFFF" },
+  widgetName: { fontFamily: fonts.medium, fontSize: 12, color: "#FFFFFF", textAlign: "center", marginTop: 5 },
 });

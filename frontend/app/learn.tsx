@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { journalTitle , fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
+import { PairsTable } from "@/src/components/theory/Diagrams";
 import { useTheme } from "@/src/context/ThemeContext";
 import { PAPER_COUNT } from "@/src/lib/research";
 import { SWARA } from "@/src/lib/swara";
@@ -12,9 +13,9 @@ import { SWARA } from "@/src/lib/swara";
 const ORDER: NostrilState[] = ["left", "right", "both"];
 
 const BENEFITS = [
-  "The nose warms, humidifies and filters air, and releases nitric oxide — boosting oxygen uptake by roughly 18% over mouth-breathing.",
-  "Nasal breathing is linked to lower blood pressure and higher heart-rate variability (James Nestor, “Breath”).",
-  "Healthy adults naturally alternate nostril dominance on an ultradian rhythm — typically 1–4 hours per side — regulated by the autonomic nervous system.",
+  "The nose warms, moistens and filters the air, and adds nitric oxide on its way to the lungs.",
+  "In a small trial of 20 adults, breathing through the nose lowered blood pressure compared with breathing through the mouth (Watso, 2023).",
+  "The sides take turns by themselves. The nervous system that runs heartbeat and digestion also controls this.",
 ];
 
 export default function LearnScreen() {
@@ -38,9 +39,14 @@ export default function LearnScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={[styles.lead, { color: colors.onSurfaceSecondary }]}>
-          Your breath alternates which nostril leads, in a slow daily rhythm. Each state reflects a
-          different nervous-system tone — and suits different kinds of activity.
+          One nostril is often more open than the other, and the side changes over hours. Swara Yoga
+          gives each side a character and its own best activities. Try them, and see what fits you.
         </Text>
+
+        <View style={[styles.card, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
+          <Text style={[styles.cardTitle, { color: colors.onSurface }]}>The two sides</Text>
+          <PairsTable />
+        </View>
 
         {ORDER.map((state) => {
           const meta = STATE_META[state];
@@ -93,8 +99,7 @@ export default function LearnScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardTitle, { color: colors.onSurface }]}>Theory &amp; evidence</Text>
             <Text style={[styles.body, { color: colors.onSurfaceSecondary }]}>
-              What the research actually shows — {PAPER_COUNT} sources graded by how strong the
-              evidence is, including the studies that argue against the side-based claim.
+              Drawings, the old timetable, and {PAPER_COUNT} sources, for and against.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceTertiary} />
@@ -102,7 +107,7 @@ export default function LearnScreen() {
 
         <Text style={[styles.disclaimer, { color: colors.onSurfaceTertiary }]}>
           Grounded in Swara Yoga tradition (Shiva Swarodaya) and modern studies of the nasal cycle.
-          Educational only — not medical advice.
+          For learning only, not medical advice.
         </Text>
       </ScrollView>
     </View>

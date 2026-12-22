@@ -1,17 +1,16 @@
-// The welcome flow. Eight pages in two runs:
-//   1–3  teach — the idea, the three states, the tap
-//   4–6  set up — reminder rhythm, what a reminder looks like, the widget
-//   7–8  close — what the log gives you, then the research consent question
+// The welcome pages, nine in three runs:
+//   1–4  what this is, why it exists, what the sides mean, how to check
+//   5–7  set up: how often, what a reminder looks like, the widget
+//   8–9  what you get to see, then the research question
 //
-// Screens 4 and 8 write real settings, so the app is configured by the time
-// someone arrives at it; 5 and 6 are illustrative. "Skip setup" jumps to 7
-// rather than the end, because the consent question must never be skipped past.
+// Page 5 and the last one write real settings. "Skip setup" jumps to 8 rather
+// than the end, because the research question must never be skipped past.
 //
-// Copy note: the claims here are deliberately hedged to match src/lib/research.ts
-// — the cycle is hours-long, irregular, and not universal, and the meaning of a
-// side is a hypothesis, not a finding. Do not "tighten" this into the tidier
-// popular version; the app's own Theory screen contradicts it.
+// The claims are hedged to match src/lib/research.ts: the cycle is irregular and
+// differs from person to person, and what a side means is tradition with mixed
+// evidence. Do not tighten this into the tidier popular version.
 import {useReducedMotion} from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
@@ -34,14 +33,13 @@ import {
   GhostButton,
   InfoCard,
   Page,
+  Points,
   PrimaryButton,
   Small,
 } from "@/src/components/onboarding/OnboardingChrome";
-import {
-  LiveActivityPreview,
-  NotificationPreview,
-  WidgetPreview,
-} from "@/src/components/onboarding/Previews";
+import { HomeScreenPreview, LockScreenPreview } from "@/src/components/onboarding/Previews";
+import { ExampleDay } from "@/src/components/theory/Diagrams";
+import { MoonMark, SunMark } from "@/src/components/SplitLog";
 import { SkinArt } from "@/src/components/SkinArt";
 import { useToast } from "@/src/components/Toast";
 import { useTheme } from "@/src/context/ThemeContext";
@@ -51,12 +49,12 @@ import { markOnboardingSeen } from "@/src/lib/onboarding";
 import { ensurePermission, scheduleNextReminder } from "@/src/lib/notifications";
 import { fonts, radius, spacing } from "@/src/theme/theme";
 
-const PAGES = 8;
+const PAGES = 9;
 // Zero-based. The three pages that get their own footer are named so the
 // footer's branches can't drift out of step with the page order.
-const REMINDER_PAGE = 3;
-const BENEFITS_PAGE = 6;
-const CONSENT_PAGE = 7;
+const REMINDER_PAGE = 4;
+const BENEFITS_PAGE = 7;
+const CONSENT_PAGE = 8;
 
 // Mirrors INTERVALS in app/(tabs)/settings.tsx. An hour is preselected.
 const INTERVALS = [
@@ -75,11 +73,19 @@ export default function Onboarding() {
   const { width: windowWidth } = useWindowDimensions();
   const width = Platform.OS === "web" ? Math.min(windowWidth, 520) : windowWidth;
 
+  const art = Math.min(width - 48, 340);
+  const icon = (name: React.ComponentProps<typeof Ionicons>["name"]) => <Ionicons name={name} size={24} color={colors.onSurface} />;
+  const number = (n: number) => (
+    <View style={[styles.stepNum, { backgroundColor: colors.surfaceInverse }]}>
+      <Text style={[styles.stepNumText, { color: colors.onSurfaceInverse }]}>{n}</Text>
+    </View>
+  );
+
   const reduced = useReducedMotion();
   const scroller = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
 
-  // Screen 4 state, applied when they tap through.
+  // Reminder page state, applied when they tap through.
   const [interval, setIntervalSeconds] = useState(3600);
   const [quiet, setQuiet] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -103,7 +109,7 @@ export default function Onboarding() {
     } catch {
       // A failed write must not trap anyone in onboarding — the same switch
       // lives in Settings, and consent defaults to off.
-      showToast("Could not save your choice — you can set it in Settings", "error");
+      showToast("Could not save your choice. You can set it in Settings", "error");
     }
     await markOnboardingSeen();
     router.replace("/(tabs)/log");
@@ -136,7 +142,7 @@ export default function Onboarding() {
         quiet_end_minutes: 7 * 60,
       });
     } catch {
-      showToast("Could not set reminders — you can turn them on in Settings", "error");
+      showToast("Could not set reminders. You can turn them on in Settings", "error");
     }
     setBusy(false);
     goTo(page + 1);
@@ -152,45 +158,63 @@ export default function Onboarding() {
         onMomentumScrollEnd={onScrollEnd}
         style={styles.pager}
       >
-        {/* 1 — welcome */}
-        <Page eyebrow="AvirLog" title="Your breath journal" width={width} centered>
-          <View style={{marginVertical: 20}}><SkinArt height={206} /></View>
+        {/* 1 — what it is */}
+        <Page title="Your breath changes sides. See when." width={width} centered>
+          <View style={{ marginTop: 14, marginBottom: 26 }}><SkinArt height={Math.min(230, (width - 48) / 1.5)} /></View>
           <Body>
-            One nostril may feel more open than the other. Notice which side it is, write down how you feel, and see what changes over time.
+            One nostril is often more open than the other, and the side changes over hours. AvirLog
+            makes noticing it quick and fun.
           </Body>
+          <Small>No account needed. A journal, not medical advice.</Small>
         </Page>
 
-        {/* 2 — the nasal cycle */}
-        <Page eyebrow="The nasal cycle" title="Real physiology — but not a clock" width={width}>
-          <Body>
-            Dominance alternates over hours, typically one to four per side. It is irregular, and in
-            one study only about 72% of people showed a clearly defined cycle. Yours is worth
-            measuring rather than assuming.
-          </Body>
-          <InfoCard pip={colors.stateLeft} title="Left · Ida" text="Tradition links it to calm and cooling." />
-          <InfoCard pip={colors.stateRight} title="Right · Pingala" text="Tradition links it to activity and heat." />
-          <InfoCard pip={colors.stateBoth} title="Both · Sushumna" text="The balanced in-between, prized for meditation." />
-          <Small>
-            What each side means is a hypothesis with mixed evidence — see Theory &amp; evidence in
-            Settings.
-          </Small>
+        {/* 2 — why it exists */}
+        <Page title="Why AvirLog exists" width={width} centered>
+          <Points
+            items={[
+              { mark: icon("leaf-outline"), title: "To bring you back to your breath", text: "One small question, a few times a day: which side is open now?" },
+              { mark: icon("person-outline"), title: "To find your own rhythm", text: "Everyone’s cycle is their own. A log shows yours instead of an average." },
+              { mark: icon("flask-outline"), title: "To test an old idea", text: "Yoga gives each side its own best activities. See if that holds for you." },
+              { mark: icon("people-outline"), title: "To map how people breathe", text: "If many people choose to share, real patterns can show." },
+            ]}
+          />
         </Page>
 
-        {/* 3 — how to log */}
-        <Page eyebrow="Checking takes five seconds" title="Breathe, notice, tap" width={width}>
-          <Body>
-            Close one nostril, breathe in. Then the other. Tap whichever side felt freer — or Both if
-            you cannot tell them apart.
-          </Body>
-          <View style={{marginVertical: 20}}><SkinArt height={206} words /></View>
-          <Small>Next: three quick settings so a check never interrupts anything.</Small>
+        {/* 3 — what the sides mean */}
+        <Page title="The moon and the sun, in your breath" width={width} centered>
+          <Points
+            items={[
+              { mark: <MoonMark color={colors.stateLeft} size={30} />, title: "Left · Ida, the moon", text: "Yin, the feminine. Linked with rest and recovery. A time to reflect, read and create." },
+              { mark: <SunMark color={colors.stateRight} size={30} />, title: "Right · Pingala, the sun", text: "Yang, the masculine. Linked with energy and action. A time to move, plan and decide." },
+              { mark: <View style={[styles.bothMark, { borderColor: colors.stateBoth }]} />, title: "Both · Sushumna", text: "The balance in between. A time to meditate." },
+            ]}
+          />
+          <View style={{ marginTop: 22 }}>
+            <Small>
+              These meanings come from tradition. That the side changes is well measured; what a side
+              does to you is not settled. Theory and evidence, in Settings, shows the studies for and
+              against.
+            </Small>
+          </View>
         </Page>
 
-        {/* 4 — reminders (writes settings) */}
-        <Page eyebrow="Setup · 1 of 3" title="How often should we nudge you?" width={width}>
+        {/* 4 — how to check */}
+        <Page title="Check in five seconds" width={width} centered>
+          <View style={{ marginTop: 6, marginBottom: 24 }}><SkinArt height={Math.min(206, (width - 48) / 1.5)} words /></View>
+          <Points
+            items={[
+              { mark: number(1), title: "Breathe", text: "Close one nostril and breathe in. Then the other." },
+              { mark: number(2), title: "Notice", text: "Which side let more air through?" },
+              { mark: number(3), title: "Tap", text: "That side, or Both if you cannot tell them apart." },
+            ]}
+          />
+        </Page>
+
+        {/* 5 — reminders (writes settings) */}
+        <Page eyebrow="Set up · 1 of 3" title="How often should we ask?" width={width}>
           <Body>
-            A gentle nudge on a steady rhythm. Skipping one is fine — the next still comes, and every
-            log restarts the countdown from that moment.
+            A gentle reminder, on a steady rhythm. Skip one and the next still comes. Each log starts
+            the count again.
           </Body>
           <View style={styles.pills}>
             {INTERVALS.map((i) => {
@@ -221,8 +245,7 @@ export default function Onboarding() {
             })}
           </View>
           <Small>
-            An hour is a good place to start. The short ones are there so you can watch the whole
-            loop work today.
+            An hour is a good start. The short ones are for trying it out.
           </Small>
           <View
             style={[
@@ -233,7 +256,7 @@ export default function Onboarding() {
             <View style={styles.quietText}>
               <Text style={[styles.quietTitle, { color: colors.onSurface }]}>Sleep time</Text>
               <Text style={[styles.quietSub, { color: colors.onSurfaceTertiary }]}>
-                Silent 22:00 → 07:00
+                Silent from 22:00 to 07:00
               </Text>
             </View>
             <Switch
@@ -246,52 +269,51 @@ export default function Onboarding() {
           </View>
         </Page>
 
-        {/* 5 — what a reminder looks like */}
-        <Page eyebrow="Setup · 2 of 3" title="What a nudge looks like" width={width}>
-          <Body>Both let you answer without opening AvirLog.</Body>
-          <Small>A notification — hold it to reveal the buttons</Small>
-          <View style={styles.previewGap}>
-            <NotificationPreview />
-          </View>
-          <Small>A Live Activity — sits on the Lock Screen, counting down</Small>
-          <View style={styles.previewGap}>
-            <LiveActivityPreview />
-          </View>
-          <Small>Choose either or both under Reminders in Settings.</Small>
+        {/* 6 — what a reminder looks like */}
+        <Page eyebrow="Set up · 2 of 3" title="Answer from the Lock Screen" width={width}>
+          <LockScreenPreview width={art} />
+          <View style={{ height: 18 }} />
+          <Points
+            items={[
+              { mark: icon("albums-outline"), title: "The card", text: "Stays on the Lock Screen until you tap a side." },
+              { mark: icon("notifications-outline"), title: "The notification", text: "Hold it to see Left, Both and Right." },
+            ]}
+          />
+          <Small>Choose one or both in Settings, under Reminders.</Small>
         </Page>
 
-        {/* 6 — the widget */}
-        <Page eyebrow="Setup · 3 of 3" title="Put it where your thumb already is" width={width}>
-          <Body>A widget logs in one tap — no app, no unlock.</Body>
-          <View style={styles.previewGap}>
-            <WidgetPreview />
-          </View>
-          <Step n={1} text="Touch and hold your Home Screen, then tap +." />
-          <Step n={2} text="Search AvirLog. Pick Breath Log for the three buttons, or Breath Blend for preset percentages." />
-          <Step n={3} text="Choose a size and add it. Taps register even while locked." />
+        {/* 7 — the widget */}
+        <Page eyebrow="Set up · 3 of 3" title="Log in one tap" width={width}>
+          <HomeScreenPreview width={art} />
+          <View style={{ height: 18 }} />
+          <Points
+            items={[
+              { mark: number(1), title: "Hold your Home Screen", text: "Tap Edit, then Add Widget." },
+              { mark: number(2), title: "Search for AvirLog", text: "Breath Log has the three buttons. Breath Blend has set percentages." },
+              { mark: number(3), title: "Add it", text: "Now one tap on a side logs it, without opening the app." },
+            ]}
+          />
+          <Small>There is one for the Lock Screen and for Apple Watch too.</Small>
         </Page>
 
-        {/* 7 — benefits */}
-        <Page eyebrow="Why keep the log" title="Patterns you cannot see in a day" width={width}>
-          <InfoCard
-            title="Your record, day by day"
-            text="How often each side led, your average balance, and your most one-sided readings."
-          />
-          <InfoCard
-            title="Mood, energy, focus"
-            text="Score a log if you want to; the daily averages sit beside your balance."
-          />
-          <InfoCard
-            title="Timing choices"
-            text="Tradition says to eat, rest and start hard work on the matching swara. Test it on your own data."
+        {/* 8 — what you get to see */}
+        <Page title="What you will see" width={width} centered>
+          <ExampleDay />
+          <View style={{ height: 22 }} />
+          <Points
+            items={[
+              { mark: icon("time-outline"), title: "How long between switches", text: "Your own number, not a rule from a book." },
+              { mark: icon("calendar-outline"), title: "Which side led each day", text: "A calendar of your breath, beside the moon and the sun." },
+              { mark: icon("happy-outline"), title: "How you felt", text: "Add mood, energy and focus, and compare them with the side." },
+            ]}
           />
         </Page>
 
-        {/* 8 — research consent */}
-        <Page eyebrow="One question before you start" title="Help map the human nasal cycle" width={width}>
+        {/* 9 — research consent */}
+        <Page eyebrow="One question before you start" title="Together, we can map how people breathe" width={width}>
           <Body>
-            AvirLog is also a research project. If you have an account and you say yes, some fields
-            of your logs may join a research dataset under a pseudonymous ID.
+            AvirLog is also a research project. If you make an account and say yes, some fields of your
+            logs may join a research dataset, under a code instead of your name.
           </Body>
           <InfoCard
             title="Shared"
@@ -300,7 +322,7 @@ export default function Onboarding() {
           <InfoCard title="Never shared" text="Your email, name, account ID, notes or tags." />
           <InfoCard
             title="Your call, always"
-            text="Off by default and only used with an account. Turn it off any time in Settings; later exports leave you out, but copies already downloaded cannot be recalled."
+            text="Off unless you say yes, and only used with an account. Turn it off any time in Settings: later exports leave you out, but copies already downloaded cannot be recalled."
           />
           <Small>The Everyone summary appears once enough people have joined.</Small>
         </Page>
@@ -318,7 +340,7 @@ export default function Onboarding() {
             />
             <GhostButton
               testID="onboarding-consent-no"
-              label="Not now — just log privately"
+              label="Not now, just log privately"
               onPress={() => finish(false)}
             />
           </>
@@ -332,7 +354,7 @@ export default function Onboarding() {
             />
             <GhostButton
               testID="onboarding-skip-setup"
-              label="Skip setup — I'll do it in Settings"
+              label="Skip, I’ll do it in Settings"
               onPress={() => goTo(BENEFITS_PAGE)}
             />
           </>
@@ -348,18 +370,6 @@ export default function Onboarding() {
   );
 }
 
-function Step({ n, text }: { n: number; text: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.step}>
-      <View style={[styles.stepNum, { backgroundColor: colors.surfaceTertiary }]}>
-        <Text style={[styles.stepNumText, { color: colors.onSurface }]}>{n}</Text>
-      </View>
-      <Text style={[styles.stepText, { color: colors.onSurfaceSecondary }]}>{text}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   pager: { flex: 1 },
@@ -367,7 +377,7 @@ const styles = StyleSheet.create({
 
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   pill: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  pillText: { fontFamily: fonts.medium, fontSize: 12 },
+  pillText: { fontFamily: fonts.medium, fontSize: 14 },
 
   quietRow: {
     flexDirection: "row",
@@ -379,13 +389,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   quietText: { flex: 1 },
-  quietTitle: { fontFamily: fonts.semibold, fontSize: 14 },
-  quietSub: { fontFamily: fonts.regular, fontSize: 12, marginTop: 1 },
+  quietTitle: { fontFamily: fonts.semibold, fontSize: 16 },
+  quietSub: { fontFamily: fonts.regular, fontSize: 14, marginTop: 1 },
 
-  previewGap: { marginTop: spacing.xs, marginBottom: spacing.md },
-
-  step: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
-  stepNum: { width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  stepNumText: { fontFamily: fonts.bold, fontSize: 10 },
-  stepText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  bothMark: { width: 24, height: 24, borderRadius: 12, borderWidth: 5, marginTop: 2 },
+  stepNum: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  stepNumText: { fontFamily: fonts.semibold, fontSize: 14 },
 });

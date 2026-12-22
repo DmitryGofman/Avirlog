@@ -10,6 +10,7 @@ import {
   weekdayIndex,
   weekdayShares,
   type StatLog,
+  settle,
   type State,
 } from "../src/lib/insightsStats.ts";
 
@@ -102,4 +103,28 @@ test("dailyTimeline fills missing days", () => {
   assert.deepEqual(t.map((d) => d.date), ["2024-05-01", "2024-05-02", "2024-05-03"]);
   assert.equal(t[0].total, 0);
   assert.equal(t[2].share.left, 0.5);
+});
+
+test("taps within a minute count once, as the last one", () => {
+  const at = (sec: number, nostril_state: State, more = {}) => ({
+    nostril_state,
+    created_at: new Date(Date.UTC(2026, 0, 5, 9, 0, sec)).toISOString(),
+    local_date: "2026-01-05",
+    local_hour: 9,
+    ...more,
+  });
+  const logs = [at(0, "left", { mood_score: 7, tags: ["Tea"] }), at(5, "right", { tags: [] }), at(40, "left", { tags: ["Work"] }), at(7200, "right"), at(7205, "left"), at(14400, "right")];
+  const s = settle(logs);
+  assert.deepEqual(s.logs.map((l) => l.nostril_state), ["left", "left", "right"]);
+  assert.equal(s.logs[0].created_at, logs[2].created_at);
+  assert.equal((s.logs[0] as { mood_score?: number }).mood_score, 7);
+  assert.deepEqual((s.logs[0] as { tags?: string[] }).tags, ["Tea", "Work"]);
+  assert.equal(s.skipped.size, 3);
+  assert.equal(s.skipped.has(logs[2]), false);
+  assert.equal(switchStats(s.logs).switches, 1);
+});
+
+test("steady logging is not swallowed: the minute runs from the first tap", () => {
+  const logs = [0, 40, 80, 120].map((sec) => ({ created_at: new Date(Date.UTC(2026, 0, 5, 9, 0, sec)).toISOString() }));
+  assert.equal(settle(logs).logs.length, 2);
 });
