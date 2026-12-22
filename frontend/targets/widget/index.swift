@@ -162,8 +162,9 @@ struct BreathActivityView: View {
   var body: some View {
     let look = WidgetSkin.look
     // Split sits on white like its widgets, Flags on the valley's near ground.
-    let ground = look.isSplit ? Color.white : look.nearColor
-    let ink = look.isSplit ? SkinColor.ink : Color.white
+    // In glass the wallpaper shows through, smoked so that white letters read.
+    let ground = look.isGlass ? Color.black.opacity(0.42) : (look.isSplit ? Color.white : look.nearColor)
+    let ink = look.isSplit && !look.isGlass ? SkinColor.ink : Color.white
     VStack(spacing: 12) {
       HStack {
         if logged { LoggedMark(size: 24).overlay(Circle().stroke(ink.opacity(0.25), lineWidth: 1)) }
@@ -294,15 +295,36 @@ struct AvirLogWidgetView: View {
         .padding(.horizontal, isLarge ? 16 : 14)
         .frame(height: footHeight)
         .frame(maxWidth: .infinity)
-        .background(look.isSplit && !mono ? (entry.due ? SkinColor.dueStrip : Color.white) : Color.clear)
+        .background { footGround }
+        .foregroundColor(footInk)
     }
-    .foregroundColor(look.isSplit && !mono ? SkinColor.ink : .white)
     .containerBackground(for: .widget) {
       if look.isSplit {
         SkinColor.hex(look.split.left)
       } else {
         SkinValley(look: look, due: entry.due, ground: isLarge ? 74 : 12)
       }
+    }
+  }
+
+  private var glass: Bool { look.isGlass && !mono }
+  private var footInk: Color {
+    guard look.isSplit && !mono else { return .white }
+    return glass && look.isDeep && !entry.due ? .white : SkinColor.ink
+  }
+
+  // Glass: the picture goes on behind the foot, frosted.
+  @ViewBuilder
+  private var footGround: some View {
+    if glass {
+      ZStack {
+        if look.isSplit { SkinFrost(look: look, share: advanced ? 0.5 : skinShare(entry.summary.last?.state), soft: 0.14) }
+        SkinGlass(shape: Rectangle(), wash: look.isSplit
+          ? (entry.due ? SkinColor.dueStrip.opacity(0.8) : (look.isDeep ? .black.opacity(0.22) : .white.opacity(0.5)))
+          : (entry.due ? SkinColor.hex("#C9733A").opacity(0.55) : .black.opacity(0.2)))
+      }
+    } else if look.isSplit && !mono {
+      entry.due ? SkinColor.dueStrip : Color.white
     }
   }
 
@@ -387,7 +409,7 @@ struct AvirLogWidgetView: View {
     let shown = entry.summary.today
     return HStack(spacing: shown.count > 60 ? 0 : 1.5) {
       ForEach(0..<shown.count, id: \.self) { i in
-        mono ? Color.white.opacity(shown[i].state == "left" ? 0.45 : (shown[i].state == "right" ? 1 : 0.7)) : look.color(shown[i].state)
+        mono ? Color.white.opacity(shown[i].state == "left" ? 0.45 : (shown[i].state == "right" ? 1 : 0.7)) : (glass && look.isSplit ? SkinColor.mix(look.split[shown[i].state], "#FFFFFF", 0.32) : look.color(shown[i].state))
       }
       if shown.isEmpty { Color.clear }
     }

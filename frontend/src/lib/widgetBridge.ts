@@ -96,7 +96,7 @@ export function setWidgetAdvanced(advanced: boolean): void {
 // The valley's colours by day, and when a reminder is due (a sunset).
 const VALLEY = { day: ["#5B7187", "#9FB2B8"], due: ["#C9733A", "#F2C27C"], far: "#6E818C", near: "#2F3541", rod: "#6A4527" };
 
-export function setWidgetLook({ skin, cloth, look, tint }: { skin: Skin; cloth: ClothKind; look: Look; tint: SkyTint }): void {
+export function setWidgetLook({ skin, cloth, look, tint, glass }: { skin: Skin; cloth: ClothKind; look: Look; tint: SkyTint; glass: boolean }): void {
   if (!M) return;
   const t = (hex: string) => tintHex(hex, tint);
   const next = JSON.stringify({
@@ -109,6 +109,7 @@ export function setWidgetLook({ skin, cloth, look, tint }: { skin: Skin; cloth: 
     far: t(VALLEY.far),
     near: t(VALLEY.near),
     rod: t(VALLEY.rod),
+    glass,
   });
   if (M.getString("look") === next) return;
   M.setString("look", next);

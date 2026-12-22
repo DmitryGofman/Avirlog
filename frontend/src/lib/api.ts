@@ -213,14 +213,18 @@ async function toError(res: Response): Promise<ApiError> {
 // (widgetBridge → breathLog → api).
 type LogsChangedListener = () => void;
 const logsChangedListeners: LogsChangedListener[] = [];
-export function onLogsChanged(listener: LogsChangedListener): void {
+export function onLogsChanged(listener: LogsChangedListener): () => void {
   logsChangedListeners.push(listener);
+  return () => {
+    const i = logsChangedListeners.indexOf(listener);
+    if (i >= 0) logsChangedListeners.splice(i, 1);
+  };
 }
 
 export async function api<T = any>(path: string, options: ApiOptions = {}): Promise<T> {
   const result = await request<T>(path, options);
   if ((options.method ?? "GET") !== "GET" && path.startsWith("/logs")) {
-    for (const l of logsChangedListeners) l();
+    for (const l of [...logsChangedListeners]) l();
   }
   return result;
 }

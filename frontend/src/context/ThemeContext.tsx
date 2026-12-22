@@ -92,9 +92,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (!loaded) return;
     const day = tinted ? (isCustom ? customSky(custom.sky) : SKY_TINTS[paperName]) : SKY_TINTS.Prism;
     const tint = night ? nightTint(day) : day;
-    setWidgetLook({ skin, cloth, look, tint });
+    setWidgetLook({ skin, cloth, look, tint, glass });
     setWatchLook({ skin, cloth, look });
-  }, [paperName, isCustom, custom.sky, loaded, skin, cloth, look, tinted, night]);
+  }, [paperName, isCustom, custom.sky, loaded, skin, cloth, look, tinted, night, glass]);
   useEffect(() => {
     if (loaded) setWidgetExtras({ moon: home_moon, sun: home_sun, tips: suggest_activity });
   }, [loaded, home_moon, home_sun, suggest_activity]);

@@ -10,6 +10,7 @@ import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
+import { useLogsChanged } from "@/src/hooks/use-logs-changed";
 import { settle } from "@/src/lib/insightsStats";
 import { api, todayStr } from "@/src/lib/api";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
@@ -47,6 +48,7 @@ export default function TodayScreen() {
       load();
     }, [load]),
   );
+  useLogsChanged(load);
 
   const onRefresh = async () => {
     setRefreshing(true);

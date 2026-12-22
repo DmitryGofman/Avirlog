@@ -15,9 +15,10 @@ import { hapticFailed, hapticLogged, hapticPress } from "@/src/lib/haptics";
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
-import { Glow } from "@/src/components/Glass";
+import { GlassFill, Glow } from "@/src/components/Glass";
+import { useLogsChanged } from "@/src/hooks/use-logs-changed";
 import { useTheme } from "@/src/context/ThemeContext";
-import { api, todayStr } from "@/src/lib/api";
+import { api, daysAgoStr, todayStr } from "@/src/lib/api";
 import { blendToState, type SidesLog } from "@/src/lib/blend";
 import { afterLog, ReminderConfig } from "@/src/lib/notifications";
 import { setWidgetAdvanced } from "@/src/lib/widgetBridge";
@@ -29,7 +30,7 @@ import { BreathLog, fonts, NostrilState, STATE_META } from "@/src/theme/theme";
 
 export default function QuickLogScreen() {
   const reduced = useReducedMotion();
-  const { colors, skin, look } = useTheme();
+  const { colors, skin, look, glass, mode } = useTheme();
   const sky = useSkyPalette();
   const prefs = useDevicePrefs();
   const fx = useRef<IceFireEffectHandle>(null);
@@ -59,6 +60,7 @@ export default function QuickLogScreen() {
   const [logs, setLogs] = useState<BreathLog[]>([]);
   const [date, setDate] = useState(new Date());
   const [head, setHead] = useState(120);
+  const [panelHeight, setPanelHeight] = useState(120);
   const [dragging, setDragging] = useState(false);
   const { width, height } = useWindowDimensions();
   const { showToast } = useToast();
@@ -73,32 +75,45 @@ export default function QuickLogScreen() {
   const [advanced, setAdvanced] = useState(false);
   const [advancedStyle, setAdvancedStyle] = useState<"blend" | "pad">("blend");
   const [guidance, setGuidance] = useState("");
+  // The side open before today's first log: the widget keeps it past midnight,
+  // so this screen does too.
+  const [before, setBefore] = useState<NostrilState | null>(null);
+  // The latest request wins: quick taps must not end on an older answer.
+  const turn = useRef(0);
+  const loadLogs = useCallback(() => {
+    const mine = ++turn.current;
+    const day = todayStr();
+    setDate(new Date());
+    api<BreathLog[]>(`/logs?start=${daysAgoStr(6)}&end=${day}`)
+      .then((rows) => {
+        if (mine !== turn.current) return;
+        const sorted = [...rows].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+        setLogs(sorted.filter((row) => row.local_date === day));
+        setBefore(sorted.filter((row) => row.local_date !== day).pop()?.nostril_state ?? null);
+      })
+      .catch(() => {
+        if (mine === turn.current) showToast("Could not load today’s entries", "error");
+      });
+  }, [showToast]);
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      let day = "";
-      function refresh() {
-        const next = todayStr();
-        if (day === next) return;
-        day = next;
-        setDate(new Date());
-        api<BreathLog[]>(`/logs?date=${day}`)
-          .then((rows) => {
-            if (active && day === next)
-              setLogs([...rows].sort((a, b) => a.created_at.localeCompare(b.created_at)));
-          })
-          .catch(() => {
-            if (active) showToast("Could not load today’s entries", "error");
-          });
-      }
-      refresh();
-      const timer = setInterval(refresh, 30000);
+      let day = todayStr();
+      loadLogs();
+      const timer = setInterval(() => {
+        if (day === todayStr()) return;
+        day = todayStr();
+        loadLogs();
+      }, 30000);
       return () => {
-        active = false;
+        turn.current++;
         clearInterval(timer);
       };
-    }, [showToast]),
+    }, [loadLogs]),
   );
+  // Logs made on the widget, the card or the watch arrive while this is open.
+  useLogsChanged(loadLogs, () => {
+    turn.current++;
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -264,7 +279,7 @@ export default function QuickLogScreen() {
   // the heading and the rod: that is where the moon crosses.
   const tall = !split && height >= 740;
   const title = !advanced ? "Which side is open?" : dragging ? "Let go to log" : free ? "How open is each?" : split ? "Drag to balance" : "Pull a flag down";
-  const last = logs.length ? logs[logs.length - 1] : null;
+  const open = logs.length ? logs[logs.length - 1].nostril_state : before;
 
   const header = (
     <View style={split ? scene.headSplit : undefined} onLayout={(e) => setHead(e.nativeEvent.layout.height)} pointerEvents="box-none">
@@ -272,7 +287,8 @@ export default function QuickLogScreen() {
         <Text style={[scene.date, over]} numberOfLines={1} adjustsFontSizeToFit>
           {dateLine}
         </Text>
-        <View accessibilityRole="tablist" style={scene.mode}>
+        <View accessibilityRole="tablist" style={[scene.mode, glass && scene.clear]}>
+          {glass && <GlassFill tint="#121720" amount={0.3} dark radius={19} />}
           {([false, true] as const).map((value) => {
             const on = advanced === value;
             const name = value ? "Pull" : "Tap";
@@ -285,9 +301,9 @@ export default function QuickLogScreen() {
                 accessibilityLabel={name}
                 hitSlop={{ top: 6, bottom: 6 }}
                 onPress={() => chooseMode(value)}
-                style={[scene.modeItem, on && scene.modeOn]}
+                style={[scene.modeItem, on && (glass ? scene.modeGlass : scene.modeOn)]}
               >
-                <Text style={[scene.modeText, { color: on ? INK_DARK : "#FFFFFF" }]}>{name}</Text>
+                <Text style={[scene.modeText, { color: on && !glass ? INK_DARK : "#FFFFFF" }]}>{name}</Text>
               </Pressable>
             );
           })}
@@ -298,8 +314,9 @@ export default function QuickLogScreen() {
           accessibilityLabel="Breath guide"
           hitSlop={6}
           onPress={() => router.push("/learn")}
-          style={scene.round}
+          style={[scene.round, glass && scene.clear]}
         >
+          {glass && <GlassFill tint="#121720" amount={0.3} dark radius={19} />}
           <Feather name="book-open" size={17} color="#FFFFFF" />
         </Pressable>
       </View>
@@ -367,6 +384,42 @@ export default function QuickLogScreen() {
     </Pressable>
   );
 
+  // Glass: the same lines on a pane that floats over the picture.
+  const panel = (color: string, tint: string, dark: boolean) => (
+    <View style={scene.panel} onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}>
+      <GlassFill tint={tint} amount={0.5} dark={dark} radius={26} />
+      {status(color, false)}
+      {today(color, false, dark ? "rgba(255,255,255,0.2)" : "rgba(29,39,51,0.14)")}
+    </View>
+  );
+
+  // Split in glass: the two fields run behind everything, to the foot.
+  if (split && glass) {
+    return (
+      <View testID="quick-log-screen" style={{ flex: 1, backgroundColor: colors.surface }}>
+        <SplitLog
+          pull={advanced}
+          free={free}
+          open={open}
+          headroom={insets.top + 12 + head}
+          footroom={barSpace + panelHeight}
+          onLog={logState}
+          onLogBlend={(r) => logState(blendToState(r), r)}
+          onLogSides={logSides}
+          onDragging={setDragging}
+        />
+        <View pointerEvents="box-none" style={[scene.overlay, { paddingTop: insets.top + 12 }]}>
+          {header}
+        </View>
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 18, right: 18, bottom: barSpace - 4 }}>
+          {panel(colors.onSurface, colors.surface, mode === "dark")}
+        </View>
+        <IceFireEffect ref={fx} />
+        {sheet}
+      </View>
+    );
+  }
+
   // Split: two fields and the wave between them, with a plain strip below.
   if (split) {
     return (
@@ -376,7 +429,7 @@ export default function QuickLogScreen() {
           <SplitLog
             pull={advanced}
             free={free}
-            open={last?.nostril_state ?? null}
+            open={open}
             headroom={insets.top + 12 + head}
             onLog={logState}
             onLogBlend={(r) => logState(blendToState(r), r)}
@@ -413,8 +466,14 @@ export default function QuickLogScreen() {
           onLogSides={logSides}
         />
       </View>
-      {status(sky.text, true)}
-      {today(sky.text, true, "rgba(255,255,255,0.18)")}
+      {glass ? (
+        <View style={{ marginHorizontal: -6, marginTop: 10 }}>{panel("#FFFFFF", "#10131F", true)}</View>
+      ) : (
+        <>
+          {status(sky.text, true)}
+          {today(sky.text, true, "rgba(255,255,255,0.18)")}
+        </>
+      )}
       <IceFireEffect ref={fx} />
       {sheet}
     </View>
@@ -451,6 +510,9 @@ const scene = StyleSheet.create({
   mode: { flexDirection: "row", height: 38, width: 116, borderRadius: 19, padding: 3, backgroundColor: "rgba(18,23,32,0.5)" },
   modeItem: { flex: 1, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   modeOn: { backgroundColor: "#FFFFFF" },
+  modeGlass: { backgroundColor: "rgba(255,255,255,0.28)" },
+  clear: { backgroundColor: "transparent" },
+  panel: { borderRadius: 26, paddingHorizontal: 18, paddingBottom: 12 },
   modeText: { fontFamily: fonts.semibold, fontSize: 14 },
   round: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(18,23,32,0.5)" },
   buttons: { flex: 1 },

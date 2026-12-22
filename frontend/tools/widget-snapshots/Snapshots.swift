@@ -53,6 +53,12 @@ struct SnapshotTool {
     pale.split = SkinSides(left: "#8DB0F5", both: "#C3A0F0", right: "#F58E82")
     looks.append(("split-midnight", pale))
 
+    for (id, base) in [("glass-split", split), ("glass-split-midnight", pale), ("glass-stitched", looks[0].1)] {
+      var l = base
+      l.glass = true
+      looks.append((id, l))
+    }
+
     WidgetSkin.forcedDay = WidgetSkin.SkyDay(sun: "↑6:35 ↓16:39", moon: "↑14:51 ↓4:52", phase: 0.44)
     let justNow = BreathEntry(date: now, due: false, justLogged: true,
                               summary: BreathSummary(day + [LogPoint(state: "right", at: ago(0.1))], at: now))
@@ -76,7 +82,13 @@ struct SnapshotTool {
       for (kind, logged, advanced) in [("open", false, false), ("blend", false, true), ("logged", true, false)] {
         save(BreathActivityView(endsAt: now.addingTimeInterval(18 * 60 + 32), logged: logged, stale: false, advanced: advanced)
                .frame(width: 370)
-               .background(look.isSplit ? Color.white : look.nearColor)
+               .background {
+                 if look.isGlass {
+                   // A bright wallpaper, blurred as iOS does it.
+                   LinearGradient(colors: [.orange, .pink, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing)
+                   Color.black.opacity(0.42)
+                 } else if look.isSplit { Color.white } else { look.nearColor }
+               }
                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                .padding(12),
              "\(dir)/live-activity-\(kind).png")

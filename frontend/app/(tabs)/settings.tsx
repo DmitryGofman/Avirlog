@@ -691,7 +691,7 @@ export default function SettingsScreen() {
         />
         <PrefSwitch
           label="Liquid Glass"
-          sub="See-through cards, sheets and bottom bar. Real Liquid Glass on iOS 26, a soft blur on older versions."
+          sub="See-through controls, cards, sheets and widgets. Real Liquid Glass in the app on iOS 26, a soft blur on older versions."
           pref="liquid_glass"
         />
       </Card>

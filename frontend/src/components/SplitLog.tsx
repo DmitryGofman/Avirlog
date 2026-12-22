@@ -12,6 +12,7 @@ import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, 
 import { useReducedMotion } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { GlassFill } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { sidesFrom, type SidesLog } from "@/src/lib/blend";
 import { darken, lighten, mix } from "@/src/lib/customTheme";
@@ -51,6 +52,8 @@ interface Props {
   open: NostrilState | null;
   /** Height at the top taken by the date, times and heading. */
   headroom: number;
+  /** Height at the bottom covered by the glass panel and the tab bar. */
+  footroom?: number;
   onLog: (state: NostrilState) => void;
   onLogBlend: (rightPct: number) => void;
   onDragging?: (dragging: boolean) => void;
@@ -58,8 +61,8 @@ interface Props {
   onLogSides: (log: SidesLog) => void;
 }
 
-export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, free = false, onLogSides }: Props) {
-  const { look, night } = useTheme();
+export function SplitLog({ pull, open, headroom, footroom = 0, onLog, onLogBlend, onDragging, free = false, onLogSides }: Props) {
+  const { look, night, glass } = useTheme();
   const reduced = useReducedMotion();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const size = box.w;
@@ -127,7 +130,7 @@ export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, 
   // Always the latest values inside the one PanResponder.
   // Pull keeps a row of ready-made splits at the foot of the field.
   // The disc's run across the edge, for `level`: from its 0 to its 100.
-  const foot = pull ? 76 : 12;
+  const foot = (pull ? 76 : 12) + footroom;
   const run = { from: Math.max(headroom + DISC, box.h - foot - DISC / 2 - 10), to: headroom + DISC / 2 };
   const latest = { size, pull, pct, logBlend, onDragging, free, level, run };
   const now = useRef(latest);
@@ -251,6 +254,10 @@ export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, 
   // What is not filled goes quieter: toward white where the names are dark.
   const veil = inkL === INK_DARK && inkR === INK_DARK ? "rgba(255,255,255,0.42)" : inkL === inkR ? "rgba(8,12,20,0.42)" : "rgba(8,12,20,0.2)";
 
+  // The glass disc: smoked where the names are white, clear white where not.
+  const smoked = inkL === INK_LIGHT && inkR === INK_LIGHT;
+  const discInk = glass && smoked ? INK_LIGHT : INK_DARK;
+
   const label = (side: "left" | "right") => {
     const isLeft = side === "left";
     const { move, fade } = room(isLeft);
@@ -292,7 +299,7 @@ export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, 
             {[0, 38].map((dy) => (
               <Path
                 key={dy}
-                d={`M-20 ${box.h * 0.72 + dy}` + "q32 -24 64 0" + "t64 0".repeat(13)}
+                d={`M-20 ${(box.h - footroom) * 0.72 + dy}` + "q32 -24 64 0" + "t64 0".repeat(13)}
                 stroke={water}
                 strokeWidth={9}
                 strokeLinecap="round"
@@ -314,7 +321,7 @@ export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, 
             <Svg
               width={box.w + 60}
               height={120}
-              style={{ position: "absolute", left: 3 * WAVE, top: box.h * 0.7 }}
+              style={{ position: "absolute", left: 3 * WAVE, top: (box.h - footroom) * 0.7 }}
             >
               <Path
                 d={"M6 98" + "l30 -72l30 60l30 -80l30 92".repeat(5)}
@@ -357,6 +364,7 @@ export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, 
             style={[
               styles.disc,
               night && { backgroundColor: "#C2C6CE" },
+              glass && { backgroundColor: "transparent" },
               parted
                 ? {
                     left: -DISC / 2,
@@ -366,6 +374,7 @@ export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, 
                 : { left: -DISC / 2, top: headroom + (box.h - headroom - foot) * 0.6 - DISC / 2, transform: [{ translateX: discPos }, { scale: dragging ? 1.1 : 1 }] },
             ]}
           >
+            {glass && <GlassFill tint={smoked ? "#141923" : "#FFFFFF"} amount={smoked ? 0.24 : 0.5} dark={smoked} radius={DISC / 2} />}
             <Pressable
               testID="quick-log-both-button"
               accessibilityRole="button"
@@ -377,23 +386,24 @@ export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, 
               }}
               style={({ pressed }) => [styles.discFace, { opacity: pressed ? 0.8 : 1 }]}
             >
-              <Text style={styles.discText}>{dragging ? (free ? `${each.left_open} / ${each.right_open}` : `${pct} / ${100 - pct}`) : "Both"}</Text>
+              <Text style={[styles.discText, { color: discInk }]}>{dragging ? (free ? `${each.left_open} / ${each.right_open}` : `${pct} / ${100 - pct}`) : "Both"}</Text>
               {parted ? (
                 <Svg width={34} height={34} viewBox="0 0 34 34" style={{ marginTop: 2 }}>
-                  <Path d="M7 13l-4 4 4 4M27 13l4 4-4 4M13 7l4-4 4 4M13 27l4 4 4-4M4 17h26M17 4v26" stroke="#5B6776" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <Path d="M7 13l-4 4 4 4M27 13l4 4-4 4M13 7l4-4 4 4M13 27l4 4 4-4M4 17h26M17 4v26" stroke={glass ? discInk : "#5B6776"} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 </Svg>
               ) : pull ? (
                 <Svg width={44} height={14} viewBox="0 0 44 14" style={{ marginTop: 4 }}>
-                  <Path d="M8 2L3 7l5 5M36 2l5 5-5 5M4 7h36" stroke="#5B6776" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <Path d="M8 2L3 7l5 5M36 2l5 5-5 5M4 7h36" stroke={glass ? discInk : "#5B6776"} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 </Svg>
               ) : (
-                <Text style={styles.discSub}>Sushumna</Text>
+                <Text style={[styles.discSub, glass && { color: discInk }]}>Sushumna</Text>
               )}
             </Pressable>
           </Animated.View>
 
           {pull && (
-            <View style={styles.presets}>
+            <View style={[styles.presets, { bottom: 14 + footroom }, glass && { backgroundColor: "transparent" }]}>
+              {glass && <GlassFill tint="#121720" amount={0.34} dark radius={24} />}
               {PRESETS.map((l) => (
                 <Pressable
                   key={l}

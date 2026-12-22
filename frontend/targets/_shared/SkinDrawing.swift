@@ -37,6 +37,8 @@ struct SkinLook: Codable, Equatable {
   var far: String? = nil
   var near: String? = nil
   var rod: String? = nil
+  /// The glass finish (Settings, Look). Missing from older versions of the app.
+  var glass: Bool? = nil
 
   /// The original skin until the app has sent one, or if it cannot be read.
   static func parse(_ raw: String?) -> SkinLook {
@@ -46,6 +48,9 @@ struct SkinLook: Codable, Equatable {
   }
 
   var isSplit: Bool { skin == "split" }
+  var isGlass: Bool { glass == true }
+  /// Both sides are deep enough for white letters.
+  var isDeep: Bool { SkinColor.isDark(split.left) && SkinColor.isDark(split.right) }
   var sky: [Color] { (day ?? ["#5B7187", "#9FB2B8"]).map(SkinColor.hex) }
   var sunset: [Color] { (due ?? ["#C9733A", "#F2C27C"]).map(SkinColor.hex) }
   var farColor: Color { SkinColor.hex(far ?? "#6E818C") }
@@ -90,6 +95,41 @@ enum SkinColor {
 
 func skinSideName(_ state: String) -> String {
   state == "left" ? "Left" : (state == "right" ? "Right" : "Both")
+}
+
+// MARK: - Glass
+
+/// A pane of glass, drawn: a sheen from above and a bright rim. A widget cannot
+/// see what lies behind it, so Apple's own effect has nothing to bend there.
+struct SkinGlass<S: InsettableShape>: View {
+  var shape: S
+  var wash: Color = .clear
+  var rim: CGFloat = 1
+  var body: some View {
+    ZStack {
+      shape.fill(wash)
+      shape.fill(LinearGradient(stops: [
+        .init(color: .white.opacity(0.36), location: 0), .init(color: .white.opacity(0.08), location: 0.42),
+        .init(color: .clear, location: 0.7), .init(color: .white.opacity(0.14), location: 1),
+      ], startPoint: .top, endPoint: .bottom))
+      shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.18), .white.opacity(0.55)],
+                                        startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: rim)
+    }
+    .allowsHitTesting(false)
+  }
+}
+
+/// The two sides as they look through frosted glass: the edge between them soft.
+struct SkinFrost: View {
+  var look: SkinLook
+  var share: CGFloat
+  var soft: CGFloat
+  var body: some View {
+    LinearGradient(stops: [
+      .init(color: SkinColor.hex(look.split.left), location: max(0, share - soft)),
+      .init(color: SkinColor.hex(look.split.right), location: min(1, share + soft)),
+    ], startPoint: .leading, endPoint: .trailing)
+  }
 }
 
 // MARK: - Emblems

@@ -20,6 +20,7 @@ import { LogRow } from "@/src/components/LogRow";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { Glow } from "@/src/components/Glass";
+import { useLogsChanged } from "@/src/hooks/use-logs-changed";
 import { useTheme } from "@/src/context/ThemeContext";
 import { settle } from "@/src/lib/insightsStats";
 import { api } from "@/src/lib/api";
@@ -91,8 +92,8 @@ export default function HistoryScreen() {
     }
   }, []);
 
-  const loadDay = useCallback(async (date: string) => {
-    setDayLogs(null);
+  const loadDay = useCallback(async (date: string, quiet = false) => {
+    if (!quiet) setDayLogs(null);
     try {
       const data = await api<BreathLog[]>(`/logs?date=${date}`);
       setDayLogs(data);
@@ -108,6 +109,10 @@ export default function HistoryScreen() {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [loadDates]),
   );
+  useLogsChanged(() => {
+    loadDates();
+    if (selectedDate) loadDay(selectedDate, true);
+  });
 
   const onRefresh = async () => {
     setRefreshing(true);

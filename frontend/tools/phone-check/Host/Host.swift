@@ -15,6 +15,7 @@ struct Host: App {
     }
     var look = SkinLook()
     if let skin = env["SKIN"] { look.skin = skin }
+    if env["GLASS"] == "1" { look.glass = true }
     if let data = try? JSONEncoder().encode(look) { d.set(String(data: data, encoding: .utf8), forKey: "look") }
     // Live only, shown when due, on a short interval.
     d.set(1.0, forKey: "remindersEnabled")

@@ -93,9 +93,10 @@ final class PhoneTests: XCTestCase {
   }
 
   func test1WidgetTap() { widget("split") }
+  func test7WidgetTapGlass() { widget("split", glass: true) }
   func test5WidgetTapFlags() { widget("flags") }
-  func widget(_ skin: String) {
-    start(["RESET": "1", "SKIN": skin])
+  func widget(_ skin: String, glass: Bool = false) {
+    start(["RESET": "1", "SKIN": skin, "GLASS": glass ? "1" : "0"])
     addWidget()
     for (i, side) in ["Log Left", "Log Right", "Log Both"].enumerated() {
       tapWidget(side, "tap-\(i)")
@@ -150,5 +151,6 @@ final class PhoneTests: XCTestCase {
   func test2LiveWhenDue() { live(["INTERVAL": "60", "LEAD": "0"], "due", wait: 78) }
   func test4LiveAppClosed() { live(["INTERVAL": "60", "LEAD": "0"], "closed", wait: 78, close: true) }
   func test6LiveFlags() { live(["INTERVAL": "60", "LEAD": "0", "SKIN": "flags"], "flags", wait: 78) }
+  func test8LiveGlass() { live(["INTERVAL": "60", "LEAD": "0", "GLASS": "1"], "glass", wait: 78) }
   func test3LiveBefore() { live(["INTERVAL": "90", "LEAD": "60"], "before", wait: 60) }
 }

@@ -10,6 +10,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
+import { useLogsChanged } from "@/src/hooks/use-logs-changed";
 import { useTheme } from "@/src/context/ThemeContext";
 import { settle } from "@/src/lib/insightsStats";
 import { api, todayStr } from "@/src/lib/api";
@@ -95,6 +96,7 @@ export function CalendarView({ refresh }: { refresh: number }) {
         .catch(() => {});
     }, [load]),
   );
+  useLogsChanged(load);
   useEffect(() => {
     if (refresh) load();
   }, [refresh, load]);

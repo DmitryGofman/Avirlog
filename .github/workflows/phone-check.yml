@@ -32,6 +32,8 @@ jobs:
             only: -only-testing:UITests/PhoneTests/test1WidgetTap
           - part: widget-flags
             only: -only-testing:UITests/PhoneTests/test5WidgetTapFlags
+          - part: glass
+            only: -only-testing:UITests/PhoneTests/test7WidgetTapGlass -only-testing:UITests/PhoneTests/test8LiveGlass
           - part: card-flags
             only: -only-testing:UITests/PhoneTests/test6LiveFlags -only-testing:UITests/PhoneTests/test2LiveWhenDue
           - part: card-before

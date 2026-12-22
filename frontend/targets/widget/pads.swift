@@ -156,6 +156,9 @@ struct TapPad: View {
     }
   }
 
+  private var glass: Bool { look.isGlass && !mono }
+  private var discInk: Color { mono || (glass && look.isDeep) ? .white : SkinColor.ink }
+
   private var splitPad: some View {
     GeometryReader { g in
       let w = g.size.width, h = g.size.height
@@ -172,18 +175,24 @@ struct TapPad: View {
         }
         SideButton(state: "both", live: live) {
           ZStack {
-            Circle()
-              .fill(mono ? Color.black.opacity(0.55) : .white)
-              .overlay(Circle().stroke(.white, lineWidth: mono ? 1.5 : 0))
-              .shadow(color: .black.opacity(mono ? 0 : 0.28), radius: 5, y: 3)
+            if glass {
+              SkinFrost(look: look, share: 0.5, soft: 0.3).clipShape(Circle())
+                .shadow(color: .black.opacity(0.32), radius: 6, y: 3)
+              SkinGlass(shape: Circle(), wash: look.isDeep ? .black.opacity(0.12) : .white.opacity(0.5), rim: 1.5)
+            } else {
+              Circle()
+                .fill(mono ? Color.black.opacity(0.55) : .white)
+                .overlay(Circle().stroke(.white, lineWidth: mono ? 1.5 : 0))
+                .shadow(color: .black.opacity(mono ? 0 : 0.28), radius: 5, y: 3)
+            }
             if justLogged == "both" {
-              Image(systemName: "checkmark").font(.system(size: disc * 0.34, weight: .heavy)).foregroundColor(mono ? .white : SkinColor.ink)
+              Image(systemName: "checkmark").font(.system(size: disc * 0.34, weight: .heavy)).foregroundColor(discInk)
             } else {
               Text("Both").font(.system(size: max(12, min(19, disc * 0.27)), weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 2)
-                .foregroundColor(mono ? .white : SkinColor.ink)
+                .foregroundColor(discInk)
             }
           }
         }
@@ -272,7 +281,13 @@ struct BlendPad: View {
           }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.white.opacity(0.5), lineWidth: 1))
+        .overlay {
+          if look.isGlass && !mono {
+            SkinGlass(shape: RoundedRectangle(cornerRadius: 12, style: .continuous))
+          } else {
+            RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.white.opacity(0.5), lineWidth: 1)
+          }
+        }
       } else {
         // The longer the flag, the more open that side.
         GeometryReader { g in
