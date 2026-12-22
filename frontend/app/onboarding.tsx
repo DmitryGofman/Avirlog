@@ -200,12 +200,12 @@ export default function Onboarding() {
         </Page>
 
         {/* 4 — how to check */}
-        <Page title="Check in five seconds" width={width} centered>
+        <Page title="Notice, then tap" width={width} centered>
           <View style={{ marginTop: 6, marginBottom: 24 }}><SkinArt height={Math.min(206, (width - 48) / 1.5)} words /></View>
           <Points
             items={[
-              { mark: number(1), title: "Breathe", text: "Close one nostril and breathe in. Then the other." },
-              { mark: number(2), title: "Notice", text: "Which side let more air through?" },
+              { mark: number(1), title: "Breathe in", text: "Which side feels freer? You may know right away." },
+              { mark: number(2), title: "Not sure?", text: "Close one nostril and breathe in. Then the other." },
               { mark: number(3), title: "Tap", text: "That side, or Both if you cannot tell them apart." },
             ]}
           />

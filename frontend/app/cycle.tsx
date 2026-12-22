@@ -37,16 +37,11 @@ export default function CycleScreen() {
 
   const card = [styles.card, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }];
   const body = [styles.body, { color: colors.onSurfaceSecondary }];
-  const tips = (title: string, list: Tip[], numbered = false) => (
+  const tips = (title: string, list: Tip[]) => (
     <View style={card}>
       <Text style={[styles.cardTitle, { color: colors.onSurface }]}>{title}</Text>
-      {list.map((t, i) => (
+      {list.map((t) => (
         <View key={t.head} style={styles.tip}>
-          {numbered ? (
-            <View style={[styles.number, { backgroundColor: colors.surfaceInverse }]}>
-              <Text style={[styles.numberText, { color: colors.onSurfaceInverse }]}>{i + 1}</Text>
-            </View>
-          ) : null}
           <View style={{ flex: 1 }}>
             <Text style={[styles.tipHead, { color: colors.onSurface }]}>{t.head}</Text>
             <Text style={body}>{t.text}</Text>
@@ -79,7 +74,7 @@ export default function CycleScreen() {
       </View>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]} showsVerticalScrollIndicator={false}>
         <Text style={[body, { marginBottom: spacing.lg }]}>
-          Books give an hour for each side. Studies measure around two hours or more, and it differs from person to person. Yours is in your own log, if you check well.
+          Books give an hour for each side. Studies measure around two hours or more, and it differs from person to person. Yours is in your own log, if you keep noticing.
         </Text>
 
         {s?.uncertaintyMs ? (
@@ -95,7 +90,7 @@ export default function CycleScreen() {
           </View>
         ) : null}
 
-        {tips("A good check takes 30 seconds", CHECK, true)}
+        {tips("Which side is open?", CHECK)}
         {tips("Catch the switch", CATCH)}
         {tips("What can fool you", FOOLS)}
 
@@ -147,8 +142,6 @@ const styles = StyleSheet.create({
   para: { marginTop: spacing.sm },
   tip: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
   tipHead: { fontFamily: fonts.semibold, fontSize: 15.5, marginBottom: 2 },
-  number: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  numberText: { fontFamily: fonts.semibold, fontSize: 14 },
   source: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, marginTop: 4, textDecorationLine: "underline" },
   big: { fontFamily: fonts.bold, fontSize: 44, lineHeight: 52, letterSpacing: -1.2, marginTop: spacing.sm },
   link: { flexDirection: "row", alignItems: "center", gap: spacing.md },

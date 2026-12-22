@@ -101,7 +101,7 @@ export default function LearnScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardTitle, { color: colors.onSurface }]}>Find your true cycle</Text>
             <Text style={[styles.body, { color: colors.onSurfaceSecondary }]}>
-              How to check well, how to catch a switch, and what can fool you.
+              How to tell which side is open, how to catch a switch, and what can fool you.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceTertiary} />

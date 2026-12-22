@@ -7,10 +7,11 @@ export interface Tip {
 }
 
 export const CHECK: Tip[] = [
-  { head: "Sit up for a few minutes first", text: "Lying down and moving both change the nose." },
-  { head: "Close one side, then the other", text: "Press one nostril shut with a finger and breathe gently in through the other. The easier side is open." },
-  { head: "Not sure? Use a cold mirror", text: "Hold it flat under your nose and breathe out once. The patch of mist that is bigger, or stays longer, is the open side." },
-  { head: "Both means you cannot tell", text: "It is often a change in progress. Look again in ten minutes." },
+  { head: "If you feel it, log it", text: "You may notice right away which side is freer. Then there is nothing to test: tap and go on. The steps below are only for when you are unsure." },
+  { head: "Not sure? Close one side, then the other", text: "Press one nostril shut with a finger and breathe gently in through the other. The easier side is open." },
+  { head: "Still not sure? Use a cold mirror", text: "Hold it flat under your nose and breathe out once. The patch of mist that is bigger, or stays longer, is the open side." },
+  { head: "Both means even, or hard to tell", text: "It is often a change in progress. Look again in ten minutes." },
+  { head: "Just been lying down or moving?", text: "Both change the nose for a while. Your log is still right for this moment, but it may not be your own cycle." },
 ];
 
 export const CATCH: Tip[] = [
