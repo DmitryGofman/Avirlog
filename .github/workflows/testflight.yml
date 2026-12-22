@@ -1,0 +1,96 @@
+name: TestFlight
+
+# Builds the signed iPhone app on GitHub's Mac with Expo's own build tool, and
+# sends it to TestFlight. Same signing, build numbers and submission as a build
+# on Expo's servers, without using that account's monthly builds.
+#
+# Needs one repository secret, EXPO_TOKEN (an Expo access token). Started by
+# hand only, and only from main. The repository is public, so its logs are too:
+# full output stays on the runner, and only short, masked lines are printed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+env:
+  EAS: npx --yes eas-cli@28.5.0
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: frontend
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Is the Expo token there?
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add a repository secret named EXPO_TOKEN first."
+            exit 1
+          fi
+          $EAS whoami > /dev/null 2>&1 || { echo "::error::Expo did not accept the token."; exit 1; }
+          echo "Expo accepted the token."
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build the signed app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          mask() { sed -E 's/\([^)]*\(Individual\)\)/(team)/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/(email)/g'; }
+          if $EAS build --local --platform ios --profile production --non-interactive \
+               --output "$RUNNER_TEMP/AvirLog.ipa" > "$RUNNER_TEMP/build.log" 2>&1; then
+            ls -lh "$RUNNER_TEMP/AvirLog.ipa"
+          else
+            grep -n -i -E "error|failed" "$RUNNER_TEMP/build.log" | mask | cut -c1-300 | tail -40
+            echo "---"
+            tail -40 "$RUNNER_TEMP/build.log" | mask | cut -c1-300
+            exit 1
+          fi
+
+      - name: What was built
+        run: |
+          cd "$RUNNER_TEMP" && unzip -q AvirLog.ipa -d ipa
+          P=$(ls -d ipa/Payload/*.app)
+          for k in CFBundleShortVersionString CFBundleVersion DTSDKName; do
+            echo "$k $(/usr/libexec/PlistBuddy -c "Print :$k" "$P/Info.plist")"
+          done
+          ls "$P/PlugIns" "$P/Watch"
+
+      - name: Send it to TestFlight
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          mask() { sed -E 's/\([^)]*\(Individual\)\)/(team)/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/(email)/g'; }
+          if $EAS submit --platform ios --profile production --non-interactive \
+               --path "$RUNNER_TEMP/AvirLog.ipa" > "$RUNNER_TEMP/submit.log" 2>&1; then
+            echo "Apple has the build. It appears in TestFlight after Apple's processing."
+          else
+            tail -40 "$RUNNER_TEMP/submit.log" | mask | cut -c1-300
+            exit 1
+          fi
