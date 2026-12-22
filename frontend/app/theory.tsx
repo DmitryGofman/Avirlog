@@ -12,7 +12,9 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { journalTitle , fonts, radius, spacing } from "@/src/theme/theme";
+import { OldBooks } from "@/src/components/theory/OldBooks";
 import { TopicFigures } from "@/src/components/theory/Diagrams";
+import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { Paper, PAPER_COUNT, SHORT, THESIS, Tier, TIER_NOTE, TOPICS } from "@/src/lib/research";
 
@@ -41,6 +43,7 @@ export default function TheoryScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <Glow />
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <Pressable
           testID="theory-back-button"
@@ -148,6 +151,8 @@ export default function TheoryScreen() {
             </View> : null}
           </View>
         ))}
+
+        <OldBooks />
 
         <Text style={[styles.disclaimer, { color: colors.onSurfaceTertiary }]}>
           For learning only, not medical advice. Nothing here is a treatment for any

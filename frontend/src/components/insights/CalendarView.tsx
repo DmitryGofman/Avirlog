@@ -27,7 +27,7 @@ import {
   periodRange,
   stepPeriod,
 } from "@/src/lib/calendarStats";
-import { mix } from "@/src/lib/customTheme";
+import { darken, mix } from "@/src/lib/customTheme";
 import { hapticTick } from "@/src/lib/haptics";
 import { INK_LIGHT, inkOn } from "@/src/lib/skins";
 import { fonts } from "@/src/theme/theme";
@@ -52,7 +52,7 @@ const sharesText = (d: Day) =>
     .join(", ");
 
 export function CalendarView({ refresh }: { refresh: number }) {
-  const { colors, paperName } = useTheme();
+  const { colors, paperName, night } = useTheme();
   const [today, setToday] = useState(todayStr());
   const [period, setPeriod] = useState<Period>("month");
   const [anchor, setAnchor] = useState(today);
@@ -110,12 +110,16 @@ export function CalendarView({ refresh }: { refresh: number }) {
   // Left to Right through an even middle. The original theme has its own five;
   // the others run between their two sides.
   const ramp = useMemo(() => {
-    if (paperName === "Prism") return ["#4F8AD0", "#8FB0D8", "#D8D4DC", "#E0A27F", "#D2693A"];
+    if (paperName === "Prism") {
+      const own = ["#4F8AD0", "#8FB0D8", "#D8D4DC", "#E0A27F", "#D2693A"];
+      return night ? own.map((c) => darken(c, 0.38)) : own;
+    }
     const { stateLeft: l, stateRight: r, surface, onSurface } = colors;
     // An even day is a quiet grey, so that the leaning ones stand out.
     const even = mix(surface, onSurface, inkOn(surface) === INK_LIGHT ? 0.82 : 0.17);
-    return [l, mix(l, even, 0.52), even, mix(even, r, 0.48), r];
-  }, [colors, paperName]);
+    const five = [l, mix(l, even, 0.52), even, mix(even, r, 0.48), r];
+    return night ? five.map((c) => darken(c, 0.38)) : five;
+  }, [colors, paperName, night]);
   const fillOf = (d: Day | undefined) => (d ? ramp[leanStep(d.mean)] : null);
 
   const choose = (p: Period) => {

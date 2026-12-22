@@ -23,3 +23,27 @@ export function sideAfterSunrise(day: number, hours: number): "left" | "right" {
   const first = sunriseSide(day);
   return Math.floor(hours) % 2 === 0 ? first : first === "left" ? "right" : "left";
 }
+
+/**
+ * How often the timetable named the side that was logged. Readings of "both" are
+ * left out, because the table has no answer for them. Hours run from the last
+ * sunrise, so a reading before dawn belongs to the day before.
+ */
+export function timetableMatch(
+  logs: { nostril_state: string; created_at: string }[],
+  sunriseOn: (day: Date) => Date | null,
+  phaseAt: (t: Date) => number,
+): { hits: number; total: number } {
+  let hits = 0;
+  let total = 0;
+  for (const l of logs) {
+    if (l.nostril_state !== "left" && l.nostril_state !== "right") continue;
+    const t = new Date(l.created_at);
+    let rise = sunriseOn(t);
+    if (rise && rise > t) rise = sunriseOn(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1, 12));
+    if (!rise || rise > t) continue;
+    total++;
+    if (sideAfterSunrise(lunarDay(phaseAt(rise)), (t.getTime() - rise.getTime()) / 3600000) === l.nostril_state) hits++;
+  }
+  return { hits, total };
+}

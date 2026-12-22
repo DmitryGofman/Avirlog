@@ -59,7 +59,7 @@ interface Props {
 }
 
 export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, free = false, onLogSides }: Props) {
-  const { look } = useTheme();
+  const { look, night } = useTheme();
   const reduced = useReducedMotion();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const size = box.w;
@@ -356,6 +356,7 @@ export function SplitLog({ pull, open, headroom, onLog, onLogBlend, onDragging, 
             {...pan.panHandlers}
             style={[
               styles.disc,
+              night && { backgroundColor: "#C2C6CE" },
               parted
                 ? {
                     left: -DISC / 2,

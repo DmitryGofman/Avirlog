@@ -15,6 +15,7 @@ import { hapticFailed, hapticLogged, hapticPress } from "@/src/lib/haptics";
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
+import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api, todayStr } from "@/src/lib/api";
 import { blendToState, type SidesLog } from "@/src/lib/blend";
@@ -370,6 +371,7 @@ export default function QuickLogScreen() {
   if (split) {
     return (
       <View testID="quick-log-screen" style={{ flex: 1, backgroundColor: colors.surface }}>
+        <Glow />
         <View style={{ flex: 1 }}>
           <SplitLog
             pull={advanced}

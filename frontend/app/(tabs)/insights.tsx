@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ResearchCard } from "@/src/components/ResearchCard";
 import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
+import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { CalendarView } from "@/src/components/insights/CalendarView";
 import { DayStrips } from "@/src/components/insights/DayStrips";
@@ -183,6 +184,7 @@ export default function InsightsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <Glow />
       <ScreenHeader index="03" title="Insights" topInset={insets.top} />
 
       <ScrollView

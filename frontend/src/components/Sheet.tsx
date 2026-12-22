@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import { journalTitle , fonts, radius, spacing } from "@/src/theme/theme";
+import { GlassFill } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 
 interface SheetProps {
@@ -16,7 +17,7 @@ interface SheetProps {
 
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
   const reduced = useReducedMotion();
-  const { colors } = useTheme();
+  const { colors, glass, mode } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
@@ -28,7 +29,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
         <View style={styles.backdropWrap}>
           <Pressable
             testID="sheet-backdrop"
-            style={[styles.backdrop, { backgroundColor: "rgba(0,0,0,0.45)" }]}
+            style={[styles.backdrop, { backgroundColor: glass ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.45)" }]}
             onPress={onClose}
           />
           <View
@@ -36,11 +37,12 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
               styles.sheet,
               {maxWidth: 520, width: "100%", alignSelf: "center" },
               {
-                backgroundColor: colors.surfaceSecondary,
+                backgroundColor: glass ? "transparent" : colors.surfaceSecondary,
                 paddingBottom: insets.bottom + spacing.lg,
               },
             ]}
           >
+            {glass && <GlassFill tint={colors.surface} amount={0.72} dark={mode === "dark"} radius={{ top: radius.lg }} />}
             <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             {title ? (
               <View style={styles.titleRow}>

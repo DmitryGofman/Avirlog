@@ -20,19 +20,23 @@ import {
   tintPalette,
 } from "@/src/lib/sky";
 import { useTheme } from "@/src/context/ThemeContext";
+import { nightTint } from "@/src/lib/finish";
 import { useCustomTheme } from "@/src/lib/customThemeStore";
 import { useDevicePrefs } from "@/src/lib/devicePrefs";
 import { localMoon, localSun, solarMinutes } from "@/src/lib/place";
 
 // How the chosen colour theme leans the scene (see SKY_TINTS in sky.ts).
 export function useSkyTint(): SkyTint {
-  const { paperName, themeName } = useTheme();
+  const { paperName, themeName, night } = useTheme();
   const custom = useCustomTheme();
   const { banner_theme_tint } = useDevicePrefs();
   // Off = the scene's original colours, whatever the theme.
-  if (!banner_theme_tint) return SKY_TINTS.Prism;
-  if (themeName === "Custom") return customSky(custom.sky);
-  return SKY_TINTS[paperName] ?? SKY_TINTS.Prism;
+  const day = !banner_theme_tint
+    ? SKY_TINTS.Prism
+    : themeName === "Custom"
+      ? customSky(custom.sky)
+      : (SKY_TINTS[paperName] ?? SKY_TINTS.Prism);
+  return night ? nightTint(day) : day;
 }
 
 export function useSkyPalette(): SkyPalette {

@@ -1,5 +1,7 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/src/context/ThemeContext";
 import { formatDuration, switchStats, type StatLog } from "@/src/lib/insightsStats";
@@ -9,6 +11,7 @@ import { fonts, radius, spacing } from "@/src/theme/theme";
 // changes. Recomputed from `logs` on every render, so it follows each refresh.
 export function SwitchCard({ logs, periodLabel, retaps = 0 }: { logs: StatLog[]; periodLabel: string; retaps?: number }) {
   const { colors } = useTheme();
+  const router = useRouter();
   const s = switchStats(logs);
   const has = s.avgMs != null && s.medianMs != null;
   const unc = s.uncertaintyMs != null ? Math.max(1, Math.round(s.uncertaintyMs / 60000)) : null;
@@ -63,6 +66,15 @@ export function SwitchCard({ logs, periodLabel, retaps = 0 }: { logs: StatLog[];
           minute, only the last tap counts.
         </Text>
       )}
+      <Pressable
+        testID="insights-cycle-link"
+        accessibilityRole="button"
+        onPress={() => router.push("/cycle")}
+        style={({ pressed }) => [styles.link, { borderColor: colors.divider, opacity: pressed ? 0.6 : 1 }]}
+      >
+        <Text style={[styles.linkText, { color: colors.onSurface }]}>How to find your true cycle</Text>
+        <Ionicons name="chevron-forward" size={16} color={colors.onSurface} />
+      </Pressable>
     </View>
   );
 }
@@ -77,5 +89,7 @@ const styles = StyleSheet.create({
   statValue: { fontFamily: fonts.semibold, fontSize: 18 },
   statLabel: { fontFamily: fonts.regular, fontSize: 12, marginTop: 2 },
   caveat: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, marginTop: spacing.md },
+  link: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44, borderTopWidth: 1, marginTop: spacing.md, marginBottom: -spacing.sm },
+  linkText: { fontFamily: fonts.semibold, fontSize: 15 },
   emptyTitle: { fontFamily: fonts.display, fontSize: 18, marginTop: spacing.sm },
 });

@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
+import { GlassFill } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { darken } from "@/src/lib/customTheme";
 import { hapticTick } from "@/src/lib/haptics";
@@ -64,7 +65,7 @@ function Icon({ name, color, split }: { name: string; color: string; split: bool
 }
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const { colors, skin } = useTheme();
+  const { colors, skin, glass } = useTheme();
   const foot = useFoot();
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
@@ -83,14 +84,18 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.bar, { bottom: foot, backgroundColor: ground, borderColor: night ? "rgba(255,255,255,0.1)" : "transparent" }]}
+      style={[
+        styles.bar,
+        { bottom: foot, backgroundColor: glass ? "transparent" : ground, borderColor: night && !glass ? "rgba(255,255,255,0.1)" : "transparent" },
+      ]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width - 2)}
     >
-      {width > 0 && <Animated.View style={[styles.pill, { width: item, backgroundColor: light }, pill]} />}
+      {glass && <GlassFill tint={ground} amount={0.55} dark radius={HEIGHT / 2} />}
+      {width > 0 && <Animated.View style={[styles.pill, { width: item, backgroundColor: glass ? "rgba(255,255,255,0.24)" : light }, pill]} />}
       {state.routes.map((route, i) => {
         const on = i === state.index;
         const title = descriptors[route.key].options.title ?? route.name;
-        const color = on ? ground : "#D5DAE2";
+        const color = on ? (glass ? "#FFFFFF" : ground) : "#D5DAE2";
         return (
           <Pressable
             key={route.key}

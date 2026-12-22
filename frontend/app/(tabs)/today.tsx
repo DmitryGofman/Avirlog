@@ -8,6 +8,7 @@ import { OrderToggle, useNewestFirst } from "@/src/components/NewestFirst";
 import { LogRow } from "@/src/components/LogRow";
 import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
+import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { settle } from "@/src/lib/insightsStats";
 import { api, todayStr } from "@/src/lib/api";
@@ -100,6 +101,7 @@ export default function TodayScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <Glow />
       <ScreenHeader index="02" title="Today" topInset={insets.top} />
 
       <ScrollView

@@ -19,6 +19,7 @@ import { OrderToggle, useNewestFirst } from "@/src/components/NewestFirst";
 import { LogRow } from "@/src/components/LogRow";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
+import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { settle } from "@/src/lib/insightsStats";
 import { api } from "@/src/lib/api";
@@ -170,6 +171,7 @@ export default function HistoryScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <Glow />
       <ScreenHeader
         index="04"
         title={selectedDate ? formatDate(selectedDate) : "History"}

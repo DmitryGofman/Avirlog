@@ -4,6 +4,7 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { fonts, spacing } from "@/src/theme/theme";
 
@@ -61,6 +62,7 @@ export default function PrivacyScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <Glow />
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <Pressable
           testID="privacy-back-button"

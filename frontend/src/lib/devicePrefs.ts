@@ -7,9 +7,14 @@ import { useSyncExternalStore } from "react";
 import type { ClothKind } from "@/src/lib/skins";
 import { storage } from "@/src/utils/storage";
 
+/** True dark mode: never, whenever the phone is dark, or always. */
+export type DarkMode = "off" | "phone" | "always";
 export type WatchHaptic = "soft" | "medium" | "strong";
 
 export interface DevicePrefs {
+  dark_mode: DarkMode;
+  // Glass bar, sheets and cards: Liquid Glass on iOS 26, a blur before it.
+  liquid_glass: boolean;
   // Lean the Living Banners sky, rod and text toward the colour theme. Off
   // shows the scene in its original colours whatever the theme.
   banner_theme_tint: boolean;
@@ -35,6 +40,8 @@ export interface DevicePrefs {
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
+  dark_mode: "off",
+  liquid_glass: false,
   banner_theme_tint: true,
   suggest_activity: true,
   watch_reminders: true,

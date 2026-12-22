@@ -26,6 +26,7 @@ import { DayStrip, PictureChoice, SkinPicture, ThemeSwatch } from "@/src/compone
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { useAuth } from "@/src/context/AuthContext";
+import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
 import { ACCOUNTS_ENABLED } from "@/src/lib/config";
@@ -676,6 +677,25 @@ export default function SettingsScreen() {
         ) : null}
       </Card>
       <Card>
+        <Segments
+          label="Dark mode"
+          sub="A black page and dimmer colours, in any colour theme. Match phone goes dark when your iPhone does. Widgets catch up the next time the app opens."
+          testID="settings-dark"
+          options={[
+            { value: "off", label: "Off" },
+            { value: "phone", label: "Match phone" },
+            { value: "always", label: "Always" },
+          ]}
+          value={devicePrefs.dark_mode}
+          onChange={(v) => void setDevicePrefs({ dark_mode: v })}
+        />
+        <PrefSwitch
+          label="Liquid Glass"
+          sub="See-through cards, sheets and bottom bar. Real Liquid Glass on iOS 26, a soft blur on older versions."
+          pref="liquid_glass"
+        />
+      </Card>
+      <Card>
         {skin === "banners" ? <PrefSwitch label="Tint the sky with the colours" pref="banner_theme_tint" /> : null}
         <PrefSwitch label="Moon, moonrise and moonset" pref="home_moon" />
         <PrefSwitch
@@ -1009,6 +1029,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]} {...(page ? edgeSwipe.panHandlers : null)}>
+      <Glow />
       {page ? (
         <Pressable
           testID="settings-back"

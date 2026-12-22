@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { journalTitle , fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 import { PairsTable } from "@/src/components/theory/Diagrams";
+import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { PAPER_COUNT } from "@/src/lib/research";
 import { SWARA } from "@/src/lib/swara";
@@ -25,6 +26,7 @@ export default function LearnScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <Glow />
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <Pressable
           testID="learn-back-button"
@@ -88,6 +90,24 @@ export default function LearnScreen() {
         </View>
 
         <Pressable
+          testID="learn-cycle-link"
+          onPress={() => router.push("/cycle")}
+          style={({ pressed }) => [
+            styles.card,
+            styles.theoryLink,
+            { backgroundColor: colors.surfaceSecondary, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardTitle, { color: colors.onSurface }]}>Find your true cycle</Text>
+            <Text style={[styles.body, { color: colors.onSurfaceSecondary }]}>
+              How to check well, how to catch a switch, and what can fool you.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceTertiary} />
+        </Pressable>
+
+        <Pressable
           testID="learn-theory-link"
           onPress={() => router.push("/theory")}
           style={({ pressed }) => [
@@ -99,7 +119,7 @@ export default function LearnScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardTitle, { color: colors.onSurface }]}>Theory &amp; evidence</Text>
             <Text style={[styles.body, { color: colors.onSurfaceSecondary }]}>
-              Drawings, the old timetable, and {PAPER_COUNT} sources, for and against.
+              Drawings, the old books, the deeper path, and {PAPER_COUNT} sources, for and against.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceTertiary} />
