@@ -24,7 +24,7 @@ struct SkinSides<T: Codable & Equatable>: Codable, Equatable {
 }
 
 struct SkinLook: Codable, Equatable {
-  var skin = "flags"
+  var skin = "split"
   var cloth = "stitched"
   var flags = SkinSides(
     left: SkinHue(top: "#4A509A", hem: "#282250", ink: "#EFEBF8", edge: "#8E93C4"),

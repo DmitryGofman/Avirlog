@@ -33,7 +33,7 @@ const ThemeContext = createContext<{
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [themeName, select] = useState<ThemeName>("Prism");
   const custom = useCustomTheme();
-  const [skin, selectSkin] = useState<Skin>("banners");
+  const [skin, selectSkin] = useState<Skin>("split");
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     storage

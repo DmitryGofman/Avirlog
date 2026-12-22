@@ -610,8 +610,8 @@ export default function SettingsScreen() {
           <View style={styles.choices}>
             {(
               [
-                ["banners", "Flags"],
                 ["split", "Split"],
+                ["banners", "Flags"],
               ] as const
             ).map(([value, name]) => (
               <PictureChoice key={value} testID={`skin-${value}`} label={name} on={skin === value} onPress={() => setSkin(value)}>

@@ -11,9 +11,9 @@ import { paperNames } from "../src/theme/theme.ts";
 
 const SIDES = ["left", "both", "right"] as const;
 
-test("a phone that had the circles opens on Flags", () => {
-  assert.equal(parseSkin("prism"), "banners");
-  assert.equal(parseSkin(""), "banners");
+test("Split is the default, and a chosen Flags is kept", () => {
+  assert.equal(parseSkin("prism"), "split");
+  assert.equal(parseSkin(""), "split");
   assert.equal(parseSkin("banners"), "banners");
   assert.equal(parseSkin("split"), "split");
 });

@@ -5,7 +5,7 @@
 import { contrast, darken, lighten, luminance, mix, type CustomTheme } from "./customTheme.ts";
 import { papers, type NostrilState, type PaperName } from "../theme/theme.ts";
 
-// "banners" is the stored name of the Flags skin since before it was the main one.
+// "banners" is the stored name of the Flags skin from an older version.
 export type Skin = "banners" | "split";
 export type ClothKind = "stitched" | "linen" | "silk";
 export const CLOTHS: { id: ClothKind; name: string; about: string }[] = [
@@ -14,9 +14,9 @@ export const CLOTHS: { id: ClothKind; name: string; about: string }[] = [
   { id: "silk", name: "Silk", about: "Light and glossy, moves the most" },
 ];
 
-/** Anything saved by an older version (the circles were "prism") opens on Flags. */
+/** Split is the default. Anyone who chose Flags keeps them. */
 export function parseSkin(saved: unknown): Skin {
-  return saved === "split" ? "split" : "banners";
+  return saved === "banners" ? "banners" : "split";
 }
 
 export interface Hue {

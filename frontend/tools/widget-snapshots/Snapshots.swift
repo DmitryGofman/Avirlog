@@ -41,6 +41,7 @@ struct SnapshotTool {
     var looks: [(String, SkinLook)] = []
     for cloth in ["stitched", "linen", "silk"] {
       var l = SkinLook()
+      l.skin = "flags"
       l.cloth = cloth
       looks.append((cloth, l))
     }

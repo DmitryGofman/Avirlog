@@ -13,7 +13,9 @@ struct Host: App {
       for k in ["pendingLogs", "recentLogs", "lastLogAt", "nextDueAt", "look"] { d.removeObject(forKey: k) }
       Task { await endAllActivities() }
     }
-    if let skin = env["SKIN"], skin == "split" { d.set("{\"skin\":\"split\"}", forKey: "look") }
+    var look = SkinLook()
+    if let skin = env["SKIN"] { look.skin = skin }
+    if let data = try? JSONEncoder().encode(look) { d.set(String(data: data, encoding: .utf8), forKey: "look") }
     // Live only, shown when due, on a short interval.
     d.set(1.0, forKey: "remindersEnabled")
     d.set(0.0, forKey: "bookNotifications")
