@@ -99,8 +99,9 @@ final class PhoneTests: XCTestCase {
     addWidget()
     for (i, side) in ["Log Left", "Log Right", "Log Both"].enumerated() {
       tapWidget(side, "tap-\(i)")
-      XCUIDevice.shared.press(.home)
-      sleep(2)
+      // On the Home Screen already, the home button would change the page.
+      if app.state == .runningForeground { XCUIDevice.shared.press(.home) }
+      sleep(9) // until "Logged" has gone again
     }
     app.activate()
     sleep(2)

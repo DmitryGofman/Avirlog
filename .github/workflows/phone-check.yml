@@ -58,8 +58,17 @@ jobs:
           print(sorted(p,key=lambda t:t[0])[0][1]['udid'])")
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID"
           set -o pipefail
-          xcodebuild test -project PhoneCheck.xcodeproj -scheme PhoneCheck -destination "id=$UDID" \
-            -resultBundlePath "$RUNNER_TEMP/r.xcresult" ${{ matrix.only }} CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$RUNNER_TEMP/test.log" \
+          DD="$RUNNER_TEMP/dd"
+          xcodebuild build-for-testing -quiet -project PhoneCheck.xcodeproj -scheme PhoneCheck -destination "id=$UDID" \
+            -derivedDataPath "$DD" CODE_SIGNING_REQUIRED=NO
+          # A simulator that has only just been given the app may not know its
+          # widgets for minutes: no widget to add, and an empty Live Activity.
+          # It reads them when it starts.
+          xcrun simctl install "$UDID" "$(find "$DD/Build/Products" -maxdepth 2 -name 'PhoneCheck.app' | head -1)"
+          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID"
+          sleep 60
+          xcodebuild test-without-building -project PhoneCheck.xcodeproj -scheme PhoneCheck -destination "id=$UDID" \
+            -derivedDataPath "$DD" -resultBundlePath "$RUNNER_TEMP/r.xcresult" ${{ matrix.only }} 2>&1 | tee "$RUNNER_TEMP/test.log" \
             | grep -E "CHECK|error:|Test Case|\*\*|XCTAssert"
 
       - name: Keep pictures and logs

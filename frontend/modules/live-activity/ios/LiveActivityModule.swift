@@ -73,7 +73,7 @@ public class LiveActivityModule: Module {
       let start = ends.addingTimeInterval(-max(0, leadSeconds))
       var booking = false
       if #available(iOS 26.0, *) { booking = start.timeIntervalSinceNow > 15 }
-      // iOS starts a booked card late: 15 s and more was measured. A card whose
+      // iOS starts a booked card late (up to 11 s in the simulator). A card whose
       // expiry has passed by then goes straight from pending to stale and is
       // never shown. So "When due" has no expiry and says "Due now" from the
       // start; with a lead, the expiry (which turns the countdown into "Due
