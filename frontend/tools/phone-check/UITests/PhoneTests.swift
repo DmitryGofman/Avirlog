@@ -35,12 +35,27 @@ final class PhoneTests: XCTestCase {
     if add.waitForExistence(timeout: 3) { add.tap() }
     sleep(2)
     shot("add-2")
-    let search = home.searchFields.firstMatch
-    if search.waitForExistence(timeout: 5) { search.tap(); search.typeText("AvirLog") }
-    sleep(2)
+    // A fresh simulator needs a while before it lists any widgets.
+    let found = NSPredicate(format: "label CONTAINS 'AvirLog'")
+    var row = home.cells.matching(found).firstMatch
+    for i in 0..<10 {
+      let search = home.searchFields.firstMatch
+      if search.waitForExistence(timeout: 5) { search.tap(); search.typeText("AvirLog") }
+      sleep(2)
+      row = home.collectionViews.cells.matching(found).firstMatch
+      if row.exists { break }
+      say("gallery try \(i): not listed yet")
+      if home.buttons["close"].exists { home.buttons["close"].tap() } else if home.buttons["Close"].exists { home.buttons["Close"].tap() }
+      sleep(12)
+      if !home.searchFields.firstMatch.exists {
+        if home.buttons["Edit"].waitForExistence(timeout: 3) { home.buttons["Edit"].tap(); sleep(1) }
+        if home.buttons["Add Widget"].waitForExistence(timeout: 3) { home.buttons["Add Widget"].tap() }
+        sleep(2)
+      }
+    }
     shot("add-3")
-    let row = home.cells.matching(NSPredicate(format: "label CONTAINS 'AvirLog'")).firstMatch
-    if row.waitForExistence(timeout: 4) { row.tap() } else { home.staticTexts["AvirLog"].firstMatch.tap() }
+    if !row.exists { print(home.debugDescription); XCTFail("AvirLog is not in the widget gallery"); return }
+    row.tap()
     sleep(3)
     shot("add-4")
     // The second page is the medium size.
@@ -86,13 +101,14 @@ final class PhoneTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["pending"].label.contains("left"))
   }
 
-  func live(_ env: [String: String], _ name: String, wait: Int) {
+  func live(_ env: [String: String], _ name: String, wait: Int, close: Bool = false) {
     start(env.merging(["RESET": "1"]) { a, _ in a })
     sleep(2)
     app.buttons["Book"].tap()
     sleep(2)
     say("\(name) booked: \(app.staticTexts["cards"].label)")
     XCUIDevice.shared.press(.home)
+    if close { sleep(1); app.terminate() }
     for i in 1...(wait / 6) { sleep(6); if i % 2 == 0 { shot("\(name)-\(i * 6)s") } }
     XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
     sleep(2)
@@ -103,10 +119,12 @@ final class PhoneTests: XCTestCase {
     say("\(name) card on Lock Screen: \(b.exists)")
     XCUIDevice.shared.press(.home)
     sleep(1)
+    XCTAssertTrue(b.exists, "no card on the Lock Screen")
     app.activate()
     sleep(2)
     say("\(name) after: \(app.staticTexts["cards"].label)")
   }
   func test2LiveWhenDue() { live(["INTERVAL": "60", "LEAD": "0"], "due", wait: 78) }
+  func test4LiveAppClosed() { live(["INTERVAL": "60", "LEAD": "0"], "closed", wait: 78, close: true) }
   func test3LiveBefore() { live(["INTERVAL": "90", "LEAD": "60"], "before", wait: 60) }
 }

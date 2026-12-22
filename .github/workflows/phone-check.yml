@@ -23,6 +23,14 @@ jobs:
   check:
     runs-on: macos-26
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: widget
+            only: -only-testing:UITests/PhoneTests/test1WidgetTap
+          - part: card
+            only: -skip-testing:UITests/PhoneTests/test1WidgetTap
     defaults:
       run:
         working-directory: frontend/tools/phone-check
@@ -46,7 +54,7 @@ jobs:
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID"
           set -o pipefail
           xcodebuild test -project PhoneCheck.xcodeproj -scheme PhoneCheck -destination "id=$UDID" \
-            -resultBundlePath "$RUNNER_TEMP/r.xcresult" CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$RUNNER_TEMP/test.log" \
+            -resultBundlePath "$RUNNER_TEMP/r.xcresult" ${{ matrix.only }} CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$RUNNER_TEMP/test.log" \
             | grep -E "CHECK|error:|Test Case|\*\*|XCTAssert"
 
       - name: Keep pictures and logs
@@ -60,5 +68,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phone-check
+          name: phone-check-${{ matrix.part }}
           path: ${{ runner.temp }}/out

@@ -427,14 +427,17 @@ func openBreathWindow(now: Bool = false) async {
   }
   // Same bounds as the app: at least 30 s, at most 8 h (ActivityKit's limit).
   let ends = Date().addingTimeInterval(min(LIVE_WINDOW_SECONDS, max(30, seconds)))
-  let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
   let attributes = BreathActivityAttributes(title: "Breath check")
   let start = ends.addingTimeInterval(-SharedStore.liveLead)
-  // Never let the card expire at the moment it starts ("When due"): iOS then
-  // takes it from pending straight to stale and never shows it.
-  let content = ActivityContent(state: state, staleDate: max(ends, start.addingTimeInterval(20)))
+  var booking = false
+  if #available(iOS 26.0, *) { booking = !now && start.timeIntervalSinceNow > 15 }
+  // iOS starts a booked card late, and never shows one that has expired by
+  // then. See startWindow in modules/live-activity/ios/LiveActivityModule.swift.
+  let whenDue = booking && SharedStore.liveLead < 60
+  let state = BreathActivityAttributes.ContentState(endsAt: whenDue ? Date() : ends, logged: false)
+  let content = ActivityContent(state: state, staleDate: whenDue ? nil : max(ends, start.addingTimeInterval(120)))
   do {
-    if !now, start.timeIntervalSinceNow > 15, #available(iOS 26.0, *) {
+    if booking, #available(iOS 26.0, *) {
       _ = try Activity.request(
         attributes: attributes,
         content: content,

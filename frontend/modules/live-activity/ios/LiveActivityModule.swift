@@ -69,18 +69,24 @@ public class LiveActivityModule: Module {
         return false
       }
       let ends = Date().addingTimeInterval(max(30, windowSeconds))
-      let state = BreathActivityAttributes.ContentState(endsAt: ends, logged: false)
       let attributes = BreathActivityAttributes(title: "Breath check")
       let start = ends.addingTimeInterval(-max(0, leadSeconds))
-      // The card must not expire at the moment it starts: with "When due" the
-      // start IS the due time, and iOS then takes a booked card straight from
-      // pending to stale without ever showing it. Keep the expiry after the start.
-      let content = ActivityContent(state: state, staleDate: max(ends, start.addingTimeInterval(20)))
+      var booking = false
+      if #available(iOS 26.0, *) { booking = start.timeIntervalSinceNow > 15 }
+      // iOS starts a booked card late: 15 s and more was measured. A card whose
+      // expiry has passed by then goes straight from pending to stale and is
+      // never shown. So "When due" has no expiry and says "Due now" from the
+      // start; with a lead, the expiry (which turns the countdown into "Due
+      // now") stays well after the start. Keep in step with openBreathWindow
+      // in targets/widget/_shared/SharedLogging.swift.
+      let whenDue = booking && leadSeconds < 60
+      let state = BreathActivityAttributes.ContentState(endsAt: whenDue ? Date() : ends, logged: false)
+      let content = ActivityContent(state: state, staleDate: whenDue ? nil : max(ends, start.addingTimeInterval(120)))
       let old = Activity<BreathActivityAttributes>.activities
       var booked = false
       var freshId: String? = nil
       do {
-        if start.timeIntervalSinceNow > 15, #available(iOS 26.0, *) {
+        if booking, #available(iOS 26.0, *) {
           freshId = try Activity.request(
             attributes: attributes,
             content: content,
