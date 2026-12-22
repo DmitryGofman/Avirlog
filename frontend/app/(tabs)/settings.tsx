@@ -974,7 +974,7 @@ export default function SettingsScreen() {
         </Card>
       )}
       <Card>
-        <Line label="Swara Yoga guide" testID="settings-learn-row" onPress={() => router.push("/learn")} />
+        <Line label="Notes on the breath" testID="settings-learn-row" onPress={() => router.push("/learn")} />
         <Line label="Theory and evidence" testID="settings-theory-row" onPress={() => router.push("/theory")} />
         <Line
           label="Show the welcome again"

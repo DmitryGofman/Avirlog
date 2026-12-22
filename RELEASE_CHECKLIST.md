@@ -116,7 +116,7 @@ backend.
 
 Reviewer note:
 
-> AvirLog is a local-only breath-awareness journal based on the Swara Yoga
+> AvirLog is a local-only breath-awareness journal inspired by the Swara Yoga
 > tradition. No account is required; all data stays on-device. Optional
 > reminders are local notifications — long-press a reminder to reveal the
 > Left / Right / Both quick-log buttons. The Apple Watch app logs Left / Both /
@@ -172,7 +172,7 @@ Operational prerequisites (all must be done before submitting; see
 
 Reviewer note (accounts build):
 
-> AvirLog is a breath-awareness journal based on the Swara Yoga tradition. An
+> AvirLog is a breath-awareness journal inspired by the Swara Yoga tradition. An
 > account is optional; without one, all data stays on the phone. Demo account:
 > EMAIL / PASSWORD. To delete an account: Settings → Delete account. Research
 > contribution is off by default and can be turned off in Settings. Optional
@@ -188,13 +188,13 @@ Things that commonly reject or delay apps like this one:
 1. **Health claims wording (Guideline 5.1.1 / 1.4.1).** Your store
    *description* is reviewed too. Avoid: "improves", "heals", "treats",
    "balances your nervous system", "reduces anxiety". Safe framing:
-   "observe", "log", "notice patterns", "based on the Swara Yoga tradition",
+   "observe", "log", "notice patterns", "inspired by the Swara Yoga tradition",
    plus the disclaimer you already have. The Learn screen's traditional
    framing is fine *because* it's labelled educational — keep the store copy
    equally careful.
 2. **Guideline 4.2 (minimum functionality).** Simple logging apps sometimes
    get flagged as "not app-like enough". Your mitigations already exist —
-   Insights, Learn guide, reminders with quick actions, mood journaling.
+   Insights, Notes on the breath, reminders with quick actions, mood journaling.
    Mention this breadth in the description; screenshots should show more than
    just three buttons.
 3. **iOS hides notification action buttons.** Left/Right/Both only appear

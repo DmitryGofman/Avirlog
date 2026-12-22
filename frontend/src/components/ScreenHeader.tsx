@@ -34,7 +34,7 @@ export function Masthead({ large = false, beside }: { large?: boolean; beside?: 
       <Pressable
         testID="log-learn-button"
         accessibilityRole="button"
-        accessibilityLabel="Breath guide"
+        accessibilityLabel="Notes on the breath"
         hitSlop={8}
         onPress={() => router.push("/learn")}
         style={{ padding: 4 }}
@@ -81,7 +81,7 @@ export function ScreenHeader({
         <Pressable
           testID="log-learn-button"
           accessibilityRole="button"
-          accessibilityLabel="Breath guide"
+          accessibilityLabel="Notes on the breath"
           hitSlop={6}
           onPress={() => router.push("/learn")}
           style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceTertiary }}

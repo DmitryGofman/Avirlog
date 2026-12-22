@@ -309,7 +309,7 @@ export function HorizonLog({
             AVIRLOG
           </Text>
           <Pressable
-            accessibilityLabel="Breath guide"
+            accessibilityLabel="Notes on the breath"
             accessibilityRole="button"
             testID="log-learn-button"
             onPress={() => router.push("/learn")}

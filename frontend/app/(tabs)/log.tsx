@@ -311,7 +311,7 @@ export default function QuickLogScreen() {
         <Pressable
           testID="log-learn-button"
           accessibilityRole="button"
-          accessibilityLabel="Breath guide"
+          accessibilityLabel="Notes on the breath"
           hitSlop={6}
           onPress={() => router.push("/learn")}
           style={[scene.round, glass && scene.clear]}

@@ -27,11 +27,11 @@ the day. A calm, private breath journal that works without an account.
 
 ## Description
 ```
-AvirLog is a calm, private journal for breath awareness, inspired by the
-Swara Yoga tradition — the practice of noticing which nostril is dominant
-right now.
+AvirLog is a calm, private journal for breath awareness, inspired by old
+books on Swara Yoga. It asks one small question: which nostril is more open
+right now?
 
-In Swara Yoga, the breath is said to flow more through the left nostril (Ida),
+In those books, the breath is said to flow more through the left nostril (Ida),
 the right nostril (Pingala), or both together (Sushumna) at different times of
 day. AvirLog lets you simply observe and record that, then look back at what
 your day looked like.
@@ -41,7 +41,7 @@ WHAT YOU CAN DO
 • Optional mood, energy and focus notes with each entry (off until you turn
   them on in Settings)
 • Insights — see how your breath states move across the day
-• A Learn guide explaining the Swara Yoga tradition in plain language
+• Notes on the breath: the old ideas and the modern studies, in plain language
 • Gentle reminders with Left / Right / Both quick-log buttons right in the
   notification (long-press the reminder to reveal them)
 • Apple Watch app — log Left, Both or Right from your wrist
@@ -54,8 +54,8 @@ PRIVATE BY DESIGN
 • No analytics, no tracking, no ads
 • Export your data anytime, delete your account in the app
 
-AvirLog is an educational and journaling tool based on the Swara Yoga
-tradition and general wellness practice. It is not medical advice and is not
+AvirLog is only a tool for noticing your breath. It does not teach yoga: real
+yoga is far deeper and is learned with a living guru. It is not medical advice and is not
 intended to diagnose, treat, or prevent any condition.
 ```
 
@@ -66,13 +66,13 @@ use "Everything stays on your device" in place of the line about signing in.
 
 ## Keywords (100 char max, comma-separated, no spaces)
 ```
-breath,nostril,swara,yoga,journal,mindfulness,wellness,pranayama,habit,log
+breath,nostril,swara,nasal,journal,mindfulness,wellness,awareness,habit,log
 ```
 
 ## What's New (for v1.0)
 ```
 First release. Log your active nostril in one tap, add optional mood notes,
-get reminders, use the Apple Watch app, and explore the Swara Yoga Learn guide.
+get reminders, use the Apple Watch app, and read the Notes on the breath.
 ```
 
 ## URLs

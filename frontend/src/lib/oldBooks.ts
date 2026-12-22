@@ -137,12 +137,12 @@ export const PATH = {
   title: "A path of its own",
   lines: [
     "In the East, a practice with the word yoga in its name was meant as a complete path: a whole way of living, not one exercise among others. Swara Yoga is one of these. The people who practise it give it their days.",
-    "AvirLog borrows only its first step. We use it to notice more, and that is all we claim.",
+    "AvirLog is not Swara Yoga. It is only inspired by it: a tool for noticing your breath, and nothing more.",
     "It goes much deeper. Practitioners tell of ashrams in India where the breath is checked and written down through the day with a small mirror. The old texts describe that mirror: breathe out onto it, and look at the shape of the mist.",
   ],
   after: [
     "Each shape is read as one of five elements passing through the cycle, and each is said to favour different things. We stop here on purpose.",
-    "To go further takes something close to full time, and a living teacher who knows the way. Do not learn it from an app.",
+    "To go further takes something close to full time, and a living guru who knows the way. AvirLog does not teach it, and no app can.",
   ],
 };
 

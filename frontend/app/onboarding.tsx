@@ -175,7 +175,7 @@ export default function Onboarding() {
             items={[
               { mark: icon("leaf-outline"), title: "To bring you back to your breath", text: "One small question, a few times a day: which side is open now?" },
               { mark: icon("person-outline"), title: "To find your own rhythm", text: "Everyone’s cycle is their own. A log shows yours instead of an average." },
-              { mark: icon("flask-outline"), title: "To test an old idea", text: "Yoga gives each side its own best activities. See if that holds for you." },
+              { mark: icon("flask-outline"), title: "To test an old idea", text: "Old books give each side its own best activities. See if that holds for you." },
               { mark: icon("people-outline"), title: "To map how people breathe", text: "If many people choose to share, real patterns can show." },
             ]}
           />

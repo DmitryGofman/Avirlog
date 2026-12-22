@@ -1,6 +1,6 @@
 # AvirLog
 
-A breath-awareness journal based on the Swara Yoga tradition: log which nostril
+A breath-awareness journal inspired by the Swara Yoga tradition: log which nostril
 is active, see patterns over the day. Expo app in `frontend/`, FastAPI backend
 in `backend/`.
 

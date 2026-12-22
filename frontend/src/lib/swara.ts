@@ -1,4 +1,5 @@
-// Swara Yoga guidance content, derived from the Avirlog Swara Yoga module.
+// Suggestions inspired by old books on Swara Yoga. AvirLog does not teach yoga:
+// keep to everyday things, and never instruct yoga postures or breathing exercises.
 // Maps each logged nostril state to its energetic meaning, recommended
 // activities, and a set of short rotating recommendation lines shown after a
 // log (per the module's "popup recommendation" UX copy).
@@ -28,10 +29,10 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
     description:
       "The moon’s side: cool, inward and receptive. Tradition calls it a time to rest, reflect, read and create. It is often linked with the “rest and digest” side of the nervous system; studies on that are mixed.",
     activities: [
-      { label: "Physical", text: "Gentle movement — yoga, stretching, a slow walk" },
+      { label: "Physical", text: "Gentle movement: stretching, a slow walk" },
       { label: "Mental", text: "Reading, creative writing, meditation" },
       { label: "Social", text: "Quiet family time, journaling; avoid heated debate" },
-      { label: "Breathing", text: "Left-nostril (Chandra Bhedana) or deep belly breaths" },
+      { label: "Breathing", text: "Slow, easy breaths through the nose" },
       { label: "Timing", text: "Evening or rest periods — to unwind" },
     ],
     research: [
@@ -43,10 +44,10 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
     messages: [
       "Calm mode: read, journal or meditate quietly.",
       "Creativity flows: write, draw, or envision ideas.",
-      "A gentle stretch or yoga is ideal right now.",
+      "A gentle stretch is ideal right now.",
       "Relax: take deep slow breaths or a warm bath.",
       "Quiet time: call a friend, listen to music, or rest.",
-      "Unwind with left-nostril breathing or a So-Ham chant.",
+      "Unwind: put the phone away for ten minutes.",
       "The moon is with you — soften, slow down, receive.",
       "Cool and calm. Let the day settle into you.",
       "Rest is not idleness. Let your mind wander freely.",
@@ -96,7 +97,7 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
       { label: "Physical", text: "Intensive exercise — running, HIIT, sports" },
       { label: "Mental", text: "Analytical tasks, strategic planning, debate" },
       { label: "Social", text: "Active networking, competitive games" },
-      { label: "Breathing", text: "Right-nostril (Surya Bhedana) or Kapalabhati" },
+      { label: "Breathing", text: "Easy breaths through the nose while you move" },
       { label: "Timing", text: "Morning or midday — peak energy" },
     ],
     research: [
@@ -112,7 +113,7 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
       "Time to focus: solve a problem or plan your day.",
       "Get moving: do a quick workout or power walk.",
       "Engage with others: schedule a meeting or group activity.",
-      "Boost energy with right-nostril breaths or Kapalabhati.",
+      "Boost your energy with a brisk walk or the stairs.",
       "The sun is with you — act, decide, and build.",
       "Momentum is on your side. Start the hard thing.",
       "Sharp and clear. Great time to think and do.",
@@ -158,30 +159,30 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
     description:
       "Both sides flow evenly, often for a short while as one side hands over to the other. Tradition keeps this time for meditation and stillness.",
     activities: [
-      { label: "Physical", text: "Moderate exercise or yoga; flexibility work" },
+      { label: "Physical", text: "Moderate exercise; flexibility work" },
       { label: "Mental", text: "Deep concentration, study, creative brainstorming" },
       { label: "Social", text: "Group meditation or calm conversation" },
-      { label: "Breathing", text: "Alternate-nostril breathing (Nadi Shodhana)" },
+      { label: "Breathing", text: "Quiet, even breaths through the nose" },
       { label: "Timing", text: "During equal flow — often around midday" },
     ],
     research: [
       { label: "Well supported", text: "Breathing through the nose rather than the mouth lowered blood pressure and raised vagal tone in a small trial" },
       { label: "Well supported", text: "A few minutes of slow, even breathing is a good use of a balanced moment" },
-      { label: "Tradition", text: "The link between equal flow and meditation is a heritage teaching, not a measured finding" },
+      { label: "Tradition", text: "The link between equal flow and meditation comes from tradition; it is not a measured finding" },
       { label: "Small studies", text: "Some beginners did better on attention tasks after a ten-minute guided meditation; they were not chosen for equal airflow" },
     ],
     messages: [
       "Balanced mind: perfect for meditation or study.",
       "Deep focus: try breathing exercises or creative work.",
-      "Harmonious energy: great for yoga or mindful tasks.",
+      "Harmonious energy: great for mindful tasks.",
       "Social balance: have a calm discussion or family time.",
-      "Practice alternate-nostril breathing (Nadi Shodhana).",
+      "Sit a minute and notice both sides breathing.",
       "Enjoy this balanced state — maybe journal or rest.",
       "A rare and open door — sit quietly for a moment.",
       "Sun and moon in balance. The mind grows still.",
       "Perfect equilibrium. Meditate, or simply be.",
       "Neither pushing nor resting — just present.",
-      "Sushumna flows — an auspicious time for practice.",
+      "Sushumna flows — an auspicious time for quiet.",
       "Center found. Let awareness rest where it is.",
       "Both currents meet. Breathe, and notice.",
       "Stillness at the crossroads. Savor it.",
@@ -194,7 +195,7 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
       "Walk mindfully and feel each step land.",
       "Eat or drink something slowly, with full attention.",
       "Pause between tasks and check in with yourself.",
-      "Move through gentle yoga, matching breath to motion.",
+      "Move gently, and let your breath set the pace.",
       "Sit by a window and watch the light shift.",
       "Name how you feel in a single word.",
       "Rest your hands and let your jaw soften.",

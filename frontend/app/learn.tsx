@@ -36,13 +36,13 @@ export default function LearnScreen() {
         >
           <Ionicons name="chevron-back" size={24} color={colors.onSurface} />
         </Pressable>
-        <Text style={[styles.title, { ...journalTitle, fontSize: 28, lineHeight: 33 }, { color: colors.onSurface }]}>Swara Yoga</Text>
+        <Text style={[styles.title, { ...journalTitle, fontSize: 28, lineHeight: 33 }, { color: colors.onSurface }]}>Notes on the breath</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={[styles.lead, { color: colors.onSurfaceSecondary }]}>
-          One nostril is often more open than the other, and the side changes over hours. Swara Yoga
-          gives each side a character and its own best activities. Try them, and see what fits you.
+          One nostril is often more open than the other, and the side changes over hours. Old
+          books gave each side its own character. Try it, and see what fits you.
         </Text>
 
         <View style={[styles.card, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
@@ -126,8 +126,9 @@ export default function LearnScreen() {
         </Pressable>
 
         <Text style={[styles.disclaimer, { color: colors.onSurfaceTertiary }]}>
-          Grounded in Swara Yoga tradition (Shiva Swarodaya) and modern studies of the nasal cycle.
-          For learning only, not medical advice.
+          Inspired by an old book on Swara Yoga. This is not yoga, and it does not teach it. Real yoga
+          is far deeper and is learned with a living guru. AvirLog is only a tool for noticing your
+          breath. Not medical advice.
         </Text>
       </ScrollView>
     </View>

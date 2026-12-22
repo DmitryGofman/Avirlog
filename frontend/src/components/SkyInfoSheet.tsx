@@ -1,5 +1,5 @@
 // The sheet behind the small moon and sun readouts on the Log screen: the
-// readout enlarged, and a few calm lines on why each matters in Swara Yoga.
+// readout enlarged, and a few calm lines on why each matters in the old books.
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -22,15 +22,15 @@ interface Props {
 const time = (m: number | null) => (m === null ? "–" : clockLabel(m));
 
 const MOON_TEXT = [
-  "In Swara Yoga the left nostril, Ida, is the lunar channel: cooling, inward, restful.",
+  "In the old books the left nostril, Ida, is the lunar channel: cooling, inward, restful.",
   "The tradition ties which nostril should lead at sunrise to the lunar day. In the bright fortnight (waxing moon) the left leads for the first three days, then they alternate every three days. In the dark fortnight the right leads first.",
-  "This is a traditional teaching, not established science. The readout is here so you can compare your own logs with the moon.",
+  "This is an old belief, not established science. The readout is here so you can compare your own logs with the moon.",
 ];
 
 const SUN_TEXT = [
   "The right nostril, Pingala, is the solar channel: warming, active, outward.",
   "Sunrise is the reference moment in the tradition: the nostril open at sunrise is said to set the tone of the day, and the two sides are said to trade places roughly every hour after that. Research on the nasal cycle finds it varies a lot, often 1 to 4 hours.",
-  "Sun and moon are the two poles the practice watches: day and activity on the right, night and rest on the left. The times are approximate, worked out from your time zone's city.",
+  "Sun and moon are the two poles of the tradition: day and activity on the right, night and rest on the left. The times are approximate, worked out from your time zone's city.",
 ];
 
 export function SkyInfoSheet({ kind, onClose, phase, moon, sun }: Props) {

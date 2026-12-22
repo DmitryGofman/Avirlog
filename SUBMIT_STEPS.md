@@ -141,13 +141,13 @@ In App Store Connect → your app → the "1.0 Prepare for Submission" page.
 - [ ] **Screenshots** — 6.9" size required (1320×2868). Easiest: run the app in
       the iOS Simulator on the Mac (`npx expo run:ios`), open iPhone 16 Pro Max,
       press **Cmd+S** to save each screen. Capture 3–5: Log, Today, Insights,
-      Learn, Settings. (Screenshots must match the shipped app and the release
+      Notes on the breath, Settings. (Screenshots must match the shipped app and the release
       shape — no sign-in screens in a local-only build.) The Apple Watch app
       needs its own watch screenshots in the same record.
 - [ ] **Description** — see draft in `STORE_LISTING.md`. Careful with health
       claims: "observe / log / notice", never "treat / heal / cure".
-- [ ] **Keywords** (100 char field): `breath,nostril,swara,yoga,journal,
-      mindfulness,wellness,pranayama,habit,log`
+- [ ] **Keywords** (100 char field): `breath,nostril,swara,nasal,journal,
+      mindfulness,wellness,awareness,habit,log`
 - [ ] **Support URL:** `https://dmitrygofman.github.io/Avirlog/` (or your repo)
 - [ ] **Marketing URL:** optional — same site.
 - [ ] **Privacy Policy URL:** `https://dmitrygofman.github.io/Avirlog/privacy`
@@ -193,7 +193,7 @@ flags for an app like this are answered with text, not a new build).
 - **5.1.1 / health claims** in the description → soften wording, reply in
   Resolution Center, usually no new build needed.
 - **4.2 minimum functionality** → point them (in Resolution Center) to
-  Insights, the Learn guide, reminders with quick-actions, and mood journaling.
+  Insights, the Notes on the breath page, reminders with quick-actions, and mood journaling.
 - **2.1 "couldn't find the feature"** → they didn't long-press the reminder;
   the review note above pre-empts this, but you can reply and explain.
 

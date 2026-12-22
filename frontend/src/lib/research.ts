@@ -363,7 +363,7 @@ export const TOPICS: Topic[] = [
     summary:
       "Swara Yoga, the yoga of the flowing breath, is set out in the Shiva Svarodaya, a Sanskrit text of about 395 verses told as a talk between Shiva and Parvati. It names three flows: Ida on the left, Pingala on the right, Sushumna when both are even. For each one it lists what to do, and what to leave.",
     caveat:
-      "This is teaching, not evidence. AvirLog uses its words because the practice comes from here.",
+      "This is tradition, not evidence. AvirLog is inspired by it and borrows its words. It does not teach Swara Yoga.",
     papers: [
       {
         authors: "Shiva Svarodaya",

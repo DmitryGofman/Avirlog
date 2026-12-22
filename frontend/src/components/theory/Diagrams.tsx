@@ -272,12 +272,12 @@ export function PairsTable() {
     ["In China", "Yin", "Yang"],
     ["Quality", "Cool, inward", "Warm, outward"],
     ["Good for", "Study, healing, planting, a long journey", "Sport, trade, climbing, a meal"],
-    ["Also taught", "Rest, creating", "Planning, deciding"],
+    ["Also said", "Rest, creating", "Planning, deciding"],
   ];
   return (
     <Figure
       label="What tradition pairs with the left and right side."
-      caption="“Good for” is from the Shiva Svarodaya; “also taught” is from newer teaching. Yin and yang come from China, not from this text; they are set beside it because they describe a similar pair."
+      caption="“Good for” is from the Shiva Svarodaya; “also said” is from newer books. Yin and yang come from China, not from this text; they are set beside it because they describe a similar pair."
     >
       <View style={[styles.pair, { marginBottom: 6 }]}>
         <Text style={styles.pairName} />
