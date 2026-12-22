@@ -33,7 +33,7 @@ export function FlagsArt({ height, look, cloth }: { height: number; look: Look; 
   );
 }
 
-export function SplitArt({ width, height, look, words = false }: { width: number; height: number; look: Look; words?: boolean }) {
+export function SplitArt({ width, height, look, words = false, round = 16 }: { width: number; height: number; look: Look; words?: boolean; round?: number }) {
   const { left, right } = look.split;
   const [inkL, inkR] = [inkOn(left), inkOn(right)];
   const mark = (c: string, ink: string) => (ink === "#FFFFFF" ? mix(c, c === right ? "#FBEBCB" : "#FFFFFF", 0.88) : darken(c, 0.7));
@@ -44,7 +44,7 @@ export function SplitArt({ width, height, look, words = false }: { width: number
   const out = disc * 0.35;
   const away = (by: number) => ({ transform: [{ translateX: by }] });
   return (
-    <View accessible={false} style={{ width, height, borderRadius: 16, overflow: "hidden", backgroundColor: left }}>
+    <View accessible={false} style={{ width, height, borderRadius: round, overflow: "hidden", backgroundColor: left }}>
       <Svg
         width={width}
         height={height}
