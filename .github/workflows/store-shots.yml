@@ -74,7 +74,7 @@ jobs:
           print([x['udid'] for k,v in sorted(d.items()) if '$1' in k for x in v if x['name'].startswith('$2')][0])"; }
           U=$(pick iOS-26 'iPhone 17 Pro Max'); echo "WATCH=$(pick watchOS-26 'Apple Watch Series 11 (46mm)')" >> "$GITHUB_ENV"
           xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" > /dev/null
-          xcrun simctl status_bar "$U" override --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4
+          xcrun simctl status_bar "$U" override --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4
           xcrun simctl install "$U" "$APP"
           brew install xcodegen > /dev/null
           cd tools/store-shots && xcodegen > /dev/null
@@ -108,7 +108,7 @@ jobs:
           W="$APP/Watch/AvirLogWatch.app"; ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$W/Info.plist")
           xcrun simctl boot "$WATCH"; xcrun simctl bootstatus "$WATCH" > /dev/null
           xcrun simctl install "$WATCH" "$W"
-          xcrun simctl spawn "$WATCH" defaults write "$ID" look "$(node --experimental-strip-types --no-warnings tools/store-shots/seed.ts watch)"
+          xcrun simctl spawn "$WATCH" defaults write "$ID" look -string "$(node --experimental-strip-types --no-warnings tools/store-shots/seed.ts watch)"
           xcrun simctl launch "$WATCH" "$ID"; sleep 25
           xcrun simctl io "$WATCH" screenshot "$RUNNER_TEMP/out/watch-first.png"
           # The first start asks about notifications; the second does not.

@@ -32,9 +32,13 @@ final class Shots: XCTestCase {
     go("insights", "2-insights")
     app.swipeUp()
     sleep(2)
-    shot("4-calendar")
+    let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84))
+    let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+    low.press(forDuration: 0.05, thenDragTo: high, withVelocity: 500, thenHoldForDuration: 0.4)
+    sleep(2)
+    shot("4-clock")
     go("history", "extra-history")
-    go("settings", "6-settings")
+    go("settings", "extra-settings")
     at(el("tab-log")).tap()
     sleep(1)
     at(el("log-learn-button")).tap()
@@ -49,7 +53,7 @@ final class Shots: XCTestCase {
 
   func testGlass() {
     open()
-    shot("8-glass")
+    shot("6-glass")
     // Hold Log, slide to History, stay there a moment, let go.
     at(el("tab-log")).press(forDuration: 0.6, thenDragTo: at(el("tab-history")), withVelocity: 140, thenHoldForDuration: 1.5)
     sleep(3)
