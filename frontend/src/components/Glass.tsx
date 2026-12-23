@@ -36,6 +36,33 @@ export function GlassFill({ tint, amount, dark, radius }: { tint: string; amount
   );
 }
 
+/**
+ * A clear lens that lies over controls while they are held. Its glass is turned
+ * on and off by style: fading a glass view with opacity stops it from drawing.
+ */
+export function GlassLens({ on, radius }: { on: boolean; radius: number }) {
+  if (LIQUID) {
+    return (
+      <GlassView
+        pointerEvents="none"
+        glassEffectStyle={{ style: on ? "clear" : "none", animate: true, animationDuration: 0.2 }}
+        colorScheme="dark"
+        style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
+      />
+    );
+  }
+  if (!on) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        { borderRadius: radius, borderWidth: 1, borderColor: "#FFFFFF80", backgroundColor: "#FFFFFF14" },
+      ]}
+    />
+  );
+}
+
 /** Soft light in the three side colours. Draws nothing unless glass is on. */
 export function Glow() {
   const { colors, glass, mode } = useTheme();
