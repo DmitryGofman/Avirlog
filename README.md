@@ -12,15 +12,12 @@ in `backend/`.
 - **Optional account** (builds with a backend URL): email and password. Logs and
   settings are stored on the server for backup and sync. Accounts can be deleted
   in the app.
-- **Optional research contribution:** off by default, needs an account, can be
-  turned off any time. Only selected log fields are included, under a
-  pseudonymous ID. See `PRIVACY.md`.
+- **Research:** the code exists but is switched off; see `backend/RESEARCH.md`.
 - No advertising, no third-party analytics. Mood logging is off by default.
 
 ## Docs
 
-- `PRIVACY.md` — privacy policy (also in the app at `/privacy`)
-- `STORE_LISTING.md` — App Store copy
-- `RELEASE_CHECKLIST.md`, `SUBMIT_STEPS.md` — release steps for the local-only
-  and accounts builds
-- `backend/DEPLOY.md` — deploying the API
+- `SUBMIT_STEPS.md`: getting it into the App Store
+- `PRIVACY.md`, `SUPPORT.md`: the public pages
+- `frontend/store.config.json`: the App Store texts
+- `backend/DEPLOY.md`: putting the server online

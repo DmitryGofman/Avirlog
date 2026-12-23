@@ -8,11 +8,11 @@
 import Constants from "expo-constants";
 
 // Bump this with each shipped batch, and note what it contains.
-export const CODE_REVISION = "r31";
+export const CODE_REVISION = "r32";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "hold the bottom bar and slide across it; quick taps within a minute count once on the Log screen, widgets and History too; every tap is still saved";
+  "a help and contact page, and the research question is gone; hold the bottom bar and slide across it; quick taps within a minute count once on the Log screen, widgets and History too; every tap is still saved";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {

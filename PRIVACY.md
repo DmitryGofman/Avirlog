@@ -71,7 +71,8 @@ AvirLog is not directed to children under 13.
 
 AvirLog is a journal inspired by old books on Swara Yoga. It does not teach
 yoga. It is **not medical advice** and is not intended to
-diagnose, treat, or prevent any condition.
+diagnose, treat, or prevent any condition. If something about your health
+worries you, see a doctor.
 
 ## Changes
 

@@ -52,7 +52,7 @@ const SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: "Health disclaimer",
-    body: "AvirLog is a journal inspired by old books on Swara Yoga. It does not teach yoga. It is not medical advice and is not intended to diagnose, treat, or prevent any condition.",
+    body: "AvirLog is a journal inspired by old books on Swara Yoga. It does not teach yoga. It is not medical advice and is not intended to diagnose, treat, or prevent any condition. If something about your health worries you, see a doctor.",
   },
   {
     heading: "Changes",
