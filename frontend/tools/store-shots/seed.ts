@@ -26,8 +26,10 @@ for (let day = 90; day >= 0; day--) {
   wake.setDate(wake.getDate() - day);
   wake.setHours(7, Math.floor(r() * 40), 0, 0);
   const sleep = new Date(wake).setHours(22, 30);
-  let side = r() < 0.6 ? "right" : "left";
-  for (let t = wake.getTime(); t < sleep && t < now - 25 * 60e3; t += (75 + r() * 80) * 60e3) {
+  // Some days lean to one side, as real ones do.
+  const lean = [0.85, 0.2, 0.5, 0.8, 0.15][Math.floor(r() * 5)];
+  let side = r() < lean ? "right" : "left";
+  for (let t = wake.getTime(); t < sleep && t < now - 25 * 60e3; t += (55 + r() * 60) * 60e3) {
     const at = new Date(t);
     const state = r() < 0.1 ? "both" : side;
     const lift = state === "right" ? 1 : 0;
@@ -47,7 +49,7 @@ for (let day = 90; day >= 0; day--) {
       created_at: at.toISOString(),
       updated_at: at.toISOString(),
     });
-    side = side === "left" ? "right" : "left";
+    if (r() < 0.75) side = r() < lean ? "right" : "left";
   }
 }
 
