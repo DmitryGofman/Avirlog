@@ -77,8 +77,8 @@ def test_list_requires_filter_and_supports_range(client, user):
 
 
 def test_dates_summary_and_patch(client, user):
-    log = client.post("/api/logs", headers=bearer(user), json=log_payload()).json()
-    client.post("/api/logs", headers=bearer(user), json=log_payload(nostril_state="both"))
+    log = client.post("/api/logs", headers=bearer(user), json=log_payload(created_at=f"{DAY}T09:00:00Z")).json()
+    client.post("/api/logs", headers=bearer(user), json=log_payload(nostril_state="both", created_at=f"{DAY}T10:00:00Z"))
     row = client.get("/api/logs/dates", headers=bearer(user)).json()[0]
     assert (row["date"], row["count"], row["left"], row["both"]) == (DAY, 2, 1, 1)
     patched = client.patch(f"/api/logs/{log['id']}", headers=bearer(user),

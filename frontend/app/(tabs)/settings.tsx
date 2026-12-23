@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   BackHandler,
+  Linking,
   PanResponder,
   Platform,
   Pressable,
@@ -29,7 +30,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
-import { ACCOUNTS_ENABLED } from "@/src/lib/config";
+import { ACCOUNTS_ENABLED, RESEARCH_ENABLED, SUPPORT_URL } from "@/src/lib/config";
 import {
   cancelReminders,
   disableReminders,
@@ -993,17 +994,22 @@ export default function SettingsScreen() {
           right={exporting ? <ActivityIndicator size="small" color={colors.onSurface} /> : undefined}
         />
         <Line label="Privacy policy" testID="settings-privacy-row" onPress={() => router.push("/privacy")} />
-        <SwitchLine
-          label="Contribute to breath research"
-          testID="settings-research-switch"
-          value={settings?.research_consent}
-          onChange={toggleResearchConsent}
-        />
-        <View style={styles.block}>
-          <Note>
-            Optional, off by default, and only used if you have an account. When on, these fields of your logs may be included in a research dataset under a pseudonymous ID: nostril side, blend, how open each side was, mood, energy and focus scores, date, hour, timezone offset and time recorded. Your email, name, account ID, notes and tags are never included. Turn it off any time: later exports leave you out, but copies a researcher already downloaded cannot be recalled.
-          </Note>
-        </View>
+        <Line label="Help and contact" testID="settings-support-row" onPress={() => void Linking.openURL(SUPPORT_URL).catch(() => {})} />
+        {RESEARCH_ENABLED ? (
+          <>
+            <SwitchLine
+              label="Contribute to breath research"
+              testID="settings-research-switch"
+              value={settings?.research_consent}
+              onChange={toggleResearchConsent}
+            />
+            <View style={styles.block}>
+              <Note>
+                Optional, off by default, and only used if you have an account. When on, these fields of your logs may be included in a research dataset under a pseudonymous ID: nostril side, blend, how open each side was, mood, energy and focus scores, date, hour, timezone offset and time recorded. Your email, name, account ID, notes and tags are never included. Turn it off any time: later exports leave you out, but copies a researcher already downloaded cannot be recalled.
+              </Note>
+            </View>
+          </>
+        ) : null}
       </Card>
       {ACCOUNTS_ENABLED && user ? (
         <Card>

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/src/context/AuthContext";
 import { useTheme } from "@/src/context/ThemeContext";
 import { api } from "@/src/lib/api";
-import { ACCOUNTS_ENABLED } from "@/src/lib/config";
+import { RESEARCH_ENABLED } from "@/src/lib/config";
 import { isSummary, ResearchSummary, shareRows } from "@/src/lib/researchSummary";
 import { fonts, radius, spacing, STATE_META } from "@/src/theme/theme";
 
@@ -17,7 +17,7 @@ export function ResearchCard() {
 
   const userId = user?.id;
   useEffect(() => {
-    if (!ACCOUNTS_ENABLED || !userId) {
+    if (!RESEARCH_ENABLED || !userId) {
       setSummary(null);
       return;
     }

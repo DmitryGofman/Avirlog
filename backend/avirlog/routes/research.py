@@ -44,7 +44,7 @@ KEY_HEADER = "X-Research-Key"
 async def researcher_key(request: Request, x_research_key: Optional[str] = Header(default=None)) -> str:
     """Authorize a researcher; returns a fingerprint of the key for the access log."""
     cfg = get_ctx(request).cfg
-    if not cfg.research_api_keys or not cfg.research_pepper:
+    if not cfg.research_enabled or not cfg.research_api_keys or not cfg.research_pepper:
         raise HTTPException(status_code=503, detail="Research access is not configured")
     if not x_research_key:
         raise HTTPException(status_code=401, detail="Missing research key")
@@ -158,6 +158,8 @@ def _shares(totals: dict, logs: int) -> dict:
 @router.get("/summary")
 async def summary(_: dict = Depends(current_user), ctx: Ctx = Depends(get_ctx)):
     """Aggregates across the consenting cohort, for the in-app "Everyone" view."""
+    if not ctx.cfg.research_enabled:
+        return {"available": False, "participants": 0}
     ids = [uid async for uid in consenting_user_ids(ctx)]
     scope = {"user_id": {"$in": ids}}
     participants = len(await ctx.db.breath_logs.distinct("user_id", scope)) if ids else 0

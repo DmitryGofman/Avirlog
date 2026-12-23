@@ -1,26 +1,31 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Glow } from "@/src/components/Glass";
 import { useTheme } from "@/src/context/ThemeContext";
+import { RESEARCH_ENABLED, SUPPORT_URL } from "@/src/lib/config";
 import { fonts, spacing } from "@/src/theme/theme";
 
 const SECTIONS: { heading: string; body: string }[] = [
   {
     heading: "The default: no account",
-    body: "AvirLog works fully without an account. Everything you log — your breath states, optional mood/energy/focus scores, notes, tags, and settings — is stored only on your phone. Nothing is sent to us. A build of AvirLog that has no server configured has no sign-in at all and sends nothing anywhere.",
+    body: "AvirLog works fully without an account. Everything you log — your breath states, optional mood/energy/focus scores, notes, tags, and settings — is stored only on your phone. Nothing is sent to us. Version 1.0 has no accounts at all.",
   },
   {
-    heading: "Optional account",
-    body: "In versions where sign-in is offered, you can create an account with an email address and a password. Signing in is optional. When you are signed in, your logs, notes, tags, scores and settings are stored on AvirLog's server, so they are backed up and available on your other devices. Logs already on your phone are uploaded the first time you sign in, and the copy on your phone is kept. Your password is stored only as a bcrypt hash. We use your email address for sign-in, a verification code, and password reset codes. In Settings you can sign out, sign out of all devices, change your password, export your data, and delete your account. Deleting your account deletes your server data: logs, settings, sessions and consent records.",
+    heading: "If you make an account",
+    body: "A later version may offer an account. If yours does, you can create an account with an email address and a password. Signing in is optional. When you are signed in, your logs, notes, tags, scores and settings are stored on AvirLog's server, so they are backed up and available on your other devices. Logs already on your phone are uploaded the first time you sign in, and the copy on your phone is kept. Your password is stored only as a bcrypt hash. We use your email address for sign-in, a verification code, and password reset codes. In Settings you can sign out, sign out of all devices, change your password, export your data, and delete your account. Deleting your account deletes your server data: logs, settings, sessions and consent records. We keep your server data until you delete it or your account. To stop password guessing, the server notes the internet address of sign-in attempts and drops it after a day. The companies that run the server and send our emails handle this data only for us.",
   },
-  {
-    heading: "Optional research contribution",
-    body: "Off by default. It only applies if you have an account, and you can turn it off at any time in Settings. When it is on, these fields of your logs may be included in a research dataset: nostril side, blend, how open each side was, mood, energy and focus scores, local date, hour of day, timezone offset, and the time the entry was recorded. They are listed under a pseudonymous participant ID. Never included: your email, your name, your account ID, your free-text notes, or your tags. If you turn it off, your entries are left out of every later export. Copies that a researcher has already downloaded cannot be recalled. The in-app Everyone summary shows aggregate shares only once a minimum number of participants (5 by default) has joined. Your consent is recorded with a version and a time.",
-  },
+  ...(RESEARCH_ENABLED
+    ? [
+      {
+        heading: "Optional research contribution",
+        body: "Off by default. It only applies if you have an account, and you can turn it off at any time in Settings. When it is on, these fields of your logs may be included in a research dataset: nostril side, blend, how open each side was, mood, energy and focus scores, local date, hour of day, timezone offset, and the time the entry was recorded. They are listed under a pseudonymous participant ID. Never included: your email, your name, your account ID, your free-text notes, or your tags. If you turn it off, your entries are left out of every later export. Copies that a researcher has already downloaded cannot be recalled. The in-app Everyone summary shows aggregate shares only once a minimum number of participants (5 by default) has joined. Your consent is recorded with a version and a time.",
+      },
+      ]
+    : []),
   {
     heading: "What we do not do",
     body: "We do not use advertising. We do not use third-party analytics or tracking SDKs. We do not sell your data.",
@@ -89,7 +94,10 @@ export default function PrivacyScreen() {
         ))}
 
         <Text style={[styles.contact, { color: colors.onSurfaceTertiary }]}>
-          Questions? Contact support@avirlog.app
+          Questions?{" "}
+          <Text accessibilityRole="link" style={styles.link} onPress={() => void Linking.openURL(SUPPORT_URL).catch(() => {})}>
+            Help and contact
+          </Text>
         </Text>
       </ScrollView>
     </View>
@@ -107,6 +115,7 @@ const styles = StyleSheet.create({
   },
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   title: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.5 },
+  link: { textDecorationLine: "underline" },
   scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
   updated: { fontFamily: fonts.medium, fontSize: 12, marginBottom: spacing.md },
   lead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, marginBottom: spacing.lg },

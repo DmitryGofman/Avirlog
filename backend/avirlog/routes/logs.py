@@ -8,9 +8,13 @@ from pymongo.errors import DuplicateKeyError
 
 from ..deps import Ctx, current_user, get_ctx
 from ..models import LocalDate, LogBulkIn, LogBulkItem, LogCreate, LogUpdate
+from ..settle import settle
 from ..util import iso_now
 
 router = APIRouter(prefix="/logs")
+
+# Far above a month of eager tapping; only there to bound one reply.
+MAX_ROWS = 20000
 
 
 @router.post("")
@@ -81,27 +85,24 @@ async def list_logs(
         query["local_date"] = {"$gte": start, "$lte": end}
     else:
         raise HTTPException(status_code=400, detail="Provide ?date= or ?start=&end=")
-    return await ctx.db.breath_logs.find(query, {"_id": 0}).sort("created_at", 1).to_list(2000)
+    return await ctx.db.breath_logs.find(query, {"_id": 0}).sort("created_at", 1).to_list(MAX_ROWS)
 
 
 @router.get("/dates")
 async def log_dates(user: dict = Depends(current_user), ctx: Ctx = Depends(get_ctx)):
-    pipeline = [
-        {"$match": {"user_id": user["id"]}},
-        {"$group": {
-            "_id": "$local_date",
-            "count": {"$sum": 1},
-            "left": {"$sum": {"$cond": [{"$eq": ["$nostril_state", "left"]}, 1, 0]}},
-            "right": {"$sum": {"$cond": [{"$eq": ["$nostril_state", "right"]}, 1, 0]}},
-            "both": {"$sum": {"$cond": [{"$eq": ["$nostril_state", "both"]}, 1, 0]}},
-        }},
-        {"$sort": {"_id": -1}},
-    ]
-    rows = await ctx.db.breath_logs.aggregate(pipeline).to_list(1000)
-    return [
-        {"date": r["_id"], "count": r["count"], "left": r["left"], "right": r["right"], "both": r["both"]}
-        for r in rows
-    ]
+    # Every tap is stored, but taps within a minute are one reading (settle.py),
+    # so a day's figures here match what the app shows for it.
+    days: dict = {}
+    rows = ctx.db.breath_logs.find(
+        {"user_id": user["id"]}, {"_id": 0, "local_date": 1, "nostril_state": 1, "created_at": 1}
+    ).sort("created_at", 1)
+    async for row in rows:
+        days.setdefault(row["local_date"], []).append(row)
+    out = []
+    for date in sorted(days, reverse=True):
+        states = [r["nostril_state"] for r in settle(days[date])]
+        out.append({"date": date, "count": len(states), **{k: states.count(k) for k in ("left", "right", "both")}})
+    return out
 
 
 @router.patch("/{log_id}")

@@ -25,6 +25,7 @@ def cfg():
         jwt_secret="test-secret-test-secret-test-secret",
         bcrypt_rounds=4,
         rate_limit_enabled=False,
+        research_enabled=True,
         research_pepper="test-pepper",
         research_api_keys=(RESEARCH_KEY, "second-key"),
         research_min_cohort=3,

@@ -1,4 +1,4 @@
-// The welcome pages, ten in three runs:
+// The welcome pages, nine (ten with research on) in three runs:
 //   1–5  what this is, why it exists, what the sides mean, how to check, every
 //        way to log
 //   6–8  set up: how often, what a reminder looks like, the widget
@@ -48,9 +48,10 @@ import { api } from "@/src/lib/api";
 import { hapticPress } from "@/src/lib/haptics";
 import { markOnboardingSeen } from "@/src/lib/onboarding";
 import { ensurePermission, scheduleNextReminder } from "@/src/lib/notifications";
+import { RESEARCH_ENABLED } from "@/src/lib/config";
 import { fonts, radius, spacing } from "@/src/theme/theme";
 
-const PAGES = 10;
+const PAGES = RESEARCH_ENABLED ? 10 : 9;
 // Zero-based. The three pages that get their own footer are named so the
 // footer's branches can't drift out of step with the page order.
 const REMINDER_PAGE = 5;
@@ -101,12 +102,13 @@ export default function Onboarding() {
     setPage(Math.round(e.nativeEvent.contentOffset.x / width));
   };
 
-  const finish = async (consent: boolean) => {
+  // `consent` is only given on the research page.
+  const finish = async (consent?: boolean) => {
     if (busy) return;
     setBusy(true);
     hapticPress();
     try {
-      await api("/settings", { method: "PUT", body: { research_consent: consent } });
+      if (consent !== undefined) await api("/settings", { method: "PUT", body: { research_consent: consent } });
     } catch {
       // A failed write must not trap anyone in onboarding — the same switch
       // lives in Settings, and consent defaults to off.
@@ -327,22 +329,24 @@ export default function Onboarding() {
         </Page>
 
         {/* 10 — research consent */}
-        <Page eyebrow="One question before you start" title="Together, we can map how people breathe" width={width}>
-          <Body>
-            AvirLog is also a research project. If you make an account and say yes, some fields of your
-            logs may join a research dataset, under a code instead of your name.
-          </Body>
-          <InfoCard
-            title="Shared"
-            text="Nostril side, blend, how open each side was, mood / energy / focus scores, date, hour, timezone offset and time recorded."
-          />
-          <InfoCard title="Never shared" text="Your email, name, account ID, notes or tags." />
-          <InfoCard
-            title="Your call, always"
-            text="Off unless you say yes, and only used with an account. Turn it off any time in Settings: later exports leave you out, but copies already downloaded cannot be recalled."
-          />
-          <Small>The Everyone summary appears once enough people have joined.</Small>
-        </Page>
+        {RESEARCH_ENABLED && (
+          <Page eyebrow="One question before you start" title="Together, we can map how people breathe" width={width}>
+            <Body>
+              AvirLog is also a research project. If you make an account and say yes, some fields of your
+              logs may join a research dataset, under a code instead of your name.
+            </Body>
+            <InfoCard
+              title="Shared"
+              text="Nostril side, blend, how open each side was, mood / energy / focus scores, date, hour, timezone offset and time recorded."
+            />
+            <InfoCard title="Never shared" text="Your email, name, account ID, notes or tags." />
+            <InfoCard
+              title="Your call, always"
+              text="Off unless you say yes, and only used with an account. Turn it off any time in Settings: later exports leave you out, but copies already downloaded cannot be recalled."
+            />
+            <Small>The Everyone summary appears once enough people have joined.</Small>
+          </Page>
+        )}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
@@ -378,8 +382,9 @@ export default function Onboarding() {
         ) : (
           <PrimaryButton
             testID="onboarding-continue"
-            label="Continue"
-            onPress={() => goTo(page + 1)}
+            label={page === PAGES - 1 ? "Start" : "Continue"}
+            onPress={() => (page === PAGES - 1 ? finish() : goTo(page + 1))}
+            disabled={busy}
           />
         )}
       </View>

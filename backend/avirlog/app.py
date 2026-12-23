@@ -1,8 +1,9 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException
 from motor.motor_asyncio import AsyncIOMotorClient
 from passlib.context import CryptContext
 from starlette.middleware.cors import CORSMiddleware
@@ -30,6 +31,7 @@ async def create_indexes(db) -> None:
     await db.rate_limits.create_index([("key", 1), ("at", 1)])
     await db.rate_limits.create_index("at", expireAfterSeconds=86400)
     await db.breath_logs.create_index([("user_id", 1), ("local_date", 1)])
+    await db.breath_logs.create_index([("user_id", 1), ("created_at", 1)])
     # Ids come from clients, so they are only unique within one user. The first
     # release made "id" globally unique, which let one user's id block another's.
     if "id_1" in await db.breath_logs.index_information():
@@ -44,6 +46,9 @@ async def create_indexes(db) -> None:
 def create_app(cfg: Optional[Settings] = None, db=None) -> FastAPI:
     """Build the app. Tests pass their own settings and an in-memory database."""
     cfg = cfg or Settings.from_env()
+    production = os.environ.get("APP_ENV", "").lower() == "production"
+    if production and (problems := cfg.problems()):
+        raise RuntimeError("Not safe to start: " + "; ".join(problems))
     client = None
     if db is None:
         client = AsyncIOMotorClient(cfg.mongo_url)
@@ -57,7 +62,9 @@ def create_app(cfg: Optional[Settings] = None, db=None) -> FastAPI:
         if client:
             client.close()
 
-    app = FastAPI(title="AvirLog API", lifespan=lifespan)
+    # The generated docs pages are for development only.
+    hidden = {"docs_url": None, "redoc_url": None, "openapi_url": None} if production else {}
+    app = FastAPI(title="AvirLog API", lifespan=lifespan, **hidden)
     app.state.ctx = Ctx(db=db, cfg=cfg, pwd=pwd, dummy_hash=pwd.hash("not-a-real-password"))
 
     api = APIRouter(prefix="/api")
@@ -73,6 +80,17 @@ def create_app(cfg: Optional[Settings] = None, db=None) -> FastAPI:
     # Unauthenticated health check for the hosting platform.
     @app.get("/health")
     async def health():
+        return {"status": "ok"}
+
+    # Also checks the database. For an uptime monitor, not for the platform's
+    # health check: restarting the API does not bring a database back.
+    @app.get("/ready")
+    async def ready():
+        try:
+            await db.users.find_one({}, {"_id": 1})
+        except Exception:
+            logger.exception("Database check failed")
+            raise HTTPException(status_code=503, detail="Database unavailable")
         return {"status": "ok"}
 
     app.include_router(api)

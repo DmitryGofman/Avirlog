@@ -4,6 +4,8 @@ import smtplib
 from collections import deque
 from email.message import EmailMessage
 
+import httpx
+
 from .config import Settings
 
 logger = logging.getLogger("avirlog.mail")
@@ -26,6 +28,16 @@ def _smtp_send(cfg: Settings, msg: EmailMessage) -> None:
         server.send_message(msg)
 
 
+async def _resend_send(cfg: Settings, to: str, subject: str, body: str) -> None:
+    async with httpx.AsyncClient(timeout=15) as http:
+        resp = await http.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {cfg.resend_api_key}"},
+            json={"from": cfg.mail_from, "to": [to], "subject": subject, "text": body},
+        )
+    resp.raise_for_status()
+
+
 async def send_mail(cfg: Settings, to: str, subject: str, body: str) -> None:
     """Deliver an email. Never raises: a mail outage must not fail a request."""
     try:
@@ -34,6 +46,8 @@ async def send_mail(cfg: Settings, to: str, subject: str, body: str) -> None:
             msg["From"], msg["To"], msg["Subject"] = cfg.mail_from, to, subject
             msg.set_content(body)
             await asyncio.to_thread(_smtp_send, cfg, msg)
+        elif cfg.mail_backend == "resend":
+            await _resend_send(cfg, to, subject, body)
         else:
             logger.info("MAIL to=%s subject=%s\n%s", to, subject, body)
             outbox.append({"to": to, "subject": subject, "body": body})

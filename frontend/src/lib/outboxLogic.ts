@@ -1,6 +1,7 @@
 // Pure rules for the offline outbox: which failures are worth queueing, how an
 // entry is built, and how pending rows are merged into server responses.
 // No React Native, storage or network: tested with plain Node.
+import { settle } from "./insightsStats.ts";
 
 export interface OutboxLog {
   id: string;
@@ -110,8 +111,10 @@ export function mergeLogs<T extends { id: string; created_at: string; local_date
 export function mergeDates(server: DateRow[], outbox: OutboxLog[], r: Range): DateRow[] {
   const byDate = new Map<string, DateRow>(server.map((d) => [d.date, { ...d }]));
   let touched = false;
-  for (const l of outbox) {
-    if (!inRange(l, r)) continue;
+  // Quick taps waiting to be sent are one reading too, day by day.
+  const days = new Map<string, OutboxLog[]>();
+  for (const l of outbox) if (inRange(l, r)) days.set(l.local_date, [...(days.get(l.local_date) ?? []), l]);
+  for (const l of [...days.values()].flatMap((day) => settle(day).logs)) {
     const st = l.nostril_state;
     if (st !== "left" && st !== "right" && st !== "both") continue;
     const row = byDate.get(l.local_date) ?? { date: l.local_date, count: 0, left: 0, right: 0, both: 0 };

@@ -1,0 +1,64 @@
+import XCTest
+
+// Opens the real app, already filled with logs by seed.ts, and takes the App
+// Store pictures. Also tries the bottom bar: hold it, slide, let go.
+final class Shots: XCTestCase {
+  let app = XCUIApplication(bundleIdentifier: "com.avirlog.app")
+
+  func shot(_ name: String) {
+    let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    a.name = name
+    a.lifetime = .keepAlways
+    add(a)
+  }
+  func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+  func at(_ e: XCUIElement) -> XCUICoordinate { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)) }
+
+  func open() {
+    app.launch()
+    XCTAssertTrue(el("tab-log").waitForExistence(timeout: 60), "the app did not open on the Log screen")
+    sleep(4)
+  }
+  func go(_ tab: String, _ name: String) {
+    at(el("tab-\(tab)")).tap()
+    sleep(3)
+    shot(name)
+  }
+
+  func testSplit() {
+    open()
+    shot("1-log")
+    go("today", "3-today")
+    go("insights", "2-insights")
+    app.swipeUp()
+    sleep(2)
+    shot("4-calendar")
+    go("history", "extra-history")
+    go("settings", "6-settings")
+    at(el("tab-log")).tap()
+    sleep(1)
+    at(el("log-learn-button")).tap()
+    sleep(3)
+    shot("7-notes")
+  }
+
+  func testFlags() {
+    open()
+    shot("5-flags")
+  }
+
+  func testGlass() {
+    open()
+    shot("8-glass")
+    // Hold Log, slide to History, stay there a moment, let go.
+    at(el("tab-log")).press(forDuration: 0.6, thenDragTo: at(el("tab-history")), withVelocity: 140, thenHoldForDuration: 1.5)
+    sleep(3)
+    shot("extra-after-slide")
+    XCTAssertTrue(el("history-order-toggle").exists, "sliding the bar to History did not open it")
+    // Sliding away and back changes nothing; a tap still works.
+    at(el("tab-history")).press(forDuration: 0.4, thenDragTo: at(el("tab-history")), withVelocity: 140, thenHoldForDuration: 0.3)
+    XCTAssertTrue(el("history-order-toggle").exists)
+    at(el("tab-log")).tap()
+    XCTAssertTrue(el("log-today").waitForExistence(timeout: 5), "a tap on Log did not open it")
+  }
+}

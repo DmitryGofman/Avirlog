@@ -8,13 +8,13 @@ AvirLog is a breath-awareness journal. We designed it to be private by default.
 
 AvirLog works fully without an account. Everything you log — your breath
 states, optional mood/energy/focus scores, notes, tags, and settings — is
-stored **only on your phone**. Nothing is sent to us. A build of AvirLog that
-has no server configured has no sign-in at all and sends nothing anywhere.
+stored **only on your phone**. Nothing is sent to us. Version 1.0 has no accounts at
+all.
 
-## Optional account
+## If you make an account
 
-In versions where sign-in is offered, you can create an account with an email
-address and a password. Signing in is optional.
+A later version may offer an account. If yours does, you can create one with an
+email address and a password. Signing in is optional.
 
 When you are signed in:
 
@@ -28,27 +28,12 @@ When you are signed in:
 
 In **Settings** you can sign out, sign out of all devices, change your
 password, export your data, and delete your account. Deleting your account
-deletes your server data: logs, settings, sessions and consent records.
+deletes your server data: logs, settings, sessions and consent records. We keep
+your server data until you delete it or your account.
 
-## Optional research contribution
-
-Off by default. It only applies if you have an account, and you can turn it
-off at any time in **Settings**.
-
-When it is on, these fields of your logs may be included in a research
-dataset: nostril side, blend, how open each side was, mood, energy and focus
-scores, local date, hour of day, timezone offset, and the time the entry was
-recorded. They are listed under a pseudonymous participant ID.
-
-Never included: your email, your name, your account ID, your free-text notes,
-or your tags.
-
-If you turn it off, your entries are left out of every later export. Copies
-that a researcher has already downloaded cannot be recalled.
-
-The in-app "Everyone" summary shows aggregate shares only once a minimum
-number of participants (5 by default) has joined. Your consent is recorded
-with a version and a time.
+To stop password guessing, the server notes the internet address of sign-in
+attempts and drops it after a day. The companies that run the server and send
+our emails handle this data only for us.
 
 ## What we do not do
 
@@ -94,7 +79,4 @@ If this policy changes, we will update this page and the date above.
 
 ## Contact
 
-Questions? Contact: support@avirlog.app
-
-<!-- Replace the contact address above with a real inbox you monitor before
-     submitting to the App Store / Play Store. -->
+Questions? See [Help and contact](https://dmitrygofman.github.io/Avirlog/support/).

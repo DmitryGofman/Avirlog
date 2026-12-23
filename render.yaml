@@ -1,7 +1,9 @@
-# Render blueprint for the AvirLog API. In Render: New → Blueprint → connect
-# this repo. Render reads this file, builds backend/Dockerfile, and deploys.
-# Set MONGO_URL in the dashboard (it is marked sync:false so it is not stored
-# in the repo).
+# Render blueprint for the AvirLog API. In Render: New → Blueprint → connect this
+# repo. Render reads this file, builds backend/Dockerfile and asks for the values
+# marked sync: false, which are never stored in the repo. See backend/DEPLOY.md.
+#
+# The plan is a paid one on purpose: a free service sleeps when idle, and App
+# Review must find the server awake.
 services:
   - type: web
     name: avirlog-api
@@ -9,8 +11,12 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
-    plan: free
+    plan: starter
+    region: frankfurt
     envVars:
+      # Refuses to start with unsafe settings (avirlog/config.py, problems()).
+      - key: APP_ENV
+        value: production
       - key: MONGO_URL
         sync: false
       - key: DB_NAME
@@ -18,32 +24,15 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGINS
-        value: "*"
-      - key: EMERGENT_GOOGLE_ENABLED
-        value: "false"
-      - key: RESEARCH_PEPPER
-        generateValue: true
-      - key: RESEARCH_API_KEYS
-        sync: false
-      - key: RESEARCH_MIN_COHORT
-        value: "5"
+        value: "https://dmitrygofman.github.io"
       - key: MAIL_BACKEND
-        value: log
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASSWORD
+        value: resend
+      - key: RESEND_API_KEY
         sync: false
       - key: MAIL_FROM
         sync: false
-      - key: RATE_LIMIT_ENABLED
-        value: "true"
-      - key: RATE_LIMIT_WINDOW_SECONDS
-        value: "900"
-      - key: RATE_LIMIT_PER_EMAIL
-        value: "10"
-      - key: RATE_LIMIT_PER_IP
-        value: "60"
+      # Stays off until an ethics board has approved the research.
+      - key: RESEARCH_ENABLED
+        value: "false"
+      - key: RESEARCH_PEPPER
+        generateValue: true

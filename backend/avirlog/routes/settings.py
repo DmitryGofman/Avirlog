@@ -21,6 +21,9 @@ async def update_settings(body: SettingsIn, user: dict = Depends(current_user), 
     # one toggle no longer resets the reminder interval and everything else.
     updates = body.model_dump(exclude_unset=True)
     granted = updates.pop("research_consent", None)
+    # Not before the research is approved. Turning consent off always works.
+    if granted and not ctx.cfg.research_enabled:
+        granted = None
     # Consent is stamped server-side and every change is appended to an
     # immutable event log — the audit trail research use depends on.
     if granted is not None and granted != bool(current.get("research_consent")):
@@ -40,7 +43,7 @@ async def update_settings(body: SettingsIn, user: dict = Depends(current_user), 
 
 @router.get("/export")
 async def export_data(user: dict = Depends(current_user), ctx: Ctx = Depends(get_ctx)):
-    logs = await ctx.db.breath_logs.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", 1).to_list(10000)
+    logs = await ctx.db.breath_logs.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", 1).to_list(None)
     return {
         "exported_at": iso_now(),
         "user": public_user(user),

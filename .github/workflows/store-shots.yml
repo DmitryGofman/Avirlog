@@ -1,0 +1,123 @@
+name: Store screenshots
+
+# Builds the real app for the simulator, fills it with made-up logs and takes
+# the App Store pictures on the large iPhone and on the watch. It also checks
+# that the app opens and that the bottom bar can be held and slid on iOS 26.
+# See frontend/tools/store-shots.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "frontend/tools/store-shots/**"
+      - ".github/workflows/store-shots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: yarn install --frozen-lockfile
+
+      # The pictures should show an afternoon with a morning of logs behind it.
+      - name: Set the clock to an afternoon
+        run: |
+          H=$((10#$(date -u +%H))); O=$((15 - H))
+          if [ $O -gt 12 ]; then O=$((O - 24)); elif [ $O -lt -12 ]; then O=$((O + 24)); fi
+          # Etc/GMT names have the sign the other way round.
+          if [ $O -ge 0 ]; then Z="Etc/GMT-$O"; else Z="Etc/GMT+$((-O))"; fi
+          sudo ln -sf "/var/db/timezone/zoneinfo/$Z" /etc/localtime; date
+
+      - name: Build the app for the simulator
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          npx expo prebuild --platform ios --clean --no-install
+          (cd ios && pod install) > "$RUNNER_TEMP/pods.log" 2>&1 || { tail -30 "$RUNNER_TEMP/pods.log"; exit 1; }
+          xcodebuild -workspace ios/AvirLog.xcworkspace -scheme AvirLog -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/app" \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build > "$RUNNER_TEMP/build.log" 2>&1 || true
+          grep -E "error:|\*\* BUILD" "$RUNNER_TEMP/build.log" | head -20
+          grep -q "\*\* BUILD SUCCEEDED \*\*" "$RUNNER_TEMP/build.log"
+
+      # Apple refuses an app whose parts use certain system features without
+      # saying so in a privacy file.
+      - name: Is every privacy file there?
+        run: |
+          A=$(find "$RUNNER_TEMP/app/Build/Products" -maxdepth 2 -name AvirLog.app | head -1)
+          echo "APP=$A" >> "$GITHUB_ENV"
+          for d in "$A" "$A/PlugIns/AvirLogWidget.appex" "$A/Watch/AvirLogWatch.app"; do
+            echo "$(basename "$d")"; plutil -p "$d/PrivacyInfo.xcprivacy"
+          done
+
+      - name: Photograph the iPhone
+        run: |
+          pick() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          print([x['udid'] for k,v in sorted(d.items()) if '$1' in k for x in v if x['name'].startswith('$2')][0])"; }
+          U=$(pick iOS-26 'iPhone 17 Pro Max'); echo "WATCH=$(pick watchOS-26 'Apple Watch Series 11 (46mm)')" >> "$GITHUB_ENV"
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" > /dev/null
+          xcrun simctl status_bar "$U" override --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4
+          xcrun simctl install "$U" "$APP"
+          brew install xcodegen > /dev/null
+          cd tools/store-shots && xcodegen > /dev/null
+          DD="$RUNNER_TEMP/dd"; OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT/slide"
+          xcodebuild build-for-testing -quiet -project StoreShots.xcodeproj -scheme StoreShots -destination "id=$U" -derivedDataPath "$DD" CODE_SIGNING_REQUIRED=NO
+          fail=0
+          for t in "Split split plain" "Flags banners plain" "Glass split glass"; do
+            set -- $t
+            xcrun simctl terminate "$U" com.avirlog.app 2>/dev/null || true
+            node --experimental-strip-types --no-warnings seed.ts "$(xcrun simctl get_app_container "$U" com.avirlog.app data)" "$2" "$3"
+            if [ "$1" = Glass ]; then xcrun simctl io "$U" recordVideo --codec h264 --force "$OUT/slide/slide.mp4" & R=$!; fi
+            xcodebuild test-without-building -project StoreShots.xcodeproj -scheme StoreShots -destination "id=$U" -derivedDataPath "$DD" \
+              -resultBundlePath "$RUNNER_TEMP/$1.xcresult" -only-testing:UITests/Shots/test$1 2>&1 | tee "$OUT/$1.log" | grep -E "error:|Test Case|\*\*" || true
+            grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*" "$OUT/$1.log" || fail=1
+            if [ "$1" = Glass ]; then kill -INT $R; wait $R || true; fi
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$1.xcresult" --output-path "$RUNNER_TEMP/$1" > /dev/null
+            python3 -c "
+          import json,os,re,shutil
+          d='$RUNNER_TEMP/$1'
+          for t in json.load(open(d+'/manifest.json')):
+            for a in t['attachments']:
+              n=a['suggestedHumanReadableName']
+              if n.endswith('.png'): shutil.copy(d+'/'+a['exportedFileName'], '$OUT/'+re.sub(r'_\d+_[0-9A-F-]{36}','',n))"
+          done
+          xcrun simctl shutdown "$U"; sips -g pixelWidth -g pixelHeight "$OUT/1-log.png"
+          exit $fail
+
+      - name: Photograph the watch
+        if: always() && env.WATCH != ''
+        run: |
+          W="$APP/Watch/AvirLogWatch.app"; ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$W/Info.plist")
+          xcrun simctl boot "$WATCH"; xcrun simctl bootstatus "$WATCH" > /dev/null
+          xcrun simctl install "$WATCH" "$W"
+          xcrun simctl spawn "$WATCH" defaults write "$ID" look "$(node --experimental-strip-types --no-warnings tools/store-shots/seed.ts watch)"
+          xcrun simctl launch "$WATCH" "$ID"; sleep 25
+          xcrun simctl io "$WATCH" screenshot "$RUNNER_TEMP/out/watch-first.png"
+          # The first start asks about notifications; the second does not.
+          xcrun simctl terminate "$WATCH" "$ID"; xcrun simctl launch "$WATCH" "$ID"; sleep 12
+          xcrun simctl io "$WATCH" screenshot "$RUNNER_TEMP/out/watch.png"
+          sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/out/watch.png"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-shots
+          path: ${{ runner.temp }}/out

@@ -1,0 +1,11 @@
+AvirLog is a breath journal: the user notices which nostril is more open and logs Left, Right or Both. It is inspired by old books on Swara Yoga; the same rhythm is known in physiology as the nasal cycle.
+
+No account or sign-in exists in this version. All data stays on the device and nothing is sent to a server.
+
+To try it: tap Left, Right or Both on the Log screen, then open Today and Insights. Holding the bottom bar and sliding along it switches tabs.
+
+Reminders are local notifications, off by default (Settings, Reminders). Press and hold a reminder to see the Left / Right / Both buttons.
+
+Widgets, Control Center controls, a Live Activity and an Apple Watch app log the same three choices.
+
+The app measures nothing with sensors, gives no diagnosis or treatment, and is not a medical device. The studies in Theory and evidence are cited with links.

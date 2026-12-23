@@ -1,0 +1,28 @@
+# UI tests that photograph the real app for the App Store.
+# Built by .github/workflows/store-shots.yml with XcodeGen.
+name: StoreShots
+options:
+  bundleIdPrefix: com.avirlog
+  deploymentTarget: { iOS: "18.0" }
+settings:
+  base:
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources: [Host]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.avirlog.shots } }
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.avirlog.shots.tests, TEST_TARGET_NAME: Host } }
+    dependencies: [{ target: Host }]
+schemes:
+  StoreShots:
+    build: { targets: { Host: all, UITests: [test] } }
+    test: { targets: [UITests] }
