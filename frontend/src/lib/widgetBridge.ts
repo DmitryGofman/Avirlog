@@ -223,7 +223,7 @@ async function writeSummary(): Promise<void> {
       .map((l) => ({ state: l.nostril_state, at: Date.parse(l.created_at) / 1000 }))
       .filter((l) => Number.isFinite(l.at))
       .sort((a, b) => a.at - b.at)
-      .slice(-300);
+      .slice(-1000);
     M.setString("recentLogs", JSON.stringify(recent));
     M.reloadWidget();
   } catch {

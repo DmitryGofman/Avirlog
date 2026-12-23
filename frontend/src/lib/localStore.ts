@@ -6,6 +6,7 @@
 // Type-only: notifications.ts reaches back here through api.ts, so a value
 // import would close a require cycle.
 import type { ReminderStyle } from "@/src/lib/notifications";
+import { settle } from "@/src/lib/insightsStats";
 import { storage } from "@/src/utils/storage";
 import { BreathLog, NostrilState } from "@/src/theme/theme";
 
@@ -191,7 +192,14 @@ export async function localApi<T = any>(path: string, options: LocalApiOptions =
   if (rawPath === "/logs/dates" && method === "GET") {
     const logs = await readLogs();
     const agg: Record<string, { date: string; count: number; left: number; right: number; both: number }> = {};
+    // Taps within a minute are one reading, settled day by day as in Today.
+    const days = new Map<string, BreathLog[]>();
     for (const l of logs) {
+      const day = days.get(l.local_date);
+      if (day) day.push(l);
+      else days.set(l.local_date, [l]);
+    }
+    for (const l of [...days.values()].flatMap((day) => settle(day).logs)) {
       const d = agg[l.local_date] ?? { date: l.local_date, count: 0, left: 0, right: 0, both: 0 };
       d.count += 1;
       d[l.nostril_state] += 1;

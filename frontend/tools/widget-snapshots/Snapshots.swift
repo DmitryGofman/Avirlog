@@ -22,6 +22,12 @@ struct SnapshotTool {
       LogPoint(state: "both", at: ago(250)), LogPoint(state: "left", at: ago(170)),
       LogPoint(state: "left", at: ago(95)), LogPoint(state: "left", at: ago(25)),
     ]
+    // Quick taps are one reading, and the last one counts.
+    let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: now)!
+    let burst = (0..<30).map { LogPoint(state: $0 < 29 ? "left" : "right", at: noon.addingTimeInterval(Double($0))) }
+    let apart = LogPoint(state: "left", at: noon.addingTimeInterval(61))
+    let counted = BreathSummary(burst + [apart], at: noon.addingTimeInterval(120)).today.map(\.state)
+    guard counted == ["right", "left"] else { print("quick taps counted wrongly: \(counted)"); exit(1) }
     let states: [(String, BreathEntry)] = [
       ("1-first-day", BreathEntry(date: now, due: false, justLogged: false, summary: BreathSummary([], at: now))),
       ("2-logged", BreathEntry(date: now, due: false, justLogged: false, summary: BreathSummary(day, at: now))),

@@ -247,6 +247,23 @@ struct LogPoint: Hashable {
   let at: Date
 }
 
+// Taps within a minute of each other are one reading: the last one counts. The
+// minute runs from the first tap. Same rule as `settle` in the app
+// (src/lib/insightsStats.ts); every tap is still saved.
+func settledLogs(_ logs: [LogPoint]) -> [LogPoint] {
+  var out: [LogPoint] = []
+  var first = Date.distantPast
+  for l in logs {
+    if !out.isEmpty && l.at.timeIntervalSince(first) < 60 {
+      out[out.count - 1] = l
+    } else {
+      first = l.at
+      out.append(l)
+    }
+  }
+  return out
+}
+
 // What the widget shows about the record at a given moment.
 struct BreathSummary {
   let last: LogPoint?
@@ -255,7 +272,7 @@ struct BreathSummary {
   init(_ logs: [LogPoint], at now: Date) {
     let past = logs.filter { $0.at <= now }
     last = past.last
-    today = past.filter { Calendar.current.isDate($0.at, inSameDayAs: now) }
+    today = settledLogs(past.filter { Calendar.current.isDate($0.at, inSameDayAs: now) })
   }
 
   func count(_ state: String) -> Int { today.filter { $0.state == state }.count }

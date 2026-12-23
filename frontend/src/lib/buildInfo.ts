@@ -8,11 +8,11 @@
 import Constants from "expo-constants";
 
 // Bump this with each shipped batch, and note what it contains.
-export const CODE_REVISION = "r29";
+export const CODE_REVISION = "r30";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "Liquid Glass on the Log screen, widgets and Lock Screen card; the app keeps up with logs made on the widget; Notes on the breath; if you feel it, log it";
+  "quick taps within a minute count once on the Log screen, widgets and History too; every tap is still saved";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {

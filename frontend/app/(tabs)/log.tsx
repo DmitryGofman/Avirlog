@@ -23,6 +23,7 @@ import { blendToState, type SidesLog } from "@/src/lib/blend";
 import { afterLog, ReminderConfig } from "@/src/lib/notifications";
 import { setWidgetAdvanced } from "@/src/lib/widgetBridge";
 import { lighten } from "@/src/lib/customTheme";
+import { settle } from "@/src/lib/insightsStats";
 import { sinceText } from "@/src/lib/since";
 import { INK_DARK, inkOn } from "@/src/lib/skins";
 import { pickMessage, SWARA } from "@/src/lib/swara";
@@ -251,7 +252,10 @@ export default function QuickLogScreen() {
     undefined,
     { day: "numeric", month: "long" },
   )}`;
-  const count = `${logs.length} ${logs.length === 1 ? "log" : "logs"} today`;
+  // Every tap is kept, but taps within a minute are one reading, as in Today:
+  // the last one takes the place of the one before it.
+  const counted = settle(logs).logs;
+  const count = `${counted.length} ${counted.length === 1 ? "log" : "logs"} today`;
   const sheet = (
     <Sheet
       visible={sheetOpen}
@@ -351,7 +355,7 @@ export default function QuickLogScreen() {
       </RNAnimated.View>
     ) : (
       <View style={scene.status}>
-        <Since logs={logs} style={[scene.since, text]} />
+        <Since logs={counted} style={[scene.since, text]} />
       </View>
     );
   };
@@ -370,10 +374,11 @@ export default function QuickLogScreen() {
         <Feather name="chevron-right" size={16} color={color} />
       </View>
       <View style={[scene.ribbon, { backgroundColor: track }]}>
-        {logs.map((log) => (
+        {counted.map((log, i) => (
           <Animated.View
             entering={reduced ? undefined : FadeInLeft.duration(230)}
-            key={log.id}
+            // By place, so a quick re-tap recolours the last piece.
+            key={i}
             style={{
               flex: 1,
               backgroundColor: split ? look.split[log.nostril_state] : lighten(look.flags[log.nostril_state].top, 0.18),
