@@ -17,6 +17,9 @@ the simplest shape to approve, and nothing has to be online except two web pages
 
   Changed something in App Store Connect by hand? Put it in the file too, or the
   next push writes over it.
+  eas-cli 28.5.0 stops at the age rating, the last step, because Apple now also
+  asks about social media. The rating is already set (social media: No), so that
+  message can be ignored; everything before it is saved.
 - Privacy policy and help page are published from `PRIVACY.md` and `SUPPORT.md`.
 - New screenshots come from `.github/workflows/store-shots.yml`.
 
