@@ -109,10 +109,7 @@ jobs:
           xcrun simctl boot "$WATCH"; xcrun simctl bootstatus "$WATCH" > /dev/null
           xcrun simctl install "$WATCH" "$W"
           xcrun simctl spawn "$WATCH" defaults write "$ID" look -string "$(node --experimental-strip-types --no-warnings tools/store-shots/seed.ts watch)"
-          xcrun simctl launch "$WATCH" "$ID"; sleep 25
-          xcrun simctl io "$WATCH" screenshot "$RUNNER_TEMP/out/watch-first.png"
-          # The first start asks about notifications; the second does not.
-          xcrun simctl terminate "$WATCH" "$ID"; xcrun simctl launch "$WATCH" "$ID"; sleep 12
+          xcrun simctl launch "$WATCH" "$ID" -picture; sleep 30
           xcrun simctl io "$WATCH" screenshot "$RUNNER_TEMP/out/watch.png"
           sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/out/watch.png"
 

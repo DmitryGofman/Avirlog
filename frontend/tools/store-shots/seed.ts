@@ -27,7 +27,7 @@ for (let day = 90; day >= 0; day--) {
   wake.setHours(7, Math.floor(r() * 40), 0, 0);
   const sleep = new Date(wake).setHours(22, 30);
   // Some days lean to one side, as real ones do.
-  const lean = [0.85, 0.2, 0.5, 0.8, 0.15][Math.floor(r() * 5)];
+  const lean = [0.8, 0.25, 0.55, 0.75, 0.2][day % 5];
   let side = r() < lean ? "right" : "left";
   for (let t = wake.getTime(); t < sleep && t < now - 25 * 60e3; t += (55 + r() * 60) * 60e3) {
     const at = new Date(t);
@@ -49,7 +49,9 @@ for (let day = 90; day >= 0; day--) {
       created_at: at.toISOString(),
       updated_at: at.toISOString(),
     });
-    if (r() < 0.75) side = r() < lean ? "right" : "left";
+    // Mornings lean right, evenings left, so the clock in Insights has a shape.
+    const byHour = at.getHours() < 12 ? 0.25 : at.getHours() > 16 ? -0.25 : 0;
+    if (r() < 0.75) side = r() < lean + byHour ? "right" : "left";
   }
 }
 

@@ -33,7 +33,7 @@ final class Shots: XCTestCase {
     app.swipeUp()
     sleep(2)
     let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84))
-    let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+    let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.34))
     low.press(forDuration: 0.05, thenDragTo: high, withVelocity: 500, thenHoldForDuration: 0.4)
     sleep(2)
     shot("4-clock")

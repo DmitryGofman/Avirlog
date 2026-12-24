@@ -178,6 +178,10 @@ final class PhoneLink: NSObject, WCSessionDelegate, UNUserNotificationCenterDele
 
   // Asked once, the first time the watch app is opened.
   func askToNotify() {
+    #if targetEnvironment(simulator)
+    // The App Store picture is taken without the question over the app.
+    if ProcessInfo.processInfo.arguments.contains("-picture") { return }
+    #endif
     UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in
       Task { await Reminders.rebook() }
     }
