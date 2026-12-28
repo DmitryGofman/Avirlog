@@ -369,7 +369,8 @@ export default function HistoryScreen() {
             {dayLogs !== null && dayLogs.length > 0 && (
               <Pressable
                 testID="delete-day-button"
-                onPress={() => setDeleteDay(day)}
+                // The day of the logs on screen: past midnight, "today" is already another.
+                onPress={() => setDeleteDay(dayLogs[0].local_date)}
                 style={({ pressed }) => [styles.deleteDayBtn, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
               >
                 <Ionicons name="trash-outline" size={15} color={colors.error} />
