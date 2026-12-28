@@ -23,6 +23,11 @@ test("the app stays off the subjects it leaves out", () => {
   for (const side of SIDES) for (const t of lines(side)) assert.ok(!t.acts.some((k) => LEFT_OUT.includes(k)), t.text);
 });
 
+test("a line that is only near what a book says does not claim more", () => {
+  for (const side of SIDES) for (const t of SWARA[side].tips) assert.equal(tipSource(t, side).startsWith("In line with "), !!t.near, t.text);
+  assert.equal(tipSource({ text: "", acts: ["calm"], near: true }, "left"), "In line with Shiva Swarodaya v. 60, 104");
+});
+
 test("tips fit the widget's two lines", () => {
   for (const side of SIDES) for (const t of SWARA[side].tips) assert.ok(t.text.length <= 50, t.text);
 });
@@ -58,23 +63,23 @@ test("sources are cited by verse and page", () => {
 test("the Tips tab holds every line that can follow a log, once", () => {
   for (const side of SIDES) {
     const shown = tipTopics(side).flatMap((g) => g.lines);
-    assert.deepEqual(shown.map((l) => l.text).sort(), SWARA[side].tips.map((t) => t.text).sort());
+    assert.deepEqual(shown.flatMap((l) => l.texts).sort(), SWARA[side].tips.map((t) => t.text).sort());
     assert.ok([...shown, ...alsoSaid(side)].every((l) => l.source));
   }
 });
 
 test("the Tips tab names the other side exactly where the tooltip says the books differ", () => {
   for (const side of SIDES) {
-    const shown = new Map(tipTopics(side).flatMap((g) => g.lines).map((l) => [l.text, l]));
+    const shown = new Map(tipTopics(side).flatMap((g) => g.lines).flatMap((l) => l.texts.map((t) => [t, l] as const)));
     for (const t of SWARA[side].tips) {
       assert.equal(shown.get(t.text)!.other.length > 0, tipSource(t, side).endsWith("books differ"), t.text);
     }
   }
-  const eat = tipTopics("right").flatMap((g) => g.lines).find((l) => l.text.startsWith("Eat now"))!;
+  const eat = tipTopics("right").flatMap((g) => g.lines).find((l) => l.texts[0].startsWith("Eat now"))!;
   assert.deepEqual(eat.other, ["Left instead: Sivananda p. 42, 43"]);
 });
 
 test("the Tips tab holds every act but the ones left out", () => {
-  const shown = new Set(SIDES.flatMap((side) => [...SWARA[side].tips.flatMap((t) => t.acts.map((k) => act(k).name)), ...alsoSaid(side).map((l) => l.text)]));
+  const shown = new Set(SIDES.flatMap((side) => [...SWARA[side].tips.flatMap((t) => t.acts.map((k) => act(k).name)), ...alsoSaid(side).flatMap((l) => l.texts)]));
   for (const a of ACTS) assert.equal(shown.has(a.name), !LEFT_OUT.includes(a.key), a.name);
 });

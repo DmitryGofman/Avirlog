@@ -12,6 +12,8 @@ export interface Tip {
   acts: string[];
   /** Set when the wording follows one book in particular. */
   from?: SourceKey;
+  /** The books name the kind of thing, not this one: "In line with ...". */
+  near?: boolean;
 }
 
 export interface SwaraActivity extends Tip {
@@ -37,6 +39,8 @@ export interface SwaraInfo {
   research: SwaraStudy[];
   tips: Tip[]; // rotating lines after a log
 }
+
+const NEAR = "In line with ";
 
 export const SWARA: Record<NostrilState, SwaraInfo> = {
   left: {
@@ -79,6 +83,25 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
       { text: "Stock up the kitchen.", acts: ["stock"] },
       { text: "Give up one small habit, starting today.", acts: ["habit"] },
       { text: "Going out? This is the side to leave on.", acts: ["leave"] },
+      { text: "Creativity flows: draw, or envision ideas.", acts: ["creative"] },
+      { text: "Sketch something small, just for yourself.", acts: ["creative"] },
+      { text: "Doodle or colour with no goal in mind.", acts: ["creative"] },
+      { text: "Jot down loose ideas without judging any.", acts: ["creative"] },
+      { text: "Quiet time: call a friend, or rest.", acts: ["friends", "calm"] },
+      { text: "Send a friend a kind, unhurried message.", acts: ["friends"] },
+      { text: "Send a short thank-you for something specific.", acts: ["friends"], near: true },
+      { text: "Water a plant and take your time.", acts: ["garden"] },
+      { text: "Take a slow sip and notice the temperature.", acts: ["drink"] },
+      { text: "Sip warm tea and watch the view outside.", acts: ["calm"], near: true },
+      { text: "Unwind: put the phone away for ten minutes.", acts: ["calm"], near: true },
+      { text: "The moon is with you — soften, slow down, receive.", acts: ["calm"], near: true },
+      { text: "Cool and calm. Let the day settle into you.", acts: ["calm"], near: true },
+      { text: "Rest is not idleness. Let your mind wander freely.", acts: ["calm"], near: true },
+      { text: "A good hour to feel, imagine, and restore.", acts: ["calm"], near: true },
+      { text: "Let go of the rush. This is a window for peace.", acts: ["calm"], near: true },
+      { text: "Dim the lights and tidy one small corner.", acts: ["calm"], near: true },
+      { text: "Take a screen break, one song long.", acts: ["calm"], near: true },
+      { text: "Take two minutes with nothing playing.", acts: ["calm"], near: true },
     ],
   },
   right: {
@@ -122,6 +145,33 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
       { text: "Work with your hands: wood, stone, tools.", acts: ["craft"] },
       { text: "Take the bike out.", acts: ["drive"] },
       { text: "Celebrate something.", acts: ["party"] },
+      { text: "Energy’s up — do a workout or an active task.", acts: ["exercise", "hard"] },
+      { text: "Feeling energized: try a brisk run or cycling.", acts: ["exercise", "drive"] },
+      { text: "Go for a short jog or bike ride.", acts: ["exercise", "drive"] },
+      { text: "Get moving: do a quick workout or power walk.", acts: ["exercise"] },
+      { text: "Walk briskly outside for ten minutes.", acts: ["exercise"] },
+      { text: "Do a set of squats or push-ups.", acts: ["exercise"] },
+      { text: "Put on one song and move until it ends.", acts: ["exercise"], near: true },
+      { text: "Stand up and stretch before your next task.", acts: ["exercise"], near: true },
+      { text: "Walk a lap around the room while you think.", acts: ["exercise"], near: true },
+      { text: "Boost your energy with a brisk walk or the stairs.", acts: ["exercise", "climb"] },
+      { text: "Take the stairs instead of the lift.", acts: ["climb"] },
+      { text: "Time to focus: solve a hard problem.", acts: ["study"] },
+      { text: "Dive into a puzzle or a tricky spreadsheet.", acts: ["study"] },
+      { text: "Take a short walk and solve a problem on the way.", acts: ["study", "exercise"] },
+      { text: "Sharp and clear. Great time to think and do.", acts: ["study"], near: true },
+      { text: "Fire in the mind. Solve, and push forward.", acts: ["study", "hard"], near: true },
+      { text: "Explain a tricky idea aloud in plain language.", acts: ["teach"] },
+      { text: "Clear five messages from your inbox.", acts: ["write"] },
+      { text: "Write the first line of what you’ve put off.", acts: ["write"] },
+      { text: "Pick your hardest task and give it 25 minutes.", acts: ["hard"] },
+      { text: "Momentum is on your side. Start the hard thing.", acts: ["hard"] },
+      { text: "Open the file you’ve been avoiding. Make one edit.", acts: ["hard"], near: true },
+      { text: "Clear your desk, then start a focused sprint.", acts: ["hard"], near: true },
+      { text: "Channel the heat: finish what the day began.", acts: ["hard"], near: true },
+      { text: "Fuel in the tank. Put it toward what matters.", acts: ["hard"], near: true },
+      { text: "Strike while it’s hot — one bold move now.", acts: ["bold"] },
+      { text: "Pingala flows — be direct, be strong, be swift.", acts: ["hard", "bold"], near: true },
     ],
   },
   both: {
@@ -154,23 +204,51 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
       { text: "Start nothing new just now.", acts: ["lasting"] },
       { text: "Flicking side to side? Rest. Steady? Sit quietly.", acts: ["stop"], from: "SV" },
       { text: "Do nothing for a moment. One side will open soon.", acts: ["stop"] },
+      { text: "Balanced mind: perfect for meditation.", acts: ["sit"] },
+      { text: "Perfect equilibrium. Meditate, or simply be.", acts: ["sit"] },
+      { text: "A rare and open door — sit quietly for a moment.", acts: ["sit"] },
+      { text: "Sit for five quiet minutes and watch your breath.", acts: ["sit"] },
+      { text: "Sit a minute and notice both sides breathing.", acts: ["sit"] },
+      { text: "Sushumna flows — an auspicious time for quiet.", acts: ["sit"] },
+      { text: "Sun and moon in balance. The mind grows still.", acts: ["sit"], near: true },
+      { text: "Center found. Let awareness rest where it is.", acts: ["sit"], near: true },
+      { text: "Both currents meet. Breathe, and notice.", acts: ["sit"], near: true },
+      { text: "Stillness at the crossroads. Savor it.", acts: ["sit"], near: true },
+      { text: "Follow one natural breath from beginning to end.", acts: ["sit"], near: true },
+      { text: "Feel the air at both nostrils. Change nothing.", acts: ["sit"], near: true },
+      { text: "If your mind wanders, come back to the breath.", acts: ["sit"], near: true },
+      { text: "Notice three sounds around you.", acts: ["sit"], near: true },
+      { text: "Notice the nearest sound, then the farthest.", acts: ["sit"], near: true },
+      { text: "Notice one sensation without trying to change it.", acts: ["sit"], near: true },
+      { text: "Notice the temperature of the air on your skin.", acts: ["sit"], near: true },
+      { text: "Scan your body slowly, head to toe.", acts: ["sit"], near: true },
+      { text: "Rest your hands and let your jaw soften.", acts: ["sit"], near: true },
+      { text: "Feel both feet against the floor.", acts: ["sit"], near: true },
+      { text: "Look at one object for a full minute.", acts: ["sit"], near: true },
+      { text: "Find a new detail in a familiar object.", acts: ["sit"], near: true },
+      { text: "Sit by a window and watch the light shift.", acts: ["sit"], near: true },
+      { text: "Name how you feel in a single word.", acts: ["sit"], near: true },
+      { text: "Enjoy this balanced state — rest a little.", acts: ["stop"] },
+      { text: "Pause between tasks and check in with yourself.", acts: ["stop"] },
+      { text: "Pause before you start the next task.", acts: ["stop"] },
+      { text: "Neither pushing nor resting — just present.", acts: ["stop"], near: true },
     ],
   },
 };
 
 /**
- * Where a tip comes from: the first two books that say so, by verse or page, and
- * a word if another book says otherwise.
+ * Where a tip comes from: the first two books that say so, by verse or page (one,
+ * for a line that is only near what it says), and a word if another differs.
  */
 export function tipSource(tip: Tip, state: NostrilState): string {
-  const named = cite(tip.acts, state, tip.from).split(" · ").slice(0, 2).join(" · ");
+  const named = (tip.near ? NEAR : "") + cite(tip.acts, state, tip.from).split(" · ").slice(0, tip.near ? 1 : 2).join(" · ");
   const differ = tip.acts.some((k) => ["most", "split", "few"].includes(verdict(act(k), state)));
   return differ ? `${named} · books differ` : named;
 }
 
-/** One line of the Tips tab: every book behind it, and any against. */
+/** One entry of the Tips tab: lines that share their books, and any against. */
 export interface MapLine {
-  text: string;
+  texts: string[];
   source: string;
   /** "Right instead: Shiva Swarodaya v. 120", where a book says otherwise. */
   other: string[];
@@ -179,22 +257,32 @@ export interface MapLine {
 const SIDES: NostrilState[] = ["left", "both", "right"];
 const LABEL = { left: "Left", both: "Both", right: "Right" };
 const says = (keys: string[], side: NostrilState) => keys.some((k) => act(k).says.some((s) => s[1] === side));
-const line = (text: string, keys: string[], side: NostrilState, from?: SourceKey): MapLine => ({
-  text,
-  source: cite(keys, side, from),
-  other: says(keys, side)
-    ? SIDES.filter((s) => s !== side && says(keys, s)).map((s) => `${LABEL[s]} instead: ${cite(keys, s)}`)
+const line = (tip: Tip, side: NostrilState): MapLine => ({
+  texts: [tip.text],
+  source: (tip.near ? NEAR : "") + cite(tip.acts, side, tip.from),
+  other: says(tip.acts, side)
+    ? SIDES.filter((s) => s !== side && says(tip.acts, s)).map((s) => `${LABEL[s]} instead: ${cite(tip.acts, s)}`)
     : [],
 });
 
 /** All the lines that can follow a log on this side, by topic. */
 export function tipTopics(side: NostrilState): { name: string; lines: MapLine[] }[] {
-  // An act that is only ever advised against has no group; it is about work.
-  const topicOf = (tip: Tip) => GROUPS.find((g) => g.acts.some((a) => a.key === tip.acts[0])) ?? GROUPS[0];
-  return GROUPS.map((g) => ({
-    name: g.name,
-    lines: SWARA[side].tips.filter((t) => topicOf(t) === g).map((t) => line(t.text, t.acts, side, t.from)),
-  })).filter((g) => g.lines.length);
+  // Lines about calm itself are not work. An act that is only ever advised
+  // against has no group; it is about work.
+  const topicOf = (tip: Tip) =>
+    tip.near && tip.acts[0] === "calm"
+      ? GROUPS[GROUPS.length - 1]
+      : (GROUPS.find((g) => g.acts.some((a) => a.key === tip.acts[0])) ?? GROUPS[0]);
+  return GROUPS.map((g) => {
+    const lines: MapLine[] = [];
+    for (const tip of SWARA[side].tips.filter((t) => topicOf(t) === g)) {
+      const next = line(tip, side);
+      const same = lines.find((l) => l.source === next.source);
+      if (same) same.texts.push(tip.text);
+      else lines.push(next);
+    }
+    return { name: g.name, lines };
+  }).filter((g) => g.lines.length);
 }
 
 /** Acts the app does not bring up: health, sex, gambling, drink, and yoga itself. */
@@ -205,7 +293,7 @@ export function alsoSaid(side: NostrilState): MapLine[] {
   const told = new Set(SWARA[side].tips.flatMap((t) => t.acts));
   return GROUPS.flatMap((g) => g.acts)
     .filter((a) => !told.has(a.key) && !LEFT_OUT.includes(a.key) && ["yes", "most", "split"].includes(verdict(a, side)))
-    .map((a) => line(a.name, [a.key], side));
+    .map((a) => line({ text: a.name, acts: [a.key] }, side));
 }
 
 // Rotate through the tips, avoiding an immediate repeat per state.

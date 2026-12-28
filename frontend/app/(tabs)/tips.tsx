@@ -108,13 +108,15 @@ export default function TipsScreen() {
 
   const lines = (all: MapLine[]) =>
     all.map((l, i) => (
-      <View key={l.text} testID="tips-line" style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-        <Text style={[styles.tip, { color: colors.onSurface }]}>{l.text}</Text>
+      <View key={l.texts[0]} testID="tips-line" style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+        {l.texts.map((t) => (
+          <Text key={t} testID="tips-text" style={[styles.tip, { color: colors.onSurface }]}>{t}</Text>
+        ))}
         <Text style={[styles.source, { color: colors.onSurfaceTertiary }]}>{tied(l.source)}</Text>
         {l.other.map((o) => (
           <View key={o} style={styles.other}>
             <Ionicons name="swap-horizontal" size={13} color={colors.onSurfaceTertiary} style={{ marginTop: 2 }} />
-            <Text style={[styles.source, { flex: 1, marginTop: 0, color: colors.onSurfaceTertiary }]}>{tied(o)}</Text>
+            <Text style={[styles.source, { flex: 1, color: colors.onSurfaceTertiary }]}>{tied(o)}</Text>
           </View>
         ))}
       </View>
@@ -185,8 +187,8 @@ export default function TipsScreen() {
 
         <View style={styles.foot}>
           <Text style={[styles.footText, { color: colors.onSurfaceTertiary }]}>
-            The lines after a log come from this list. The arrows mark where a book puts the same thing on another
-            side. Things to try, not rules, and not medical advice.
+            The lines after a log come from this list. “In line with” means a book names the kind of thing, not these
+            words. The arrows mark where a book puts it on another side. Things to try, not rules, and not medical advice.
           </Text>
           {Object.values(SOURCES).map((s) => (
             <Text key={s.short} style={[styles.footText, { color: colors.onSurfaceTertiary }]}>{s.full}</Text>
@@ -214,8 +216,8 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xs },
   cardTitle: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3 },
   line: { paddingVertical: spacing.md },
-  tip: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21 },
-  source: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, marginTop: 2 },
+  tip: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, marginBottom: 5 },
+  source: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   other: { flexDirection: "row", gap: 5, marginTop: 4 },
   foot: { gap: spacing.sm, paddingHorizontal: spacing.xs, paddingTop: spacing.sm },
   footText: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17 },
