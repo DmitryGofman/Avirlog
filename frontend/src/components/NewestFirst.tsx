@@ -1,4 +1,4 @@
-// "Newest first / Oldest first", shared by Today and History: one choice, kept.
+// "Newest first / Oldest first", for the days and the logs in History: one choice, kept.
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";

@@ -114,7 +114,7 @@ function TodayStrip() {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push("/today")}
+      onPress={() => router.push({ pathname: "/history", params: { at: Date.now() } })}
       style={{ gap: 12, paddingVertical: 10 }}
     >
       <View style={styles.row}>

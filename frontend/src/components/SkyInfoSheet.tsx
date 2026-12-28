@@ -30,7 +30,7 @@ const MOON_TEXT = [
 const SUN_TEXT = [
   "The right nostril, Pingala, is the solar channel: warming, active, outward.",
   "Sunrise is the reference moment in the tradition: the nostril open at sunrise is said to set the tone of the day, and the two sides are said to trade places roughly every hour after that. Research on the nasal cycle finds it varies a lot, often 1 to 4 hours.",
-  "Sun and moon are the two poles of the tradition: day and activity on the right, night and rest on the left. The times are approximate, worked out from your time zone's city.",
+  "Sun and moon are the two poles of the tradition: warmth and effort on the right, coolness and calm on the left. The times are approximate, worked out from your time zone's city.",
 ];
 
 export function SkyInfoSheet({ kind, onClose, phase, moon, sun }: Props) {

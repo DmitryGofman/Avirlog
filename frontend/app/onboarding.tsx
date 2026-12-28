@@ -49,6 +49,7 @@ import { hapticPress } from "@/src/lib/haptics";
 import { markOnboardingSeen } from "@/src/lib/onboarding";
 import { ensurePermission, scheduleNextReminder } from "@/src/lib/notifications";
 import { RESEARCH_ENABLED } from "@/src/lib/config";
+import { SWARA } from "@/src/lib/swara";
 import { fonts, radius, spacing } from "@/src/theme/theme";
 
 const PAGES = RESEARCH_ENABLED ? 10 : 9;
@@ -187,9 +188,9 @@ export default function Onboarding() {
         <Page title="The moon and the sun, in your breath" width={width} centered>
           <Points
             items={[
-              { mark: <MoonMark color={colors.stateLeft} size={30} />, title: "Left · Ida, the moon", text: "Yin, the feminine. Linked with rest and recovery. A time to reflect, read and create." },
-              { mark: <SunMark color={colors.stateRight} size={30} />, title: "Right · Pingala, the sun", text: "Yang, the masculine. Linked with energy and action. A time to move, plan and decide." },
-              { mark: <View style={[styles.bothMark, { borderColor: colors.stateBoth }]} />, title: "Both · Sushumna", text: "The balance in between. A time to meditate." },
+              { mark: <MoonMark color={colors.stateLeft} size={30} />, title: "Left · Ida, the moon", text: `Yin, the feminine. Linked with rest and recovery. A time for ${SWARA.left.brief.text}.` },
+              { mark: <SunMark color={colors.stateRight} size={30} />, title: "Right · Pingala, the sun", text: `Yang, the masculine. Linked with energy and action. A time for ${SWARA.right.brief.text}.` },
+              { mark: <View style={[styles.bothMark, { borderColor: colors.stateBoth }]} />, title: "Both · Sushumna", text: `The balance in between. A time for ${SWARA.both.brief.text}.` },
             ]}
           />
           <View style={{ marginTop: 22 }}>
@@ -207,8 +208,9 @@ export default function Onboarding() {
           <Points
             items={[
               { mark: number(1), title: "Breathe in", text: "Which side feels freer? You may know right away." },
-              { mark: number(2), title: "Not sure?", text: "Close one nostril and breathe in. Then the other." },
-              { mark: number(3), title: "Tap", text: "That side, or Both if you cannot tell them apart." },
+              { mark: number(2), title: "Not sure? Close one side", text: "Then the other. The side that breathes without effort is open." },
+              { mark: number(3), title: "Or use your hand", text: "Breathe out onto the back of it. One stream is stronger." },
+              { mark: number(4), title: "Tap", text: "That side, or Both if you cannot tell them apart." },
             ]}
           />
         </Page>

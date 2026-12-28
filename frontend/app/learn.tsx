@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { journalTitle , fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 import { PairsTable } from "@/src/components/theory/Diagrams";
 import { Glow } from "@/src/components/Glass";
+import { HowToCheck } from "@/src/components/HowToCheck";
 import { useTheme } from "@/src/context/ThemeContext";
 import { PAPER_COUNT } from "@/src/lib/research";
 import { SWARA } from "@/src/lib/swara";
@@ -44,6 +45,8 @@ export default function LearnScreen() {
           One nostril is often more open than the other, and the side changes over hours. Old
           books gave each side its own character. Try it, and see what fits you.
         </Text>
+
+        <HowToCheck />
 
         <View style={[styles.card, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
           <Text style={[styles.cardTitle, { color: colors.onSurface }]}>The two sides</Text>
@@ -101,7 +104,7 @@ export default function LearnScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardTitle, { color: colors.onSurface }]}>Find your true cycle</Text>
             <Text style={[styles.body, { color: colors.onSurfaceSecondary }]}>
-              How to tell which side is open, how to catch a switch, and what can fool you.
+              How to catch a switch, what can fool you, and how your log compares with the old timetable.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceTertiary} />

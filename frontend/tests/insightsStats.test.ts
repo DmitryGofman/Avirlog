@@ -7,6 +7,7 @@ import {
   hourlyShares,
   radarAxes,
   switchStats,
+  timeOnEachSide,
   weekdayIndex,
   weekdayShares,
   type StatLog,
@@ -127,4 +128,22 @@ test("taps within a minute count once, as the last one", () => {
 test("steady logging is not swallowed: the minute runs from the first tap", () => {
   const logs = [0, 40, 80, 120].map((sec) => ({ created_at: new Date(Date.UTC(2026, 0, 5, 9, 0, sec)).toISOString() }));
   assert.equal(settle(logs).logs.length, 2);
+});
+
+test("timeOnEachSide: a log holds until the next, the last until now", () => {
+  const at = (h: number, m = 0) => new Date(2024, 4, 1, h, m).toISOString();
+  const logs = [log(at(11), "both"), log(at(8), "left"), log(at(10), "right")];
+  const today = timeOnEachSide(logs, "2024-05-01", "2024-05-01", new Date(2024, 4, 1, 11, 30).getTime());
+  assert.deepEqual(today, { left: 120 * MIN, right: 60 * MIN, both: 30 * MIN });
+  // Just logged: that side alone, not an empty bar.
+  const now = new Date(2024, 4, 1, 8).getTime();
+  assert.deepEqual(timeOnEachSide([log(at(8), "left")], "2024-05-01", "2024-05-01", now), { left: 1, right: 0, both: 0 });
+  assert.deepEqual(timeOnEachSide([], "2024-05-01", "2024-05-01", now), { left: 0, right: 0, both: 0 });
+});
+
+test("timeOnEachSide: on a day gone by the last log stops at midnight or after six hours", () => {
+  const at = (h: number) => new Date(2024, 4, 1, h).toISOString();
+  const later = new Date(2024, 4, 9).getTime();
+  assert.equal(timeOnEachSide([log(at(9), "left")], "2024-05-01", "2024-05-09", later).left, 6 * 60 * MIN);
+  assert.equal(timeOnEachSide([log(at(22), "right")], "2024-05-01", "2024-05-09", later).right, 2 * 60 * MIN);
 });
