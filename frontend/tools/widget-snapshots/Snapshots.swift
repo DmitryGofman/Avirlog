@@ -74,7 +74,8 @@ struct SnapshotTool {
       try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
       WidgetSkin.forcedTip = nil
       for (stateName, entry) in states + [("4-just-logged", justNow)] {
-        if stateName == "4-just-logged" { WidgetSkin.forcedTip = "The sun is with you: act, decide, and build." }
+        // The longest line for the right side in src/lib/swara.ts.
+        if stateName == "4-just-logged" { WidgetSkin.forcedTip = "Do the shopping, or sell what you no longer need." }
         for (name, family, size) in system {
           tile(AvirLogWidgetView(entry: entry, advanced: false, familyOverride: family), look, entry.due, family, size,
                "\(dir)/widget-\(name)-\(stateName).png")
