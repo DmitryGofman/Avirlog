@@ -2,7 +2,7 @@
 // can follow a log, drawn from the same list the tooltip, the widget and the
 // notification pick from (src/lib/swara.ts), so it cannot drift from them.
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -71,6 +71,7 @@ export default function TipsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const barSpace = useTabBarSpace();
+  const router = useRouter();
   const list = useRef<ScrollView>(null);
   const [open, setOpen] = useState<NostrilState | null>(null);
   const [side, setSide] = useState<NostrilState>("left");
@@ -165,6 +166,17 @@ export default function TipsScreen() {
           <Text style={[styles.heroText, { color: ink }]}>A time for {info.brief.text}.</Text>
         </View>
 
+        <Pressable
+          testID="tips-check-link"
+          accessibilityRole="button"
+          onPress={() => router.push("/learn")}
+          style={({ pressed }) => [card, styles.check, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Ionicons name="hand-left-outline" size={18} color={colors.onSurfaceTertiary} />
+          <Text style={[styles.checkText, { color: colors.onSurface }]}>Not sure which side? How to check</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceTertiary} />
+        </Pressable>
+
         {tipTopics(side).map((topic) => (
           <View key={topic.name} style={card}>
             <View style={styles.cardHead}>
@@ -213,6 +225,8 @@ const styles = StyleSheet.create({
   heroTitle: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
   heroText: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, marginTop: 4, maxWidth: "62%" },
   card: { borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xs, marginBottom: spacing.md },
+  check: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingTop: 14, paddingBottom: 14 },
+  checkText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20 },
   cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xs },
   cardTitle: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3 },
   line: { paddingVertical: spacing.md },

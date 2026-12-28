@@ -1,5 +1,4 @@
-// Find your true cycle: how to check, how to catch a switch, what fools you,
-// and how your own log compares with the old timetable.
+// Find your true cycle: how to catch a switch, what fools you, and how your own log compares with the old timetable.
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -14,7 +13,7 @@ import { approximatePlace } from "@/src/lib/place";
 import { moonPhaseFraction } from "@/src/lib/sky";
 import { sunTimes } from "@/src/lib/sun";
 import { timetableMatch } from "@/src/lib/swaraCalendar";
-import { CATCH, CHECK, FOOLS, Tip } from "@/src/lib/trueCycle";
+import { CATCH, FOOLS, Tip } from "@/src/lib/trueCycle";
 import { BreathLog, fonts, journalTitle, radius, spacing } from "@/src/theme/theme";
 
 const ENOUGH = 20;
@@ -90,7 +89,18 @@ export default function CycleScreen() {
           </View>
         ) : null}
 
-        {tips("Which side is open?", CHECK)}
+        <Pressable
+          testID="cycle-check-link"
+          accessibilityRole="button"
+          onPress={() => router.push("/learn")}
+          style={({ pressed }) => [card, styles.link, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardTitle, { color: colors.onSurface }]}>Which side is open?</Text>
+            <Text style={body}>Two ways to check, step by step.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceTertiary} />
+        </Pressable>
         {tips("Catch the switch", CATCH)}
         {tips("What can fool you", FOOLS)}
 

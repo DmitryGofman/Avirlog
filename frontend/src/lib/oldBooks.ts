@@ -47,7 +47,7 @@ export const OLD_BOOKS: OldBook[] = [
     by: "A. S. Rangacharya, Eluru, 1965",
     what: "A pocket booklet, meant to be carried and used all day.",
     key_points: [
-      "Two ways to find the open side: close one nostril and then the other, or feel the breath on the back of your hand.",
+      "Two ways to find the open side: close one nostril and then the other, or feel the breath on the back of your hand. With practice, he says, you need neither.",
       "Twenty things to do on the left and twenty on the right, plus a chart for every hour of every lunar day.",
       "Start with the belly: ten slow breaths lying down, before anything else.",
       "Do not just believe it. He asks you to test its laws \"by the logic of your own experience\".",
@@ -104,6 +104,7 @@ export const OLD_BOOKS: OldBook[] = [
     what: "The modern standard: the full Sanskrit text, a translation, and a long introduction that ties it to the brain.",
     key_points: [
       "The one to buy if you want the whole teaching in one place.",
+      "To tell the open side: breathe out into your palm, or listen. The open side sounds deeper.",
       "The lines you see after a log take their verse numbers from this translation.",
     ],
     nice: "The publisher aims it at advanced students and yoga teachers.",

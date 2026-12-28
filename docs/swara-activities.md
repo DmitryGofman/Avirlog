@@ -1,4 +1,4 @@
-# What each book says to do on each side
+# What each book says to do on each side, and how to tell which is open
 
 <!-- Made by docs/swara-activities.build.ts from frontend/src/lib/swaraActs.ts. Edit those, not this. -->
 
@@ -6,6 +6,36 @@ Left is Ida (moon), right is Pingala (sun), both is Sushumna. Read on 28 Decembe
 2026 from the books themselves, and put in our own words. Numbers are verses for
 the Shiva Swarodaya and printed pages for the others. This is tradition, not a
 measured effect.
+
+## How to tell which side is open
+
+Rangacharya gives two methods (p. 6):
+
+1. **Close one side, then the other.** With the right hand: the thumb closes the
+   right nostril, the middle finger the left, in turn. The side that breathes
+   freely, without effort, is the open one.
+2. **Feel it on the back of the hand.** Breathe onto the back of the hand, where
+   the skin is very sensitive. Tilting the head slightly to one side and the other
+   makes it easier to tell.
+
+How to read the first one (p. 5): close the open side and you run short of air,
+because the other hardly lets any through. Close the side that is not in use and
+breathing goes on freely. If it stays free whichever you close, it is both.
+
+With practice, he says, you can tell just by wanting to know, with no test (p. 6).
+
+Muktibodhananda (p. 87) does it a little differently: breathe out into the palm
+and feel for the stronger stream. If that does not settle it, close one nostril,
+breathe out through the other, and listen. The deeper sound is the open side, the
+higher one the closed. If the two cannot be told apart, it is both.
+
+Neither book uses a mirror for this. Their mirror is for reading the element, by
+the shape of the mist (v. 152). The app's cold-mirror check for the open side
+comes from research practice, not from these books.
+
+## When both flow
+
+Rangacharya calls it rare. It usually comes at dawn, midday and dusk (p. 13).
 
 ## The rule behind the lists
 
@@ -17,6 +47,9 @@ measured effect.
 | Muktibodhananda | Calm, silent, creative work (p. 99) | Physical and challenging work (p. 99–100) | Least exertion; meditation (p. 100) |
 
 When a book does not name something, this rule is the only guide it gives.
+
+What counts is the side at the **start**. Rangacharya says success depends on how
+an act is begun, and asks that it be begun and done on its side (p. 8).
 
 Sivananda tells two kinds of "both" apart (p. 24). When the breath flicks from
 side to side, rest. When it is even and calm, meditate.
@@ -164,6 +197,11 @@ be charity against an exchange of gifts, but the book does not say so.
 - **To change sides**, lie down on the side that is open now (Rangacharya p. 14;
   Sivananda p. 30; Muktibodhananda p. 94). Rangacharya says it takes two or three
   minutes.
+- **His other ways to change sides** (p. 14–15): a staff or the knee pressed into
+  the armpit of the side that is open now, a seated twist, or blocking the side
+  with cotton or wax. For both: bellows breathing, a forward bend or a headstand
+  (p. 15–16). Kept here for the record. The app gives none of them, since it
+  teaches no postures or breathing exercises.
 
 ## The element inside the hour
 
@@ -185,8 +223,9 @@ Minutes are from Muktibodhananda p. 106, in the order of v. 71.
 The Shiva Swarodaya also uses the breath for killing and cursing by magic
 (v. 114–120), war (v. 230–264), gaining power over women, one while she sleeps
 (v. 276–285), choosing a child's sex (v. 286–299) and foretelling death
-(v. 326–369). Rangacharya and Sivananda repeat some of it. None of that is in the
-map or the app.
+(v. 326–369). Rangacharya and Sivananda repeat some of it. Rangacharya
+also reads fever, colds, bereavement and death from a breath that does not match
+his chart (p. 13–14). None of that is in the map or the app.
 
 ## What else is in the folder
 

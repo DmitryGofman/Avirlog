@@ -208,8 +208,9 @@ export default function Onboarding() {
           <Points
             items={[
               { mark: number(1), title: "Breathe in", text: "Which side feels freer? You may know right away." },
-              { mark: number(2), title: "Not sure?", text: "Close one nostril and breathe in. Then the other." },
-              { mark: number(3), title: "Tap", text: "That side, or Both if you cannot tell them apart." },
+              { mark: number(2), title: "Not sure? Close one side", text: "Then the other. The side that breathes without effort is open." },
+              { mark: number(3), title: "Or use your hand", text: "Breathe out onto the back of it. One stream is stronger." },
+              { mark: number(4), title: "Tap", text: "That side, or Both if you cannot tell them apart." },
             ]}
           />
         </Page>
