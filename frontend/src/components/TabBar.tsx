@@ -68,6 +68,7 @@ function Icon({ name, color, split }: { name: string; color: string; split: bool
           <Path d="M12 7.5V12l3 2" {...p} />
         </>
       )}
+      {name === "tips" && <Path d="M9.5 17.5h5M10.5 20.5h3M9.5 17.5c0-2-3.5-3.2-3.5-7.5a6 6 0 0 1 12 0c0 4.3-3.5 5.5-3.5 7.5" {...p} />}
       {name === "settings" && (
         <>
           <Path d="M4 7h10M18 7h2M4 17h2M10 17h10" {...p} />
@@ -183,7 +184,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const face = (route: (typeof state.routes)[number], color: string) => (
     <>
       <Icon name={route.name} color={color} split={skin === "split"} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.label, { color }]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.label, { color }, item < 52 && { fontSize: 11 }]}>
         {titleOf(route)}
       </Text>
     </>

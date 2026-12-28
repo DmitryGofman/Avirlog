@@ -3,7 +3,7 @@
 // Every activity and every line after a log names the acts it comes from in
 // swaraActs.ts, where the books are quoted by verse and page. Left out of the
 // app on purpose: medicine, sex, war, magic, gambling, drink and fortune-telling.
-import { act, cite, verdict, type SourceKey } from "./swaraActs.ts";
+import { act, cite, GROUPS, verdict, type SourceKey } from "./swaraActs.ts";
 import type { NostrilState } from "../theme/theme.ts";
 
 export interface Tip {
@@ -27,6 +27,8 @@ export interface SwaraStudy {
 export interface SwaraInfo {
   sanskrit: string; // Ida / Pingala / Sushumna
   essence: string; // short qualifier line
+  /** Finishes "A time for ...": the welcome pages and the table of the two sides. */
+  brief: Tip;
   description: string;
   activities: SwaraActivity[];
   // What controlled studies add (see src/lib/research.ts for the papers and
@@ -40,6 +42,7 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
   left: {
     sanskrit: "Ida",
     essence: "Cooling · restful · inward",
+    brief: { text: "friends, calm work and long journeys", acts: ["friends", "calm", "journey"] },
     description:
       "The moon’s side: cool, inward and receptive. The old books give it calm work and things meant to last: friendships, long journeys, a new start. It is often linked with the “rest and digest” side of the nervous system; studies on that are mixed.",
     activities: [
@@ -81,6 +84,7 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
   right: {
     sanskrit: "Pingala",
     essence: "Warming · active · outward",
+    brief: { text: "exercise, hard work and a meal", acts: ["exercise", "hard", "eat"] },
     description:
       "The sun’s side: warm, outward and active. The old books give it hard, hot and quick things: exercise, a meal, trade, difficult study. It is often linked with the “fight or flight” side of the nervous system; studies on that are mixed.",
     activities: [
@@ -123,6 +127,7 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
   both: {
     sanskrit: "Sushumna",
     essence: "Balanced · still · in between",
+    brief: { text: "sitting still", acts: ["sit"] },
     description:
       "Both sides flow evenly, often for a short while as one side hands over to the other. The old books keep this time for stillness, and ask you to leave everything else for later.",
     activities: [
@@ -161,6 +166,46 @@ export function tipSource(tip: Tip, state: NostrilState): string {
   const named = cite(tip.acts, state, tip.from).split(" · ").slice(0, 2).join(" · ");
   const differ = tip.acts.some((k) => ["most", "split", "few"].includes(verdict(act(k), state)));
   return differ ? `${named} · books differ` : named;
+}
+
+/** One line of the Tips tab: every book behind it, and any against. */
+export interface MapLine {
+  text: string;
+  source: string;
+  /** "Right instead: Shiva Swarodaya v. 120", where a book says otherwise. */
+  other: string[];
+}
+
+const SIDES: NostrilState[] = ["left", "both", "right"];
+const LABEL = { left: "Left", both: "Both", right: "Right" };
+const says = (keys: string[], side: NostrilState) => keys.some((k) => act(k).says.some((s) => s[1] === side));
+const line = (text: string, keys: string[], side: NostrilState, from?: SourceKey): MapLine => ({
+  text,
+  source: cite(keys, side, from),
+  other: says(keys, side)
+    ? SIDES.filter((s) => s !== side && says(keys, s)).map((s) => `${LABEL[s]} instead: ${cite(keys, s)}`)
+    : [],
+});
+
+/** All the lines that can follow a log on this side, by topic. */
+export function tipTopics(side: NostrilState): { name: string; lines: MapLine[] }[] {
+  // An act that is only ever advised against has no group; it is about work.
+  const topicOf = (tip: Tip) => GROUPS.find((g) => g.acts.some((a) => a.key === tip.acts[0])) ?? GROUPS[0];
+  return GROUPS.map((g) => ({
+    name: g.name,
+    lines: SWARA[side].tips.filter((t) => topicOf(t) === g).map((t) => line(t.text, t.acts, side, t.from)),
+  })).filter((g) => g.lines.length);
+}
+
+/** Acts the app does not bring up: health, sex, gambling, drink, and yoga itself. */
+export const LEFT_OUT = ["medicine", "sex", "gamble", "alcohol", "bowels", "pee", "yoga"];
+
+/** What else the books put on this side, though it never shows as a tip. */
+export function alsoSaid(side: NostrilState): MapLine[] {
+  const told = new Set(SWARA[side].tips.flatMap((t) => t.acts));
+  return GROUPS.flatMap((g) => g.acts)
+    .filter((a) => !told.has(a.key) && !LEFT_OUT.includes(a.key) && ["yes", "most", "split"].includes(verdict(a, side)))
+    .map((a) => line(a.name, [a.key], side));
 }
 
 // Rotate through the tips, avoiding an immediate repeat per state.

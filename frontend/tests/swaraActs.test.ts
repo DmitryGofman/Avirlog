@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { SWARA, tipSource } from "../src/lib/swara.ts";
-import { act, ACTS, bestSide, cite, findActs, verdict } from "../src/lib/swaraActs.ts";
+import { alsoSaid, LEFT_OUT, SWARA, tipSource, tipTopics } from "../src/lib/swara.ts";
+import { act, ACTS, bestSide, cite, verdict } from "../src/lib/swaraActs.ts";
 
 const SIDES = ["left", "right", "both"] as const;
-const first = (q: string) => findActs(q)[0]?.key;
+const lines = (side: (typeof SIDES)[number]) => [...SWARA[side].tips, ...SWARA[side].activities, SWARA[side].brief];
 
-test("every tip and activity is backed by the books for its side", () => {
+test("every tip, activity and brief is backed by the books for its side", () => {
   for (const side of SIDES) {
-    for (const t of [...SWARA[side].tips, ...SWARA[side].activities]) {
+    for (const t of lines(side)) {
       for (const key of t.acts) {
         const against = side === "both" && !!act(key).notBoth;
         assert.ok(against || ["yes", "most"].includes(verdict(act(key), side)), `${side}: ${t.text} (${key})`);
@@ -20,8 +20,7 @@ test("every tip and activity is backed by the books for its side", () => {
 });
 
 test("the app stays off the subjects it leaves out", () => {
-  const out = ["medicine", "sex", "gamble", "alcohol", "marry", "bowels", "pee"];
-  for (const side of SIDES) for (const t of [...SWARA[side].tips, ...SWARA[side].activities]) assert.ok(!t.acts.some((k) => out.includes(k)), t.text);
+  for (const side of SIDES) for (const t of lines(side)) assert.ok(!t.acts.some((k) => LEFT_OUT.includes(k)), t.text);
 });
 
 test("tips fit the widget's two lines", () => {
@@ -56,13 +55,26 @@ test("sources are cited by verse and page", () => {
   assert.equal(tipSource({ text: "", acts: ["eat"] }, "right"), "Shiva Swarodaya v. 121, 122 · Rangacharya p. 12 · books differ");
 });
 
-test("plain questions find the right act", () => {
-  assert.equal(first("Can I go for a run now?"), "exercise");
-  assert.equal(first("should I take a cold shower"), "coldbath");
-  assert.deepEqual(findActs("should I take a cold shower").map((a) => a.key), ["coldbath"]);
-  assert.equal(first("I have a job interview at 3"), "boss");
-  assert.equal(first("Time for lunch?"), "eat");
-  assert.equal(first("I want to learn a language"), "begin");
-  assert.equal(first("study for my maths exam"), "study");
-  assert.deepEqual(findActs("will it go well"), []);
+test("the Tips tab holds every line that can follow a log, once", () => {
+  for (const side of SIDES) {
+    const shown = tipTopics(side).flatMap((g) => g.lines);
+    assert.deepEqual(shown.map((l) => l.text).sort(), SWARA[side].tips.map((t) => t.text).sort());
+    assert.ok([...shown, ...alsoSaid(side)].every((l) => l.source));
+  }
+});
+
+test("the Tips tab names the other side exactly where the tooltip says the books differ", () => {
+  for (const side of SIDES) {
+    const shown = new Map(tipTopics(side).flatMap((g) => g.lines).map((l) => [l.text, l]));
+    for (const t of SWARA[side].tips) {
+      assert.equal(shown.get(t.text)!.other.length > 0, tipSource(t, side).endsWith("books differ"), t.text);
+    }
+  }
+  const eat = tipTopics("right").flatMap((g) => g.lines).find((l) => l.text.startsWith("Eat now"))!;
+  assert.deepEqual(eat.other, ["Left instead: Sivananda p. 42, 43"]);
+});
+
+test("the Tips tab holds every act but the ones left out", () => {
+  const shown = new Set(SIDES.flatMap((side) => [...SWARA[side].tips.flatMap((t) => t.acts.map((k) => act(k).name)), ...alsoSaid(side).map((l) => l.text)]));
+  for (const a of ACTS) assert.equal(shown.has(a.name), !LEFT_OUT.includes(a.key), a.name);
 });

@@ -8,6 +8,7 @@ import { MoonMark, SunMark } from "@/src/components/SplitLog";
 import { useTheme } from "@/src/context/ThemeContext";
 import { Topic } from "@/src/lib/research";
 import { moonLitPath, moonPhaseFraction } from "@/src/lib/sky";
+import { SWARA } from "@/src/lib/swara";
 import { lunarDay, sideAfterSunrise, sunriseSide } from "@/src/lib/swaraCalendar";
 import { fonts } from "@/src/theme/theme";
 
@@ -266,18 +267,18 @@ export function SunriseTable({ now = new Date() }: { now?: Date }) {
 /** What the tradition pairs with each side. */
 export function PairsTable() {
   const { colors } = useTheme();
+  const good = (side: "left" | "right") => SWARA[side].brief.text.replace(/^./, (c) => c.toUpperCase());
   const rows: [string, string, string][] = [
     ["Name", "Ida", "Pingala"],
     ["In the sky", "Moon", "Sun"],
     ["In China", "Yin", "Yang"],
     ["Quality", "Cool, inward", "Warm, outward"],
-    ["Good for", "Study, healing, planting, a long journey", "Sport, trade, climbing, a meal"],
-    ["Also said", "Rest, creating", "Planning, deciding"],
+    ["Good for", good("left"), good("right")],
   ];
   return (
     <Figure
       label="What tradition pairs with the left and right side."
-      caption="“Good for” is from the Shiva Svarodaya; “also said” is from newer books. Yin and yang come from China, not from this text; they are set beside it because they describe a similar pair."
+      caption="“Good for” is what most of the old books say. Yin and yang come from China, not from this text; they are set beside it because they describe a similar pair."
     >
       <View style={[styles.pair, { marginBottom: 6 }]}>
         <Text style={styles.pairName} />

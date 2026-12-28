@@ -341,7 +341,13 @@ export default function QuickLogScreen() {
     const text = [{ color }, withShadow && shadow];
     return tip ? (
       <RNAnimated.View style={[scene.status, { opacity: tipFade }]}>
-        <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
+        <Pressable
+          testID="log-tip-open"
+          accessibilityHint="Opens the Tips tab"
+          accessibilityLiveRegion="polite"
+          onPress={() => router.push("/tips")}
+          style={{ flex: 1 }}
+        >
           <Text testID="log-tip" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[scene.tip, text]}>
             <Text style={{ fontFamily: fonts.semibold }}>Logged {STATE_META[tip.state].label}</Text>
             {tip.text ? `. ${tip.text}` : ""}
@@ -351,7 +357,7 @@ export default function QuickLogScreen() {
               {tip.source}
             </Text>
           )}
-        </View>
+        </Pressable>
         <Pressable
           testID="log-undo"
           accessibilityRole="button"

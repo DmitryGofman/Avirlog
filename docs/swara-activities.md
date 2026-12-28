@@ -1,6 +1,6 @@
 # What each book says to do on each side
 
-<!-- Made by swara-guide/build.ts from frontend/src/lib/swaraActs.ts. Edit those, not this. -->
+<!-- Made by docs/swara-activities.build.ts from frontend/src/lib/swaraActs.ts. Edit those, not this. -->
 
 Left is Ida (moon), right is Pingala (sun), both is Sushumna. Read on 28 December
 2026 from the books themselves, and put in our own words. Numbers are verses for
@@ -16,8 +16,7 @@ measured effect.
 | Sivananda | Acts of lasting good (p. 32); calm (p. 45) | Acts that are passing or temporary (p. 32); vigorous (p. 45) | Kept for concentration and meditation (p. 32) |
 | Muktibodhananda | Calm, silent, creative work (p. 99) | Physical and challenging work (p. 99–100) | Least exertion; meditation (p. 100) |
 
-When a book does not name something, this rule is the only guide it gives. The
-guide page says so whenever it falls back on it.
+When a book does not name something, this rule is the only guide it gives.
 
 Sivananda tells two kinds of "both" apart (p. 24). When the breath flicks from
 side to side, rest. When it is even and calm, meditate.
@@ -169,7 +168,7 @@ be charity against an exchange of gifts, but the book does not say so.
 ## The element inside the hour
 
 Each side is said to pass through five elements. The books rank them, but reading
-them takes training, so neither the app nor the guide page uses them.
+them takes training, so the app does not use them.
 
 | Element | Minutes | Good for |
 |---|---|---|
@@ -187,7 +186,7 @@ The Shiva Swarodaya also uses the breath for killing and cursing by magic
 (v. 114–120), war (v. 230–264), gaining power over women, one while she sleeps
 (v. 276–285), choosing a child's sex (v. 286–299) and foretelling death
 (v. 326–369). Rangacharya and Sivananda repeat some of it. None of that is in the
-map, the app or the guide page.
+map or the app.
 
 ## What else is in the folder
 

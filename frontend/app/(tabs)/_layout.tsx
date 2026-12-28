@@ -10,6 +10,7 @@ const tabs = [
   ["today", "Today"],
   ["insights", "Insights"],
   ["history", "History"],
+  ["tips", "Tips"],
   ["settings", "Settings"],
 ] as const;
 export default function TabsLayout() {

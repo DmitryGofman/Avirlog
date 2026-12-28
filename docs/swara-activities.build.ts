@@ -1,7 +1,6 @@
-// Writes docs/swara-activities.md and swara-guide/index.html from the map in
-// frontend/src/lib/swaraActs.ts. Run from the repo: node swara-guide/build.ts
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+// Writes docs/swara-activities.md from the map in frontend/src/lib/swaraActs.ts.
+// Run from the repo: node docs/swara-activities.build.ts
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { ACTS, bestSide, GROUPS, SOURCES, verdict, type Act, type SourceKey } from "../frontend/src/lib/swaraActs.ts";
 
@@ -29,9 +28,6 @@ const tables = [...GROUPS, { name: "Only said against", acts: ACTS.filter((a) =>
   .join("\n\n");
 const differ = ACTS.filter((a) => new Set(a.says.map((s) => s[1])).size > 1).map((a) => `- **${a.name}**: ${best(a).toLowerCase()}. ${KEYS.map((k) => [k, cell(a, k)] as const).filter(([, c]) => c !== "–").map(([k, c]) => `${SOURCES[k].short}: ${c.replaceAll("**", "")}`).join(". ")}.`);
 
-mkdirSync(new URL("docs/", root), { recursive: true });
-writeFileSync(new URL("docs/swara-activities.md", root), read("swara-guide/activities.template.md").replace("{{TABLES}}", () => tables).replace("{{DIFFER}}", () => differ.join("\n")));
+writeFileSync(new URL("docs/swara-activities.md", root), read("docs/swara-activities.template.md").replace("{{TABLES}}", () => tables).replace("{{DIFFER}}", () => differ.join("\n")));
 
-const code = stripTypeScriptTypes(read("frontend/src/lib/swaraActs.ts")).replace(/^export /gm, "").replaceAll("</", "<\\/");
-writeFileSync(new URL("swara-guide/index.html", root), read("swara-guide/page.template.html").replace("/*{{MAP}}*/", () => code));
 console.log(`${ACTS.length} acts, ${differ.length} on which the books differ`);

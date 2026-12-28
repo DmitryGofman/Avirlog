@@ -115,7 +115,7 @@ export const OLD_BOOKS: OldBook[] = [
     key: "johari",
     title: "Breath, Mind, and Consciousness",
     by: "Harish Johari",
-    what: "A practical book on nostril, elements, chakras and daily rhythm. Also known from descriptions and reviews only.",
+    what: "A practical book on nostril, elements, chakras and daily rhythm. Known from descriptions and reviews only.",
     key_points: ["Written so that you can try it on yourself, day by day."],
     nice: "It comes from the same teacher as the yearly breath calendar on the Sanatan Society site.",
     readers: "Mostly liked, and called easy to follow and test. Others find it technical, and one calls it pseudoscience.",
