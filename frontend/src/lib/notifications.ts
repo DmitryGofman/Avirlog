@@ -22,7 +22,7 @@ import {
   startBreathWindow,
 } from "@/src/lib/liveActivityBridge";
 import { storage } from "@/src/utils/storage";
-import { pickMessage, SWARA } from "@/src/lib/swara";
+import { pickTip, SWARA } from "@/src/lib/swara";
 import {
   clearWidgetDue,
   getWidgetDue,
@@ -412,7 +412,7 @@ export async function presentLogConfirmation(
   await Notifications.scheduleNotificationAsync({
     content: {
       title: `Logged · ${meta.label} · ${SWARA[state].sanskrit}`,
-      body: pickMessage(state),
+      body: pickTip(state).text,
       sound: false,
       interruptionLevel: "passive",
     },

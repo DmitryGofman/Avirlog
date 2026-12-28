@@ -135,8 +135,9 @@ export function setWidgetExtras(show: { moon: boolean; sun: boolean; tips: boole
       ...(show.moon && moon ? { moon: `↑${time(moon.riseMin)} ↓${time(moon.setMin)}` } : {}),
     };
   }
+  const lines = (side: NostrilState) => SWARA[side].tips.map((t) => t.text);
   const tips = show.tips
-    ? { left: SWARA.left.messages, both: SWARA.both.messages, right: SWARA.right.messages }
+    ? { left: lines("left"), both: lines("both"), right: lines("right") }
     : {};
   const next = { skyDays: JSON.stringify(days), tips: JSON.stringify(tips) };
   let changed = false;

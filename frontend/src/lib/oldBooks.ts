@@ -102,7 +102,10 @@ export const OLD_BOOKS: OldBook[] = [
     title: "Swara Yoga: The Tantric Science of Brain Breathing",
     by: "Swami Muktibodhananda, Bihar School of Yoga",
     what: "The modern standard: the full Sanskrit text, a translation, and a long introduction that ties it to the brain.",
-    key_points: ["The one to buy if you want the whole teaching in one place. We know it from descriptions and reviews, not from reading it."],
+    key_points: [
+      "The one to buy if you want the whole teaching in one place.",
+      "The lines you see after a log take their verse numbers from this translation.",
+    ],
     nice: "The publisher aims it at advanced students and yoga teachers.",
     readers: "Clear and to the point. They like that it sets the old ideas next to modern ones.",
     url: "https://www.exoticindiaart.com/book/details/swara-yoga-tantric-science-of-brain-breathing-ide882/",
