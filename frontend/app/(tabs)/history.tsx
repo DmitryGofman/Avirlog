@@ -87,7 +87,10 @@ export default function HistoryScreen() {
   }, [dayLogs, newestFirst]);
 
   const settled = useMemo(() => settle(dayLogs ?? []), [dayLogs]);
-  const day = view === "today" ? todayStr() : selectedDate;
+  // Asked again at each load, not kept from the last render: the app may have
+  // slept past midnight, and Today moves on to the new day.
+  const dayNow = () => (view === "today" ? todayStr() : selectedDate);
+  const day = dayNow();
 
   const orderToggle = <OrderToggle testID="history-order-toggle" newestFirst={newestFirst} onPress={toggleOrder} />;
 
@@ -146,10 +149,13 @@ export default function HistoryScreen() {
     if (at) goToday();
   }, [at, goToday]);
 
-  // Past midnight, a Today left open moves on to the new day.
+  const reloadDay = async () => {
+    const now = dayNow();
+    if (now) await loadDay(now, shown.current === now);
+  };
   const refresh = () => {
     loadDates();
-    if (day) loadDay(day, shown.current === day);
+    reloadDay();
   };
   const latest = useRef(refresh);
   useEffect(() => {
@@ -160,7 +166,7 @@ export default function HistoryScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    if (day) await loadDay(day, true);
+    if (dayNow()) await reloadDay();
     else await loadDates();
     setRefreshing(false);
   };
@@ -172,7 +178,7 @@ export default function HistoryScreen() {
       await api(`/logs/${editLog.id}`, { method: "PATCH", body: payload });
       setEditLog(null);
       showToast("Log updated");
-      if (day) await loadDay(day, true);
+      await reloadDay();
       await loadDates();
     } catch (e: any) {
       showToast(e.message ?? "Could not update log", "error");
@@ -189,7 +195,7 @@ export default function HistoryScreen() {
       setDeleteDay(null);
       showToast(`Deleted ${res?.deleted ?? 0} logs`);
       await loadDates();
-      if (day) await loadDay(day, true);
+      await reloadDay();
     } catch (e: any) {
       showToast(e.message ?? "Could not delete the day", "error");
     } finally {
@@ -204,7 +210,7 @@ export default function HistoryScreen() {
       await api(`/logs/${deleteTarget.id}`, { method: "DELETE" });
       setDeleteTarget(null);
       showToast("Log deleted");
-      if (day) await loadDay(day, true);
+      await reloadDay();
       await loadDates();
     } catch (e: any) {
       showToast(e.message ?? "Could not delete log", "error");
