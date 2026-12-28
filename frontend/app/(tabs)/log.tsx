@@ -380,7 +380,7 @@ export default function QuickLogScreen() {
       testID="log-today"
       accessibilityRole="button"
       accessibilityLabel={`${count}. Open today’s entries`}
-      onPress={() => router.push("/today")}
+      onPress={() => router.push({ pathname: "/history", params: { at: Date.now() } })}
       hitSlop={8}
       style={scene.today}
     >

@@ -7,9 +7,8 @@ import { useTheme } from "@/src/context/ThemeContext";
 
 const tabs = [
   ["log", "Log"],
-  ["today", "Today"],
-  ["insights", "Insights"],
   ["history", "History"],
+  ["insights", "Insights"],
   ["tips", "Tips"],
   ["settings", "Settings"],
 ] as const;

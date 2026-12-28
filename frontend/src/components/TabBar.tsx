@@ -55,12 +55,6 @@ function Icon({ name, color, split }: { name: string; color: string; split: bool
         ) : (
           <Path d="M4 4h16M6 4v14l3.5 2.5L13 18V4M16 4v12l2 2 2-2V4" {...p} />
         ))}
-      {name === "today" && (
-        <>
-          <Rect x={4} y={5} width={16} height={15} rx={3} {...p} />
-          <Path d="M4 10h16M9 3v4M15 3v4" {...p} />
-        </>
-      )}
       {name === "insights" && <Path d="M5 20v-7M12 20V5M19 20v-11" {...p} />}
       {name === "history" && (
         <>

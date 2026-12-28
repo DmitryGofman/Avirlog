@@ -63,6 +63,26 @@ export function settle<T extends { created_at: string }>(logs: T[]): { logs: T[]
   return { logs: out, skipped };
 }
 
+/**
+ * Milliseconds on each side in one day: a log holds until the next. The last
+ * one holds until now, or on a day gone by until midnight, six hours at most.
+ */
+export function timeOnEachSide(logs: { nostril_state: State; created_at: string }[], date: string, today: string, now: number): Counts {
+  const out = emptyCounts();
+  const s = [...logs].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  if (!s.length) return out;
+  const last = Date.parse(s[s.length - 1].created_at);
+  const [y, m, d] = date.split("-").map(Number);
+  const end = date === today ? now : Math.min(new Date(y, m - 1, d + 1).getTime(), last + GAP_LIMIT_MS);
+  s.forEach((l, i) => {
+    const to = i + 1 < s.length ? Date.parse(s[i + 1].created_at) : end;
+    out[l.nostril_state] += Math.max(0, to - Date.parse(l.created_at));
+  });
+  // Only just logged: that side is all there is to show.
+  if (out.left + out.right + out.both === 0) out[s[s.length - 1].nostril_state] = 1;
+  return out;
+}
+
 export interface SwitchStats {
   switches: number;
   intervals: number;

@@ -1,6 +1,8 @@
+// History: what happened today when it opens, and every day before it under
+// "All days". Both show a day the same way.
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -12,18 +14,21 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DaySummary } from "@/src/components/DaySummary";
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
 import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { OrderToggle, useNewestFirst } from "@/src/components/NewestFirst";
 import { LogRow } from "@/src/components/LogRow";
+import { SkinArt } from "@/src/components/SkinArt";
 import { Sheet } from "@/src/components/Sheet";
 import { useToast } from "@/src/components/Toast";
 import { Glow } from "@/src/components/Glass";
 import { useLogsChanged } from "@/src/hooks/use-logs-changed";
 import { useTheme } from "@/src/context/ThemeContext";
+import { hapticTick } from "@/src/lib/haptics";
 import { settle } from "@/src/lib/insightsStats";
-import { api } from "@/src/lib/api";
+import { api, todayStr } from "@/src/lib/api";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
 
 
@@ -40,7 +45,8 @@ function formatDate(d: string): string {
     weekday: "short",
     month: "long",
     day: "numeric",
-    year: "numeric",
+    // The year only where it is not this one.
+    year: d.slice(0, 4) === todayStr().slice(0, 4) ? undefined : "numeric",
   });
 }
 
@@ -52,6 +58,8 @@ export default function HistoryScreen() {
   const barSpace = useTabBarSpace();
 
   const [dates, setDates] = useState<DateRow[] | null>(null);
+  const [view, setView] = useState<"today" | "all">("today");
+  // A day opened from the list of all days.
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [dayLogs, setDayLogs] = useState<BreathLog[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +86,8 @@ export default function HistoryScreen() {
     return newestFirst ? out.reverse() : out;
   }, [dayLogs, newestFirst]);
 
-  const retapped = useMemo(() => settle(dayLogs ?? []).skipped, [dayLogs]);
+  const settled = useMemo(() => settle(dayLogs ?? []), [dayLogs]);
+  const day = view === "today" ? todayStr() : selectedDate;
 
   const orderToggle = <OrderToggle testID="history-order-toggle" newestFirst={newestFirst} onPress={toggleOrder} />;
 
@@ -92,38 +101,68 @@ export default function HistoryScreen() {
     }
   }, []);
 
+  // The day on screen, for the calls below that outlive a render. A slow answer
+  // for a day that is no longer open is dropped.
+  const shown = useRef<string | null>(null);
   const loadDay = useCallback(async (date: string, quiet = false) => {
+    shown.current = date;
     if (!quiet) setDayLogs(null);
     try {
+      setError(null);
       const data = await api<BreathLog[]>(`/logs?date=${date}`);
-      setDayLogs(data);
+      if (shown.current === date) setDayLogs(data);
     } catch (e: any) {
-      setError(e.message ?? "Could not load logs");
+      if (shown.current === date) setError(e.message ?? "Could not load logs");
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadDates();
-      if (selectedDate) loadDay(selectedDate);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [loadDates]),
-  );
-  useLogsChanged(() => {
+  const list = useRef<ScrollView>(null);
+  const goToday = useCallback(() => {
+    setView("today");
+    setSelectedDate(null);
+    loadDay(todayStr(), shown.current === todayStr());
+    list.current?.scrollTo({ y: 0, animated: false });
+  }, [loadDay]);
+  const goAll = () => {
+    shown.current = null;
+    setView("all");
+    setSelectedDate(null);
+    setDayLogs(null);
     loadDates();
-    if (selectedDate) loadDay(selectedDate, true);
+    list.current?.scrollTo({ y: 0, animated: false });
+  };
+  const openDate = (date: string) => {
+    if (date === todayStr()) return goToday();
+    setSelectedDate(date);
+    loadDay(date);
+    list.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  // Tapping the tab always comes back to today; so does "3 logs today" on Log.
+  const navigation = useNavigation();
+  useEffect(() => navigation.addListener("tabPress" as never, goToday), [navigation, goToday]);
+  const { at } = useLocalSearchParams<{ at?: string }>();
+  useEffect(() => {
+    if (at) goToday();
+  }, [at, goToday]);
+
+  // Past midnight, a Today left open moves on to the new day.
+  const refresh = () => {
+    loadDates();
+    if (day) loadDay(day, shown.current === day);
+  };
+  const latest = useRef(refresh);
+  useEffect(() => {
+    latest.current = refresh;
   });
+  useFocusEffect(useCallback(() => latest.current(), []));
+  useLogsChanged(refresh);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    if (selectedDate) await loadDay(selectedDate);
+    if (day) await loadDay(day, true);
     else await loadDates();
     setRefreshing(false);
-  };
-
-  const openDate = (date: string) => {
-    setSelectedDate(date);
-    loadDay(date);
   };
 
   const saveEdit = async (payload: LogFormPayload) => {
@@ -133,7 +172,7 @@ export default function HistoryScreen() {
       await api(`/logs/${editLog.id}`, { method: "PATCH", body: payload });
       setEditLog(null);
       showToast("Log updated");
-      if (selectedDate) await loadDay(selectedDate);
+      if (day) await loadDay(day, true);
       await loadDates();
     } catch (e: any) {
       showToast(e.message ?? "Could not update log", "error");
@@ -150,7 +189,7 @@ export default function HistoryScreen() {
       setDeleteDay(null);
       showToast(`Deleted ${res?.deleted ?? 0} logs`);
       await loadDates();
-      if (selectedDate) await loadDay(selectedDate);
+      if (day) await loadDay(day, true);
     } catch (e: any) {
       showToast(e.message ?? "Could not delete the day", "error");
     } finally {
@@ -165,7 +204,7 @@ export default function HistoryScreen() {
       await api(`/logs/${deleteTarget.id}`, { method: "DELETE" });
       setDeleteTarget(null);
       showToast("Log deleted");
-      if (selectedDate) await loadDay(selectedDate);
+      if (day) await loadDay(day, true);
       await loadDates();
     } catch (e: any) {
       showToast(e.message ?? "Could not delete log", "error");
@@ -180,27 +219,51 @@ export default function HistoryScreen() {
       <ScreenHeader
         index="04"
         title={selectedDate ? formatDate(selectedDate) : "History"}
-        subtitle={selectedDate ? undefined : undefined}
         topInset={insets.top}
         above={
           selectedDate ? (
             <Pressable
               testID="history-back-button"
-              onPress={() => {
-                setSelectedDate(null);
-                setDayLogs(null);
-              }}
+              onPress={goAll}
               style={styles.backRow}
               hitSlop={8}
             >
               <Ionicons name="chevron-back" size={20} color={colors.onSurface} />
-              <Text style={[styles.backText, { color: colors.onSurface }]}>All dates</Text>
+              <Text style={[styles.backText, { color: colors.onSurface }]}>All days</Text>
             </Pressable>
           ) : null
         }
       />
 
+      {!selectedDate && (
+        <View accessibilityRole="tablist" style={[styles.picker, { backgroundColor: colors.surfaceTertiary }]}>
+          {(["today", "all"] as const).map((v) => {
+            const on = v === view;
+            return (
+              <Pressable
+                key={v}
+                testID={`history-view-${v}`}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  if (on) return;
+                  hapticTick();
+                  if (v === "today") goToday();
+                  else goAll();
+                }}
+                style={[styles.choice, on && { backgroundColor: colors.surfaceInverse }]}
+              >
+                <Text maxFontSizeMultiplier={1.3} style={[styles.choiceText, { color: on ? colors.onSurfaceInverse : colors.onSurface }]}>
+                  {v === "today" ? "Today" : "All days"}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
       <ScrollView
+        ref={list}
         contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 10 }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
@@ -212,19 +275,16 @@ export default function HistoryScreen() {
             <Text style={[styles.muted, { color: colors.error }]}>{error}</Text>
             <Text
               style={[styles.retry, { color: colors.onSurfaceTertiary }]}
-              onPress={() => (selectedDate ? loadDay(selectedDate) : loadDates())}
+              onPress={() => (day ? loadDay(day) : loadDates())}
             >
               Tap to retry
             </Text>
           </View>
         )}
 
-        {((!selectedDate && !!dates?.length) || (selectedDate && !!dayLogs?.length)) && (
-          <View style={styles.orderRow}>{orderToggle}</View>
-        )}
-
-        {!selectedDate && (
+        {!day && (
           <>
+            {!!dates?.length && <View style={styles.orderRow}>{orderToggle}</View>}
             {dates === null && !error && (
               <View style={styles.center}>
                 <ActivityIndicator color={colors.brand} />
@@ -281,16 +341,25 @@ export default function HistoryScreen() {
           </>
         )}
 
-        {selectedDate && (
+        {day && (
           <>
             {dayLogs === null && !error && (
               <View style={styles.center}>
                 <ActivityIndicator color={colors.brand} />
               </View>
             )}
+            {settled.logs.length > 0 && (
+              <>
+                <DaySummary date={day} logs={settled.logs} />
+                <View style={styles.timelineHead}>
+                  <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.onSurface }]}>Timeline</Text>
+                  {orderToggle}
+                </View>
+              </>
+            )}
             {sortedLogs?.map((log) => (
               <LogRow
-                retapped={retapped.has(log)}
+                retapped={settled.skipped.has(log)}
                 key={log.id}
                 log={log}
                 onEdit={(l) => setEditLog(l)}
@@ -300,16 +369,23 @@ export default function HistoryScreen() {
             {dayLogs !== null && dayLogs.length > 0 && (
               <Pressable
                 testID="delete-day-button"
-                onPress={() => setDeleteDay(selectedDate)}
+                onPress={() => setDeleteDay(day)}
                 style={({ pressed }) => [styles.deleteDayBtn, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
               >
                 <Ionicons name="trash-outline" size={15} color={colors.error} />
                 <Text style={[styles.deleteDayText, { color: colors.error }]}>
-                  Delete all {dayLogs.length} logs on this day
+                  {dayLogs.length === 1 ? "Delete the only log" : `Delete all ${dayLogs.length} logs`} {view === "today" ? "of today" : "on this day"}
                 </Text>
               </Pressable>
             )}
-            {dayLogs !== null && dayLogs.length === 0 && (
+            {dayLogs?.length === 0 && view === "today" && !error && (
+              <View testID="today-empty-state" style={styles.center}>
+                <View style={{ marginBottom: 10 }}><SkinArt height={132} /></View>
+                <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>No logs yet today</Text>
+                <Text style={[styles.muted, { color: colors.onSurfaceTertiary }]}>Tap Left, Right, or Both to begin.</Text>
+              </View>
+            )}
+            {dayLogs?.length === 0 && view === "all" && !error && (
               <View style={styles.center}>
                 <Text style={[styles.muted, { color: colors.onSurfaceTertiary }]}>
                   No logs on this day.
@@ -414,6 +490,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginTop: spacing.sm,
   },
+  picker: { flexDirection: "row", marginHorizontal: 16, marginBottom: 14, padding: 4, borderRadius: 26 },
+  choice: { flex: 1, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  choiceText: { fontFamily: fonts.semibold, fontSize: 15 },
+  timelineHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: fonts.semibold, fontSize: 16 },
   orderRow: { flexDirection: "row", justifyContent: "flex-end", marginBottom: spacing.md },
   deleteDayBtn: {
     flexDirection: "row",
