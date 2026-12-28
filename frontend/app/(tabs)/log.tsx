@@ -10,6 +10,7 @@ import { useTabBarSpace } from "@/src/components/TabBar";
 import { SkyBadge } from "@/src/components/SkyLine";
 import { useDevicePrefs } from "@/src/lib/devicePrefs";
 import { Flags } from "@/src/components/Flags";
+import { SlideTabs } from "@/src/components/Slide";
 import { SplitLog } from "@/src/components/SplitLog";
 import { hapticFailed, hapticLogged, hapticPress } from "@/src/lib/haptics";
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
@@ -28,6 +29,11 @@ import { sinceText } from "@/src/lib/since";
 import { INK_DARK, inkOn } from "@/src/lib/skins";
 import { pickTip, SWARA, tipSource } from "@/src/lib/swara";
 import { BreathLog, fonts, NostrilState, STATE_META } from "@/src/theme/theme";
+
+const MODES = [
+  { value: false, label: "Tap", testID: "log-mode-tap" },
+  { value: true, label: "Pull", testID: "log-mode-pull" },
+] as const;
 
 export default function QuickLogScreen() {
   const reduced = useReducedMotion();
@@ -222,7 +228,6 @@ export default function QuickLogScreen() {
   // Settings → Advanced logging, one press away.
   const chooseMode = (next: boolean) => {
     if (next === advanced) return;
-    hapticPress();
     setAdvanced(next);
     setWidgetAdvanced(next);
     api("/settings", { method: "PUT", body: { advanced_logging: next } }).catch(() => {
@@ -293,27 +298,7 @@ export default function QuickLogScreen() {
         <Text style={[scene.date, over]} numberOfLines={1} adjustsFontSizeToFit>
           {dateLine}
         </Text>
-        <View accessibilityRole="tablist" style={[scene.mode, glass && scene.clear]}>
-          {glass && <GlassFill tint="#121720" amount={0.3} dark radius={19} />}
-          {([false, true] as const).map((value) => {
-            const on = advanced === value;
-            const name = value ? "Pull" : "Tap";
-            return (
-              <Pressable
-                key={name}
-                testID={`log-mode-${name.toLowerCase()}`}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={name}
-                hitSlop={{ top: 6, bottom: 6 }}
-                onPress={() => chooseMode(value)}
-                style={[scene.modeItem, on && (glass ? scene.modeGlass : scene.modeOn)]}
-              >
-                <Text style={[scene.modeText, { color: on && !glass ? INK_DARK : "#FFFFFF" }]}>{name}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <SlideTabs scene items={MODES} value={advanced} onChange={chooseMode} height={38} edge={3} style={{ width: 116 }} textStyle={scene.modeText} />
         <Pressable
           testID="log-learn-button"
           accessibilityRole="button"
@@ -527,10 +512,6 @@ const scene = StyleSheet.create({
   date: { flex: 1, fontFamily: fonts.medium, fontSize: 14 },
   titleLine: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
   title: { flex: 1, fontFamily: fonts.semibold, fontSize: 22, lineHeight: 30, letterSpacing: -0.5 },
-  mode: { flexDirection: "row", height: 38, width: 116, borderRadius: 19, padding: 3, backgroundColor: "rgba(18,23,32,0.5)" },
-  modeItem: { flex: 1, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  modeOn: { backgroundColor: "#FFFFFF" },
-  modeGlass: { backgroundColor: "rgba(255,255,255,0.28)" },
   clear: { backgroundColor: "transparent" },
   panel: { borderRadius: 26, paddingHorizontal: 18, paddingBottom: 12 },
   modeText: { fontFamily: fonts.semibold, fontSize: 14 },

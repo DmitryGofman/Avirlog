@@ -18,6 +18,7 @@ import { DaySummary } from "@/src/components/DaySummary";
 import { LogForm, LogFormPayload } from "@/src/components/LogForm";
 import { useTabBarSpace } from "@/src/components/TabBar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
+import { SlideTabs } from "@/src/components/Slide";
 import { OrderToggle, useNewestFirst } from "@/src/components/NewestFirst";
 import { LogRow } from "@/src/components/LogRow";
 import { SkinArt } from "@/src/components/SkinArt";
@@ -26,7 +27,6 @@ import { useToast } from "@/src/components/Toast";
 import { Glow } from "@/src/components/Glass";
 import { useLogsChanged } from "@/src/hooks/use-logs-changed";
 import { useTheme } from "@/src/context/ThemeContext";
-import { hapticTick } from "@/src/lib/haptics";
 import { settle } from "@/src/lib/insightsStats";
 import { api, todayStr } from "@/src/lib/api";
 import { BreathLog, fonts, NostrilState, radius, spacing, STATE_META } from "@/src/theme/theme";
@@ -49,6 +49,11 @@ function formatDate(d: string): string {
     year: d.slice(0, 4) === todayStr().slice(0, 4) ? undefined : "numeric",
   });
 }
+
+const VIEWS = [
+  { value: "today", label: "Today", testID: "history-view-today" },
+  { value: "all", label: "All days", testID: "history-view-all" },
+] as const;
 
 export default function HistoryScreen() {
   const { colors } = useTheme();
@@ -242,30 +247,12 @@ export default function HistoryScreen() {
       />
 
       {!selectedDate && (
-        <View accessibilityRole="tablist" style={[styles.picker, { backgroundColor: colors.surfaceTertiary }]}>
-          {(["today", "all"] as const).map((v) => {
-            const on = v === view;
-            return (
-              <Pressable
-                key={v}
-                testID={`history-view-${v}`}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => {
-                  if (on) return;
-                  hapticTick();
-                  if (v === "today") goToday();
-                  else goAll();
-                }}
-                style={[styles.choice, on && { backgroundColor: colors.surfaceInverse }]}
-              >
-                <Text maxFontSizeMultiplier={1.3} style={[styles.choiceText, { color: on ? colors.onSurfaceInverse : colors.onSurface }]}>
-                  {v === "today" ? "Today" : "All days"}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <SlideTabs
+          items={VIEWS}
+          value={view}
+          onChange={(v) => (v === "today" ? goToday() : goAll())}
+          style={{ marginHorizontal: 16, marginBottom: 14 }}
+        />
       )}
 
       <ScrollView
@@ -497,9 +484,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginTop: spacing.sm,
   },
-  picker: { flexDirection: "row", marginHorizontal: 16, marginBottom: 14, padding: 4, borderRadius: 26 },
-  choice: { flex: 1, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  choiceText: { fontFamily: fonts.semibold, fontSize: 15 },
   timelineHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm, marginBottom: spacing.md },
   sectionTitle: { fontFamily: fonts.semibold, fontSize: 16 },
   orderRow: { flexDirection: "row", justifyContent: "flex-end", marginBottom: spacing.md },
