@@ -12,7 +12,7 @@ export const CODE_REVISION = "r34";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "the switchers at the top slide like the bottom bar; Tips is a short list, with the books behind a Sources button";
+  "the switchers at the top slide like the bottom bar; Tips is a short list, with the books behind a Sources button; how to log without unlocking, under Widgets and watch";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {
