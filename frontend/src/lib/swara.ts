@@ -167,16 +167,6 @@ export const SWARA: Record<NostrilState, SwaraInfo> = {
   },
 };
 
-/**
- * Where a tip comes from: the first two books that say so, by verse or page (one,
- * for a line that is only near what it says), and a word if another differs.
- */
-export function tipSource(tip: Tip, state: NostrilState): string {
-  const named = (tip.near ? NEAR : "") + cite(tip.acts, state, tip.from).split(" · ").slice(0, tip.near ? 1 : 2).join(" · ");
-  const differ = tip.acts.some((k) => ["most", "split", "few"].includes(verdict(act(k), state)));
-  return differ ? `${named} · books differ` : named;
-}
-
 /** One entry of the Tips tab: lines that share their books, and any against. */
 export interface MapLine {
   texts: string[];

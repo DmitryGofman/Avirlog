@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { alsoSaid, LEFT_OUT, SWARA, tipSource, tipTopics } from "../src/lib/swara.ts";
+import { alsoSaid, LEFT_OUT, SWARA, tipTopics } from "../src/lib/swara.ts";
 import { act, ACTS, bestSide, cite, verdict } from "../src/lib/swaraActs.ts";
 
 const SIDES = ["left", "right", "both"] as const;
 const lines = (side: (typeof SIDES)[number]) => [...SWARA[side].tips, ...SWARA[side].activities, SWARA[side].brief];
+/** Each tip's text, with its line in the Tips tab. */
+const shownAs = (side: (typeof SIDES)[number]) => new Map(tipTopics(side).flatMap((g) => g.lines).flatMap((l) => l.texts.map((t) => [t, l] as const)));
 
 test("every tip, activity and brief is backed by the books for its side", () => {
   for (const side of SIDES) {
@@ -14,7 +16,7 @@ test("every tip, activity and brief is backed by the books for its side", () => 
         const against = side === "both" && !!act(key).notBoth;
         assert.ok(against || ["yes", "most"].includes(verdict(act(key), side)), `${side}: ${t.text} (${key})`);
       }
-      assert.notEqual(tipSource(t, side), "", t.text);
+      assert.notEqual(cite(t.acts, side), "", t.text);
     }
   }
 });
@@ -24,8 +26,7 @@ test("the app stays off the subjects it leaves out", () => {
 });
 
 test("a line that is only near what a book says does not claim more", () => {
-  for (const side of SIDES) for (const t of SWARA[side].tips) assert.equal(tipSource(t, side).startsWith("In line with "), !!t.near, t.text);
-  assert.equal(tipSource({ text: "", acts: ["calm"], near: true }, "left"), "In line with Shiva Swarodaya v. 60, 104");
+  for (const side of SIDES) for (const t of SWARA[side].tips) assert.equal(shownAs(side).get(t.text)!.source.startsWith("In line with "), !!t.near, t.text);
 });
 
 test("tips fit the widget's two lines", () => {
@@ -56,8 +57,8 @@ test("verdicts follow the count of books", () => {
 test("sources are cited by verse and page", () => {
   assert.equal(cite(["friends"], "left"), "Shiva Swarodaya v. 104, 106 · Rangacharya p. 10 · Sivananda p. 32, 48");
   assert.equal(cite(["journey"], "both"), "Shiva Swarodaya v. 133");
-  assert.equal(tipSource({ text: "", acts: ["stop"], from: "SV" }, "both"), "Sivananda p. 24");
-  assert.equal(tipSource({ text: "", acts: ["eat"] }, "right"), "Shiva Swarodaya v. 121, 122 · Rangacharya p. 12 · books differ");
+  assert.equal(cite(["stop"], "both", "SV"), "Sivananda p. 24");
+  assert.ok(cite(["eat"], "right").startsWith("Shiva Swarodaya v. 121, 122 · Rangacharya p. 12"));
 });
 
 test("the Tips tab holds every line that can follow a log, once", () => {
@@ -68,11 +69,11 @@ test("the Tips tab holds every line that can follow a log, once", () => {
   }
 });
 
-test("the Tips tab names the other side exactly where the tooltip says the books differ", () => {
+test("the Tips tab names the other side exactly where the books differ", () => {
   for (const side of SIDES) {
-    const shown = new Map(tipTopics(side).flatMap((g) => g.lines).flatMap((l) => l.texts.map((t) => [t, l] as const)));
     for (const t of SWARA[side].tips) {
-      assert.equal(shown.get(t.text)!.other.length > 0, tipSource(t, side).endsWith("books differ"), t.text);
+      const differ = t.acts.some((k) => ["most", "split", "few"].includes(verdict(act(k), side)));
+      assert.equal(shownAs(side).get(t.text)!.other.length > 0, differ, t.text);
     }
   }
   const eat = tipTopics("right").flatMap((g) => g.lines).find((l) => l.texts[0].startsWith("Eat now"))!;

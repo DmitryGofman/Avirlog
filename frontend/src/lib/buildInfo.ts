@@ -8,11 +8,11 @@
 import Constants from "expo-constants";
 
 // Bump this with each shipped batch, and note what it contains.
-export const CODE_REVISION = "r34";
+export const CODE_REVISION = "r35";
 
 // What landed in this revision, for the Settings subtitle.
 export const CODE_REVISION_NOTE =
-  "the switchers at the top slide like the bottom bar; Tips is a short list, with the books behind a Sources button; how to log without unlocking, under Widgets and watch";
+  "the line after a log no longer lists its books; they are in Tips, under Sources";
 
 /** e.g. "1.0.0 (7) · code r4" — falls back gracefully if a field is missing. */
 export function buildStamp(): string {

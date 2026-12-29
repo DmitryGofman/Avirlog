@@ -27,7 +27,7 @@ import { lighten } from "@/src/lib/customTheme";
 import { settle } from "@/src/lib/insightsStats";
 import { sinceText } from "@/src/lib/since";
 import { INK_DARK, inkOn } from "@/src/lib/skins";
-import { pickTip, SWARA, tipSource } from "@/src/lib/swara";
+import { pickTip, SWARA } from "@/src/lib/swara";
 import { BreathLog, fonts, NostrilState, STATE_META } from "@/src/theme/theme";
 
 const MODES = [
@@ -43,15 +43,15 @@ export default function QuickLogScreen() {
   const fx = useRef<IceFireEffectHandle>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   // What the line under the controls says for a while after a log: a suggestion
-  // for that side and the book it comes from (or just "Logged"), with Undo.
-  const [tip, setTip] = useState<{ state: NostrilState; text: string; source: string; id: string } | null>(null);
+  // for that side (or just "Logged"), with Undo. Its book is in the Tips tab.
+  const [tip, setTip] = useState<{ state: NostrilState; text: string; id: string } | null>(null);
   const tipFade = useRef(new RNAnimated.Value(0)).current;
   const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showTip = useCallback(
     (state: NostrilState, id: string, suggest: boolean) => {
       if (tipTimer.current) clearTimeout(tipTimer.current);
       const next = suggest ? pickTip(state) : null;
-      setTip({ state, id, text: next?.text ?? "", source: next ? tipSource(next, state) : "" });
+      setTip({ state, id, text: next?.text ?? "" });
       tipFade.setValue(0);
       RNAnimated.timing(tipFade, { toValue: 1, duration: 350, useNativeDriver: true }).start();
       tipTimer.current = setTimeout(() => {
@@ -191,8 +191,7 @@ export default function QuickLogScreen() {
         log,
       ]);
       if (moodJournaling) {
-        const next = pickTip(state);
-        setGuidance(`${next.text} ${tipSource(next, state)}`);
+        setGuidance(pickTip(state).text);
         setActiveLog(log);
         // The sheet is a native Modal and would cover the burst: let the
         // effect read first, then slide the sheet up.
@@ -333,15 +332,10 @@ export default function QuickLogScreen() {
           onPress={() => router.push("/tips")}
           style={{ flex: 1 }}
         >
-          <Text testID="log-tip" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[scene.tip, text]}>
+          <Text testID="log-tip" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.8} style={[scene.tip, text]}>
             <Text style={{ fontFamily: fonts.semibold }}>Logged {STATE_META[tip.state].label}</Text>
             {tip.text ? `. ${tip.text}` : ""}
           </Text>
-          {!!tip.source && (
-            <Text testID="log-tip-source" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[scene.tipSource, text]}>
-              {tip.source}
-            </Text>
-          )}
         </Pressable>
         <Pressable
           testID="log-undo"
@@ -519,7 +513,6 @@ const scene = StyleSheet.create({
   buttons: { flex: 1 },
   status: { height: 76, flexDirection: "row", alignItems: "center", gap: 12 },
   tip: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
-  tipSource: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, marginTop: 1 },
   since: { flex: 1, fontFamily: fonts.semibold, fontSize: 18 },
   undo: { height: 44, borderRadius: 22, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   today: { gap: 8, paddingBottom: 4 },
