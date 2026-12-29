@@ -23,6 +23,12 @@ Taps within a minute count as one, and the last tap wins. Every tap is still kep
 **How do I add the widget?**
 Press and hold an empty place on your Home Screen, tap Edit → Add Widget, and search for AvirLog.
 
+**Can I log without unlocking the iPhone?**
+Yes, in three ways: AvirLog's buttons in the Lock Screen corners (iOS 18), its buttons in Control Center
+(iOS 18), or by holding a reminder and tapping a side. The widget and the Lock Screen card wait for Face ID.
+That is an iOS rule, and no app can change it. If a held reminder also asks for Face ID, set Show Previews to
+Always for AvirLog in the iPhone's Settings → Notifications. The steps are in Settings → Widgets and watch.
+
 **Where are my logs, and how do I take them out?**
 On your phone only. Settings → You and your data → Export data gives you a copy.
 

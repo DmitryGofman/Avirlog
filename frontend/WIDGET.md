@@ -101,11 +101,23 @@ Settings.
 
 ## Logging while the phone is locked
 
-Both intents set `authenticationPolicy = .alwaysAllowed`, so a tap on the
-Lock-Screen widget logs immediately instead of being swallowed / asking you to
-unlock (iOS defaults app intents to `.requiresAuthentication`). `openAppWhenRun`
-is `false` so you're never bounced into the app either. This is safe for us: the
-intent writes one row to our own App Group container and shows nothing private.
+| Where | While locked |
+|---|---|
+| Lock Screen corner, Control Center, Action button (`controls.swift`) | logs at once |
+| Buttons on the reminder notification | logs at once (no `authenticationRequired`) |
+| Widget buttons, Live Activity buttons | **iOS asks to unlock first** |
+
+The last row is an iOS rule, not a setting of ours: "On a locked device, buttons
+and toggles are inactive and the system doesn't perform actions unless a person
+authenticates and unlocks their device" (Apple, *Adding interactivity to widgets
+and Live Activities*). All intents set `authenticationPolicy = .alwaysAllowed`,
+which the controls need, but it does not lift that rule: the user still met Face
+ID on both (December 2026). A simulator has no passcode, so it cannot show this.
+Settings, Widgets and watch, tells people which ways work.
+
+`openAppWhenRun` is `false`, so nobody is bounced into the app. This is safe for
+us: an intent writes one row to our own App Group container and shows nothing
+private.
 
 The App Group store is readable/writable while locked because its files use
 "protected until first user authentication" — i.e. it works any time after the

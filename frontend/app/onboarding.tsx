@@ -296,8 +296,8 @@ export default function Onboarding() {
           <View style={{ height: 18 }} />
           <Points
             items={[
-              { mark: icon("albums-outline"), title: "The card", text: "Stays on the Lock Screen until you tap a side." },
-              { mark: icon("notifications-outline"), title: "The notification", text: "Hold it to see Left, Both and Right." },
+              { mark: icon("albums-outline"), title: "The card", text: "Stays on the Lock Screen until you tap a side. iOS asks for Face ID first." },
+              { mark: icon("notifications-outline"), title: "The notification", text: "Hold it to see Left, Both and Right. Works while the phone is locked." },
             ]}
           />
           <Small>Choose one or both in Settings, under Reminders.</Small>

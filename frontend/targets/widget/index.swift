@@ -22,10 +22,10 @@ import ActivityKit
 struct LogBreathIntent: AppIntent {
   static var title: LocalizedStringResource = "Log breath"
 
-  // Run straight from the Lock Screen without unlocking first. iOS otherwise
-  // defaults to requiring authentication, which is why taps on the Lock-Screen
-  // widget appeared to do nothing. Safe here: logging a nostril writes one row
-  // to our own App Group container and reveals no personal data on screen.
+  // We ask for no authentication: logging a nostril writes one row to our own
+  // App Group container and reveals nothing on screen. On a locked iPhone iOS
+  // still wants Face ID before a widget's button runs (see WIDGET.md); only the
+  // controls and the notification's buttons work without it.
   static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
   // Never bounce the user into the app — the whole point is logging in place.
   static var openAppWhenRun: Bool = false
@@ -48,7 +48,7 @@ struct LogBreathIntent: AppIntent {
 struct LogBlendIntent: AppIntent {
   static var title: LocalizedStringResource = "Log breath blend"
 
-  // Same as LogBreathIntent: usable while the device is locked.
+  // Same as LogBreathIntent.
   static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
   static var openAppWhenRun: Bool = false
 

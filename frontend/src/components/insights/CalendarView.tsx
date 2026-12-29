@@ -7,9 +7,9 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
+import { SlideTabs } from "@/src/components/Slide";
 import { useLogsChanged } from "@/src/hooks/use-logs-changed";
 import { useTheme } from "@/src/context/ThemeContext";
 import { settle } from "@/src/lib/insightsStats";
@@ -126,7 +126,6 @@ export function CalendarView({ refresh }: { refresh: number }) {
 
   const choose = (p: Period) => {
     if (p === period) return;
-    hapticTick();
     // Going closer keeps the day in view; the year of a picked day, and so on.
     setAnchor(picked && picked >= start && picked <= end ? picked : anchor);
     setPeriod(p);
@@ -169,7 +168,7 @@ export function CalendarView({ refresh }: { refresh: number }) {
 
   return (
     <View testID="insights-calendar" style={styles.wrap} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <Periods value={period} onChange={choose} width={width} />
+      <SlideTabs items={PERIOD_TABS} value={period} onChange={choose} height={48} inScroll />
 
       <View style={styles.nav}>
         <Arrow name="chevron-left" label="Earlier" on={canStep(period, anchor, -1, today, first)} onPress={() => step(-1)} />
@@ -257,36 +256,7 @@ function Arrow({ name, label, on, onPress }: { name: "chevron-left" | "chevron-r
   );
 }
 
-function Periods({ value, onChange, width }: { value: Period; onChange: (p: Period) => void; width: number }) {
-  const { colors } = useTheme();
-  const reduced = useReducedMotion();
-  const item = Math.max(0, (width - 8) / 3);
-  const at = useSharedValue(PERIODS.indexOf(value));
-  useEffect(() => {
-    const to = PERIODS.indexOf(value);
-    at.value = reduced ? to : withSpring(to, { damping: 20, stiffness: 230, mass: 0.7 });
-  }, [value, reduced, at]);
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * item }] }));
-  return (
-    <View accessibilityRole="tablist" style={[styles.periods, { backgroundColor: colors.surfaceTertiary }]}>
-      <Animated.View style={[styles.pill, { width: item, backgroundColor: colors.surfaceInverse }, pill]} />
-      {PERIODS.map((p) => (
-        <Pressable
-          key={p}
-          testID={`calendar-${p}`}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: p === value }}
-          onPress={() => onChange(p)}
-          style={styles.period}
-        >
-          <Text style={[styles.periodText, { color: p === value ? colors.onSurfaceInverse : colors.onSurfaceSecondary }]}>
-            {p[0].toUpperCase() + p.slice(1)}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
+const PERIOD_TABS = PERIODS.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1), testID: `calendar-${p}` }));
 
 const GAP = 3;
 
@@ -442,10 +412,6 @@ function HourTicks({ from }: { from: number }) {
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 28 },
-  periods: { flexDirection: "row", height: 48, borderRadius: 24, padding: 4 },
-  pill: { position: "absolute", left: 4, top: 4, bottom: 4, borderRadius: 20 },
-  period: { flex: 1, alignItems: "center", justifyContent: "center" },
-  periodText: { fontFamily: fonts.semibold, fontSize: 15 },
   nav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, marginHorizontal: -10 },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   range: { fontFamily: fonts.semibold, fontSize: 16 },

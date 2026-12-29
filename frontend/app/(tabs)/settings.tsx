@@ -125,8 +125,8 @@ const STYLES: Option<ReminderStyle>[] = [
 ];
 
 const STYLE_NOTES: Record<ReminderStyle, string> = {
-  banner: "It buzzes. Hold it to log. No card on the Lock Screen.",
-  live: "A card with the log buttons, on the Lock Screen and in the Dynamic Island. iOS keeps cards silent: choose Both to feel each reminder.",
+  banner: "It buzzes. Hold it to log, even while the phone is locked. No card on the Lock Screen.",
+  live: "A card with the log buttons, on the Lock Screen and in the Dynamic Island. iOS asks for Face ID before its buttons work, and keeps cards silent: choose Both to feel each reminder and to log while locked.",
   both: "The card shows the log buttons, and the notification buzzes when it is due.",
 };
 
@@ -869,6 +869,33 @@ export default function SettingsScreen() {
 
   const widgetsPage = (
     <>
+      {Platform.OS === "ios" ? (
+        <Card>
+          <Line
+            label="Log without unlocking"
+            sub="On a locked iPhone, iOS makes the widget and the card wait for Face ID, and no app can change that. These three do not wait."
+            testID="settings-locked-row"
+          />
+          <Line
+            icon="lock-closed-outline"
+            label="Lock Screen corners"
+            sub="Hold the Lock Screen, tap Customize, then Lock Screen. Take out the torch or the camera, tap the plus and search for AvirLog: Log Left in one corner, Log Right in the other. Then hold a corner to log. Needs iOS 18."
+            testID="settings-locked-corners"
+          />
+          <Line
+            icon="options-outline"
+            label="Control Center"
+            sub="Swipe down from the top right, hold an empty spot, tap Add a Control and search for AvirLog. If it does not open while locked, allow it in iPhone Settings, under Face ID & Passcode. Needs iOS 18."
+            testID="settings-locked-controls"
+          />
+          <Line
+            icon="notifications-outline"
+            label="The reminder"
+            sub="Hold the notification, then tap a side. Choose Notification or Both under Reminders. If it still asks for Face ID, open iPhone Settings, Notifications, AvirLog, and set Show Previews to Always."
+            testID="settings-locked-reminder"
+          />
+        </Card>
+      ) : null}
       <Card>
         <SwitchLine
           label="Buzz on widget taps"

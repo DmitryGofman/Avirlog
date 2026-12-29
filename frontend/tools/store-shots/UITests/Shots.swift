@@ -1,7 +1,8 @@
 import XCTest
 
 // Opens the real app, already filled with logs by seed.ts, and takes the App
-// Store pictures. Also tries the bottom bar: hold it, slide, let go.
+// Store pictures. Also tries the bottom bar and a switcher at the top of a
+// screen: hold it, slide, let go.
 final class Shots: XCTestCase {
   let app = XCUIApplication(bundleIdentifier: "com.avirlog.app")
 
@@ -43,6 +44,9 @@ final class Shots: XCTestCase {
     sleep(2)
     shot("extra-history")
     go("settings", "extra-settings")
+    at(el("settings-page-widgets")).tap()
+    sleep(2)
+    shot("extra-widgets-page")
     at(el("tab-log")).tap()
     sleep(1)
     at(el("log-learn-button")).tap()
@@ -66,6 +70,17 @@ final class Shots: XCTestCase {
     // Sliding away and back changes nothing; a tap still works.
     at(el("tab-history")).press(forDuration: 0.4, thenDragTo: at(el("tab-history")), withVelocity: 140, thenHoldForDuration: 0.3)
     XCTAssertTrue(el("history-order-toggle").exists)
+    // The switcher at the top slides in the same way.
+    XCTAssertTrue(el("day-summary-card").waitForExistence(timeout: 5), "History did not open on today")
+    at(el("history-view-today")).press(forDuration: 0.4, thenDragTo: at(el("history-view-all")), withVelocity: 140, thenHoldForDuration: 0.6)
+    sleep(2)
+    shot("extra-top-slide")
+    XCTAssertFalse(el("day-summary-card").exists, "sliding the switcher to All days did not open it")
+    go("tips", "extra-tips")
+    at(el("tips-sources")).tap()
+    sleep(1)
+    shot("extra-tips-sources")
+    XCTAssertTrue(el("tips-source").exists, "Sources did not show the books")
     at(el("tab-log")).tap()
     XCTAssertTrue(el("log-today").waitForExistence(timeout: 5), "a tap on Log did not open it")
   }
